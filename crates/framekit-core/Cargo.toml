@@ -1,0 +1,9 @@
+[package]
+name = "framekit-core"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+description = "Pure domain logic and shared design tokens for Framekit."
+
+[lints]
+workspace = true

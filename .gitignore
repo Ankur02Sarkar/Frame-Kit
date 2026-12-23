@@ -31,6 +31,12 @@ coverage
 out/
 build
 dist
+/target/
+
+# Framekit runtime caches and spike artifacts
+.cache/
+services/runtime/.cache/
+spikes/.cache/
 
 
 # Debug
@@ -41,3 +47,6 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# HyperFrames local state
+.hyperframes/

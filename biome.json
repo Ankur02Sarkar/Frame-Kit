@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "ignoreUnknown": true
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!PLAN.md",
+      "!apps/desktop/resources",
+      "!apps/web/app/generated",
+      "!services/runtime/spikes/fixtures"
+    ]
   },
   "formatter": {
     "enabled": true,
