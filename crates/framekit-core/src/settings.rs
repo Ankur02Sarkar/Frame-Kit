@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 1;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 2;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -67,9 +67,14 @@ pub struct AppSettings {
     pub onboarding_complete: bool,
     pub last_screen: Screen,
     pub last_project_id: Option<String>,
-    /// Stored for Phase 2; Phase 1 shows this preference as "coming in Phase 2".
+    /// When true, auto-renders a draft preview on project open and after edits.
     pub auto_preview: bool,
     pub home_layout: HomeLayout,
+    /// Debounce for project file changes before scheduling a draft preview.
+    pub preview_debounce_ms: u64,
+    pub last_export_quality: crate::exports::ExportQuality,
+    pub timeline_height: f32,
+    pub timeline_collapsed: bool,
 }
 
 impl Default for AppSettings {
@@ -85,6 +90,10 @@ impl Default for AppSettings {
             last_project_id: None,
             auto_preview: true,
             home_layout: HomeLayout::Grid,
+            preview_debounce_ms: 800,
+            last_export_quality: crate::exports::ExportQuality::Looks,
+            timeline_height: layout::TIMELINE_DEFAULT_HEIGHT,
+            timeline_collapsed: false,
         }
     }
 }
@@ -99,6 +108,13 @@ impl AppSettings {
             .rail_width
             .round()
             .clamp(layout::RAIL_WIDTH_MIN, layout::RAIL_WIDTH_MAX);
+        self.preview_debounce_ms = self.preview_debounce_ms.clamp(100, 5_000);
+        if !self.timeline_height.is_finite() {
+            self.timeline_height = layout::TIMELINE_DEFAULT_HEIGHT;
+        }
+        self.timeline_height = self
+            .timeline_height
+            .clamp(layout::TIMELINE_MIN_HEIGHT, layout::TIMELINE_MAX_HEIGHT);
         self
     }
 
@@ -437,6 +453,33 @@ mod tests {
         assert!(!loaded.settings.rail_expanded);
         assert_eq!(loaded.settings.rail_width, layout::RAIL_WIDTH_MAX);
         assert_eq!(loaded.settings.last_project_id.as_deref(), Some("abc"));
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn version_1_settings_load_with_phase_2_defaults() {
+        let root = temp_root("v1");
+        let path = root.join("settings.json");
+        fs::write(
+            &path,
+            r#"{"schemaVersion":1,"theme":"dark","railExpanded":true,"railWidth":208,"onboardingComplete":true,"lastScreen":"home","autoPreview":false,"homeLayout":"grid"}"#,
+        )
+        .expect("write v1");
+        let loaded = SettingsStore::new(&path).load();
+        assert!(loaded.warning.is_none());
+        assert_eq!(loaded.settings.schema_version, SETTINGS_SCHEMA_VERSION);
+        assert_eq!(loaded.settings.theme, ThemePreference::Dark);
+        assert!(!loaded.settings.auto_preview);
+        assert_eq!(loaded.settings.preview_debounce_ms, 800);
+        assert_eq!(
+            loaded.settings.last_export_quality,
+            crate::exports::ExportQuality::Looks
+        );
+        assert_eq!(
+            loaded.settings.timeline_height,
+            layout::TIMELINE_DEFAULT_HEIGHT
+        );
+        assert!(!loaded.settings.timeline_collapsed);
         fs::remove_dir_all(root).ok();
     }
 

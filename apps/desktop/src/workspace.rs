@@ -1,0 +1,2100 @@
+//! Video workspace state: preview render lifecycle, native player, timeline, thumbnails,
+//! waveforms, export dialog/history and project watching.
+
+use std::collections::{HashMap, HashSet};
+use std::env;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use framekit_core::components::{
+    CHROMIUM_COMPONENT, ComponentError, ComponentStatus, FFMPEG_COMPONENT, InstallOptions,
+    InstallProgress, InstalledComponent, sha256_file,
+};
+use framekit_core::exports::{
+    ExportHistory, ExportQuality, ExportRecord, append_export_record, load_export_history,
+    next_export_target_now,
+};
+use framekit_core::preview::{
+    RenderedPreview, compute_cache_key, current_preview, install_preview, load_any_preview,
+};
+use framekit_core::render_queue::{QueueAction, QueueJob, RenderJobSpec, RenderKind};
+use framekit_core::timeline::{TimelineDoc, TimelineTrack, parse_project_timeline};
+use framekit_core::watcher::ProjectWatcher;
+use rune::{Player, SurfaceFit, ThumbnailPrecision, Thumbnails};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::media::{BackgroundEvent, MediaClient, MediaLaunch, media_config, spawn_media_worker};
+use crate::state::{AppState, ToastKind};
+
+pub const HYPERFRAMES_VERSION: &str = "0.10.63";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FitMode {
+    Fit,
+    Fill,
+    Stretch,
+}
+
+impl FitMode {
+    pub fn to_surface(self) -> SurfaceFit {
+        match self {
+            Self::Fit => SurfaceFit::Fit,
+            Self::Fill => SurfaceFit::Fill,
+            Self::Stretch => SurfaceFit::Stretch,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Fit => "Fit",
+            Self::Fill => "Fill",
+            Self::Stretch => "Stretch",
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Fit => Self::Fill,
+            Self::Fill => Self::Stretch,
+            Self::Stretch => Self::Fit,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeekKind {
+    Fast,
+    Exact,
+}
+
+pub struct ThumbnailStrip {
+    pub signature: String,
+    pub strip: Thumbnails,
+    pub last_completed: usize,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ExportRequest {
+    pub project_id: String,
+    pub output_path: PathBuf,
+    pub rel_path: String,
+    pub filename: String,
+    pub quality: ExportQuality,
+    pub fps: u32,
+}
+
+pub struct ActivePreviewJob {
+    pub queue_job_id: u64,
+    pub host_job_id: String,
+    pub cache_key: String,
+    pub fps: u32,
+    pub output_path: PathBuf,
+}
+
+pub struct ActiveExportJob {
+    pub queue_job_id: u64,
+    pub host_job_id: String,
+    pub request: ExportRequest,
+}
+
+pub struct ExportUi {
+    pub dialog_open: bool,
+    pub quality: ExportQuality,
+    pub fps: u32,
+    pub running: bool,
+    pub phase: String,
+    pub pct: f32,
+    pub error: Option<String>,
+    pub last_output: Option<PathBuf>,
+    pub last_rel: Option<String>,
+}
+
+pub struct WorkspaceState {
+    pub project_id: String,
+    pub project_slug: String,
+    pub project_dir: PathBuf,
+    pub project_fps: u32,
+    pub project_duration: f64,
+    pub engine_ready: bool,
+    pub timeline: Option<TimelineDoc>,
+    pub timeline_error: Option<String>,
+    pub selected_clip: Option<String>,
+    pub preview: Option<RenderedPreview>,
+    pub preview_error: Option<String>,
+    pub preview_stale: bool,
+    pub cache_key: String,
+    pub rendering: bool,
+    pub render_phase: String,
+    pub render_pct: f32,
+    pub player: Option<Player>,
+    pub pending_restore: Option<(f64, bool)>,
+    pub restore_frames: u32,
+    pub time: f64,
+    pub duration: f64,
+    pub playing: bool,
+    pub speed: f32,
+    pub volume: f32,
+    pub muted: bool,
+    pub looping: bool,
+    pub fit: FitMode,
+    pub scrub_time: Option<f64>,
+    pub last_seek_kind: Option<SeekKind>,
+    pub zoom: f32,
+    pub scroll: f64,
+    pub follow_playhead: bool,
+    pub snapping: bool,
+    pub strip: Option<ThumbnailStrip>,
+    pub waveforms: HashMap<String, Vec<f32>>,
+    pub waveform_requested: HashSet<String>,
+    pub watcher: Option<ProjectWatcher>,
+    pub export: ExportUi,
+    pub export_history: ExportHistory,
+    pub export_history_warning: Option<String>,
+    pub active_preview: Option<ActivePreviewJob>,
+    pub active_export: Option<ActiveExportJob>,
+    pub pending_exports: HashMap<u64, ExportRequest>,
+}
+
+impl WorkspaceState {
+    pub fn timeline_duration(&self) -> f64 {
+        self.timeline
+            .as_ref()
+            .map(|doc| doc.end_time())
+            .unwrap_or(self.project_duration)
+            .max(0.001)
+    }
+
+    pub fn fps_f64(&self) -> f64 {
+        (self.project_fps.max(1)) as f64
+    }
+
+    pub fn current_time(&self) -> f64 {
+        self.scrub_time.unwrap_or(self.time)
+    }
+
+    pub fn frame_duration(&self) -> f64 {
+        1.0 / self.fps_f64()
+    }
+
+    pub fn timecode(&self) -> String {
+        let t = self.current_time().max(0.0);
+        let minutes = (t / 60.0).floor() as u64;
+        let seconds = t - minutes as f64 * 60.0;
+        format!("{minutes:02}:{seconds:05.2}")
+    }
+
+    pub fn duration_timecode(&self) -> String {
+        let t = self.timeline_duration();
+        let minutes = (t / 60.0).floor() as u64;
+        let seconds = t - minutes as f64 * 60.0;
+        format!("{minutes:02}:{seconds:05.2}")
+    }
+
+    pub fn visible_start(&self) -> f64 {
+        let duration = self.timeline_duration();
+        let visible = duration / self.zoom.max(1.0) as f64;
+        self.scroll.clamp(0.0, (duration - visible).max(0.0))
+    }
+
+    pub fn visible_duration(&self) -> f64 {
+        self.timeline_duration() / self.zoom.max(1.0) as f64
+    }
+
+    pub fn time_for_x(&self, x: f32, lane_width: f32) -> f64 {
+        if lane_width <= 0.0 {
+            return 0.0;
+        }
+        let frac = (x / lane_width).clamp(0.0, 1.0) as f64;
+        (self.visible_start() + frac * self.visible_duration()).clamp(0.0, self.timeline_duration())
+    }
+
+    pub fn x_for_time(&self, time: f64, lane_width: f32) -> f32 {
+        let visible = self.visible_duration();
+        if visible <= 0.0 {
+            return 0.0;
+        }
+        let frac = ((time - self.visible_start()) / visible).clamp(0.0, 1.0);
+        (frac * lane_width as f64) as f32
+    }
+
+    pub fn selected_clip(&self) -> Option<&framekit_core::timeline::TimelineClip> {
+        let id = self.selected_clip.as_deref()?;
+        self.timeline.as_ref().and_then(|doc| doc.find_clip(id))
+    }
+
+    pub fn set_zoom(&mut self, zoom: f32, anchor_time: f64) {
+        let duration = self.timeline_duration();
+        let old_visible = self.visible_duration();
+        let old_start = self.visible_start();
+        let relative = if old_visible > 0.0 {
+            ((anchor_time - old_start) / old_visible).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self.zoom = zoom.clamp(1.0, 16.0);
+        let new_visible = self.visible_duration();
+        self.scroll =
+            (anchor_time - relative * new_visible).clamp(0.0, (duration - new_visible).max(0.0));
+        self.ensure_thumbnails();
+    }
+
+    pub fn fit_timeline(&mut self) {
+        self.zoom = 1.0;
+        self.scroll = 0.0;
+        self.ensure_thumbnails();
+    }
+
+    pub fn ensure_thumbnails(&mut self) {
+        let Some(preview) = &self.preview else {
+            self.strip = None;
+            return;
+        };
+        if !preview.player_path.is_file() {
+            self.strip = None;
+            return;
+        }
+        let duration = preview.duration_seconds.max(self.timeline_duration());
+        let visible = self.visible_duration();
+        let start = self.visible_start().min((duration - visible).max(0.0));
+        let end = (start + visible).min(duration);
+        let count = ((16.0 * self.zoom.sqrt()).round() as usize).clamp(8, 48);
+        let signature = format!(
+            "{}:{}:{:.4}:{:.4}:{}",
+            preview.cache_key,
+            count,
+            start,
+            end,
+            preview.player_path.display()
+        );
+        if self
+            .strip
+            .as_ref()
+            .is_some_and(|strip| strip.signature == signature)
+        {
+            return;
+        }
+        if let Some(old) = self.strip.take() {
+            old.strip.cancel();
+        }
+        let times: Vec<f64> = (0..count)
+            .map(|index| start + (index as f64 + 0.5) * (end - start) / count as f64)
+            .collect();
+        let strip = Thumbnails::request(preview.player_path.as_path())
+            .times(times.clone())
+            .max_size(160)
+            .precision(ThumbnailPrecision::Exact)
+            .start();
+        let _ = (&times, duration);
+        self.strip = Some(ThumbnailStrip {
+            signature,
+            strip,
+            last_completed: 0,
+        });
+    }
+
+    pub fn sync_player(&mut self) {
+        let Some(preview) = &self.preview else {
+            self.player = None;
+            self.playing = false;
+            self.time = 0.0;
+            return;
+        };
+        let previous_time = if self.player.is_some() {
+            self.player.as_ref().map(Player::time).unwrap_or(self.time)
+        } else {
+            0.0
+        };
+        let was_playing = self.playing;
+        let player = Player::file(preview.player_path.as_path());
+        player.set_looping(self.looping);
+        player.set_rate(self.speed);
+        player.set_volume(self.volume);
+        player.set_muted(self.muted);
+        self.duration = preview.duration_seconds.max(self.timeline_duration());
+        self.time = previous_time.min(preview.duration_seconds.max(0.0));
+        self.pending_restore = Some((self.time, was_playing && self.player.is_some()));
+        self.restore_frames = 0;
+        self.playing = false;
+        self.player = Some(player);
+    }
+
+    pub fn poll_player(&mut self) -> bool {
+        let mut changed = false;
+        if let Some(player) = &self.player {
+            if let Some((target, resume)) = self.pending_restore {
+                self.restore_frames += 1;
+                let duration = player.duration().unwrap_or(self.duration);
+                if duration > 0.0 && !matches!(player.state(), rune::PlayerState::Loading) {
+                    let clamped = target.clamp(0.0, duration);
+                    player.seek(clamped);
+                    if resume {
+                        player.play();
+                    }
+                    self.time = clamped;
+                    self.pending_restore = None;
+                    changed = true;
+                } else if self.restore_frames > 600 {
+                    self.pending_restore = None;
+                }
+            } else {
+                let t = player.time();
+                if (t - self.time).abs() > 0.0005 {
+                    self.time = t;
+                    changed = true;
+                }
+                let playing = player.is_playing();
+                if playing != self.playing {
+                    self.playing = playing;
+                    changed = true;
+                }
+                if playing && self.follow_playhead && self.zoom > 1.0 {
+                    let visible = self.visible_duration();
+                    let start = self.visible_start();
+                    if t > start + visible * 0.92 || t < start {
+                        self.scroll = (t - visible * 0.15)
+                            .clamp(0.0, (self.timeline_duration() - visible).max(0.0));
+                        self.ensure_thumbnails();
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if let Some(strip) = &mut self.strip {
+            let completed = strip.strip.completed();
+            if completed != strip.last_completed {
+                strip.last_completed = completed;
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    pub fn strip_incomplete(&self) -> bool {
+        self.strip
+            .as_ref()
+            .is_some_and(|strip| !strip.strip.is_done())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// AppState integration
+// ---------------------------------------------------------------------------
+
+impl AppState {
+    pub fn engine_ready(&self) -> bool {
+        self.chromium_status.is_installed() && self.ffmpeg_status.is_installed()
+    }
+
+    pub fn chromium_path(&self) -> Option<PathBuf> {
+        match &self.chromium_status {
+            ComponentStatus::Installed(installed) => installed
+                .executable("chrome-headless-shell")
+                .map(PathBuf::from),
+            _ => None,
+        }
+    }
+
+    pub fn ffmpeg_paths(&self) -> (Option<PathBuf>, Option<PathBuf>) {
+        match &self.ffmpeg_status {
+            ComponentStatus::Installed(installed) => (
+                installed.executable("ffmpeg").map(PathBuf::from),
+                installed.executable("ffprobe").map(PathBuf::from),
+            ),
+            _ => (None, None),
+        }
+    }
+
+    pub fn tool_versions(&self) -> Vec<(String, String)> {
+        vec![
+            ("hyperframes".into(), HYPERFRAMES_VERSION.into()),
+            (
+                "chromium".into(),
+                self.components
+                    .component_def(CHROMIUM_COMPONENT)
+                    .map(|def| def.version.clone())
+                    .unwrap_or_default(),
+            ),
+            (
+                "ffmpeg".into(),
+                self.components
+                    .component_def(FFMPEG_COMPONENT)
+                    .map(|def| def.version.clone())
+                    .unwrap_or_default(),
+            ),
+        ]
+    }
+
+    pub fn preview_cache_key_for(&self, project_dir: &std::path::Path, fps: u32) -> String {
+        let versions = self.tool_versions();
+        let refs: Vec<(&str, &str)> = versions
+            .iter()
+            .map(|(name, version)| (name.as_str(), version.as_str()))
+            .collect();
+        compute_cache_key(project_dir, fps, "draft", &refs)
+    }
+
+    /// Ensures the Node media-host sidecar is running; returns a handle to send commands.
+    pub fn ensure_media(&mut self) -> Result<MediaClient, String> {
+        if let Some(client) = &self.media {
+            return Ok(client.clone());
+        }
+        let node_bin = env::var("FRAMEKIT_NODE")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| "node".to_string());
+        let entry = match env::var("FRAMEKIT_MEDIA_HOST_ENTRY")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+        {
+            Some(raw) => PathBuf::from(raw),
+            None => {
+                let candidate = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../services/runtime/src/media-host.ts");
+                std::fs::canonicalize(&candidate).unwrap_or(candidate)
+            }
+        };
+        let runtime_root = entry
+            .parent()
+            .and_then(|parent| {
+                if parent.file_name().and_then(|name| name.to_str()) == Some("src")
+                    || parent.file_name().and_then(|name| name.to_str()) == Some("dist")
+                {
+                    parent.parent().map(std::path::Path::to_path_buf)
+                } else {
+                    Some(parent.to_path_buf())
+                }
+            })
+            .unwrap_or_else(|| entry.clone());
+        let (chrome, ffmpeg, ffprobe) = (
+            self.chromium_path(),
+            self.ffmpeg_paths().0,
+            self.ffmpeg_paths().1,
+        );
+        let cache_dir = self.paths.runtime_dir().join("hyperframes-cache");
+        let extract_cache_dir = self.paths.runtime_dir().join("frames-cache");
+        let config = media_config(
+            chrome.as_ref(),
+            ffmpeg.as_ref(),
+            ffprobe.as_ref(),
+            &cache_dir,
+            &extract_cache_dir,
+        );
+        let launch = MediaLaunch {
+            node_bin,
+            entry,
+            runtime_root,
+            config,
+            log_path: self.paths.logs_dir().join("media-host.log"),
+        };
+        let client = spawn_media_worker(launch, self.bg_tx.clone())?;
+        self.media = Some(client.clone());
+        Ok(client)
+    }
+
+    pub fn refresh_setup(&mut self) {
+        let ready = self.engine_ready();
+        self.setup = framekit_core::setup::SetupStatus::from_video_engine(ready);
+    }
+
+    pub fn refresh_component_statuses(&mut self) {
+        self.chromium_status = self.components.status(CHROMIUM_COMPONENT);
+        self.ffmpeg_status = self.components.status(FFMPEG_COMPONENT);
+        self.refresh_setup();
+    }
+
+    pub fn component_ready(&self, id: &str) -> bool {
+        match id {
+            CHROMIUM_COMPONENT => self.chromium_status.is_installed(),
+            FFMPEG_COMPONENT => self.ffmpeg_status.is_installed(),
+            _ => false,
+        }
+    }
+
+    pub fn component_status_for(&self, id: &str) -> &ComponentStatus {
+        match id {
+            CHROMIUM_COMPONENT => &self.chromium_status,
+            FFMPEG_COMPONENT => &self.ffmpeg_status,
+            _ => &self.ffmpeg_status,
+        }
+    }
+
+    pub fn install_component(&mut self, id: &str) {
+        if self.component_install.is_some() {
+            return;
+        }
+        let id = id.to_string();
+        let manager = self.components.clone();
+        let tx = self.bg_tx.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.component_cancel = Some(cancel.clone());
+        self.component_install = Some(crate::state::ComponentInstallUi {
+            component: id.clone(),
+            progress: None,
+            cancelling: false,
+        });
+        let options = InstallOptions::default();
+        let component = id.clone();
+        let spawned = std::thread::Builder::new()
+            .name("framekit-component-install".into())
+            .spawn(move || {
+                let progress_component = component.clone();
+                let tx_progress = tx.clone();
+                let result = manager.install(&component, &options, &cancel, move |progress| {
+                    let _ = tx_progress.send(BackgroundEvent::ComponentProgress {
+                        component: progress_component.clone(),
+                        progress,
+                    });
+                });
+                let _ = tx.send(BackgroundEvent::ComponentDone { component, result });
+            });
+        if let Err(error) = spawned {
+            self.component_install = None;
+            self.push_toast(
+                ToastKind::Error,
+                "Could not start installation",
+                Some(error.to_string()),
+            );
+        }
+    }
+
+    pub fn start_engine_setup(&mut self) {
+        if self.component_install.is_some() || !self.engine_setup_queue.is_empty() {
+            return;
+        }
+        let mut queue = std::collections::VecDeque::new();
+        if !self.chromium_status.is_installed() {
+            queue.push_back(CHROMIUM_COMPONENT.to_string());
+        }
+        if !self.ffmpeg_status.is_installed() {
+            queue.push_back(FFMPEG_COMPONENT.to_string());
+        }
+        self.engine_setup_queue = queue;
+        self.start_next_engine_install();
+    }
+
+    pub fn start_next_engine_install(&mut self) {
+        if self.component_install.is_some() {
+            return;
+        }
+        if let Some(next) = self.engine_setup_queue.pop_front() {
+            if self.component_ready(&next) {
+                self.start_next_engine_install();
+                return;
+            }
+            self.install_component(&next);
+        }
+    }
+
+    pub fn cancel_component_install(&mut self) {
+        if let Some(cancel) = &self.component_cancel {
+            cancel.store(true, Ordering::SeqCst);
+        }
+        if let Some(install) = &mut self.component_install {
+            install.cancelling = true;
+        }
+    }
+
+    pub fn remove_component(&mut self, id: &str) {
+        if self.component_install.is_some() {
+            return;
+        }
+        match self.components.remove(id) {
+            Ok(()) => {
+                self.refresh_component_statuses();
+                let ready = self.engine_ready();
+                if let Some(ws) = &mut self.workspace {
+                    ws.engine_ready = ready;
+                }
+                self.push_toast(
+                    ToastKind::Info,
+                    "Component removed",
+                    Some(format!("Removed {id} from this device.")),
+                );
+            }
+            Err(error) => self.push_toast(
+                ToastKind::Error,
+                "Could not remove component",
+                Some(error.to_string()),
+            ),
+        }
+    }
+
+    pub fn verify_component(&mut self, id: &str) {
+        let status = self.components.status_deep(id);
+        let ok = status.is_installed();
+        let reason = match status {
+            ComponentStatus::RepairNeeded { reason } => Some(reason),
+            _ => None,
+        };
+        self.refresh_component_statuses();
+        if ok {
+            self.push_toast(
+                ToastKind::Success,
+                "Component verified",
+                Some(format!("{id} passed checksum verification.")),
+            );
+        } else {
+            self.push_toast(
+                ToastKind::Error,
+                "Component needs repair",
+                reason.or_else(|| Some(format!("{id} is not installed."))),
+            );
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Workspace lifecycle
+    // -----------------------------------------------------------------------
+
+    pub fn enter_workspace(&mut self) {
+        self.leave_workspace();
+        let Some(summary) = self.selected.clone() else {
+            return;
+        };
+        let project_dir = summary.dir.clone();
+        let meta = &summary.meta;
+        let (timeline, timeline_error) =
+            match parse_project_timeline(&project_dir, meta.fps as f64, meta.duration) {
+                Ok(doc) => (Some(doc), None),
+                Err(error) => (None, Some(error.to_string())),
+            };
+        let cache_key = self.preview_cache_key_for(&project_dir, meta.fps);
+        let engine_ready = self.engine_ready();
+        let fresh = current_preview(&project_dir, &cache_key);
+        let old = if fresh.is_none() {
+            load_any_preview(&project_dir)
+        } else {
+            None
+        };
+        let preview = fresh.clone().or(old);
+        let preview_stale = fresh.is_none() && preview.is_some();
+        let (export_history, export_history_warning) = load_export_history(&project_dir);
+        let watcher = match ProjectWatcher::spawn(&project_dir, self.settings.preview_debounce_ms) {
+            Ok(watcher) => Some(watcher),
+            Err(error) => {
+                self.push_toast(
+                    ToastKind::Error,
+                    "Could not watch project folder",
+                    Some(error),
+                );
+                None
+            }
+        };
+        let mut ws = WorkspaceState {
+            project_id: meta.id.clone(),
+            project_slug: meta.slug.clone(),
+            project_dir,
+            project_fps: meta.fps,
+            project_duration: meta.duration,
+            engine_ready,
+            timeline,
+            timeline_error,
+            selected_clip: None,
+            preview,
+            preview_error: None,
+            preview_stale,
+            cache_key,
+            rendering: false,
+            render_phase: String::new(),
+            render_pct: 0.0,
+            player: None,
+            pending_restore: None,
+            restore_frames: 0,
+            time: 0.0,
+            duration: meta.duration,
+            playing: false,
+            speed: 1.0,
+            volume: 1.0,
+            muted: false,
+            looping: false,
+            fit: FitMode::Fit,
+            scrub_time: None,
+            last_seek_kind: None,
+            zoom: 1.0,
+            scroll: 0.0,
+            follow_playhead: true,
+            snapping: true,
+            strip: None,
+            waveforms: HashMap::new(),
+            waveform_requested: HashSet::new(),
+            watcher,
+            export: ExportUi {
+                dialog_open: false,
+                quality: self.settings.last_export_quality,
+                fps: meta.fps,
+                running: false,
+                phase: String::new(),
+                pct: 0.0,
+                error: None,
+                last_output: None,
+                last_rel: None,
+            },
+            export_history,
+            export_history_warning,
+            active_preview: None,
+            active_export: None,
+            pending_exports: HashMap::new(),
+        };
+        ws.sync_player();
+        ws.ensure_thumbnails();
+        self.workspace = Some(ws);
+        self.ensure_waveforms();
+        if let Some(warning) = self
+            .workspace
+            .as_ref()
+            .and_then(|ws| ws.export_history_warning.clone())
+        {
+            self.push_toast(ToastKind::Error, "Export history", Some(warning));
+        }
+        if self.settings.auto_preview
+            && engine_ready
+            && (preview_stale
+                || self
+                    .workspace
+                    .as_ref()
+                    .is_some_and(|ws| ws.preview.is_none()))
+        {
+            self.request_preview_render();
+        }
+    }
+
+    pub fn leave_workspace(&mut self) {
+        if let Some(mut ws) = self.workspace.take() {
+            let host_jobs: Vec<String> = [
+                ws.active_preview
+                    .as_ref()
+                    .map(|job| job.host_job_id.clone()),
+                ws.active_export.as_ref().map(|job| job.host_job_id.clone()),
+            ]
+            .into_iter()
+            .flatten()
+            .collect();
+            if let Some(client) = &self.media {
+                for host_job in host_jobs {
+                    client.send(
+                        "cancel-on-leave",
+                        "render.cancel",
+                        json!({ "jobId": host_job }),
+                    );
+                }
+            }
+            ws.watcher.take();
+            if let Some(strip) = &mut ws.strip {
+                strip.strip.cancel();
+            }
+            ws.player.take();
+        }
+        self.queue = framekit_core::render_queue::RenderQueue::new();
+    }
+
+    pub fn handle_project_changed(&mut self) {
+        let Some(summary) = self.selected.clone() else {
+            return;
+        };
+        let Some(mut ws) = self.workspace.take() else {
+            return;
+        };
+        match parse_project_timeline(&ws.project_dir, ws.project_fps as f64, ws.project_duration) {
+            Ok(doc) => {
+                ws.timeline = Some(doc);
+                ws.timeline_error = None;
+            }
+            Err(error) => {
+                ws.timeline = None;
+                ws.timeline_error = Some(error.to_string());
+            }
+        }
+        ws.selected_clip = None;
+        ws.engine_ready = self.engine_ready();
+        let new_key = self.preview_cache_key_for(&ws.project_dir, ws.project_fps);
+        let old_key = ws.cache_key.clone();
+        ws.cache_key = new_key.clone();
+        ws.waveform_requested.clear();
+        self.workspace = Some(ws);
+        self.ensure_waveforms();
+        let auto = self.settings.auto_preview;
+        let engine_ready = self.engine_ready();
+        if let Some(ws) = &mut self.workspace
+            && old_key != new_key
+        {
+            ws.preview_stale = ws
+                .preview
+                .as_ref()
+                .is_some_and(|preview| preview.cache_key != new_key);
+        }
+        let _ = summary;
+        if auto && engine_ready {
+            self.request_preview_render();
+        }
+    }
+
+    pub fn request_preview_render(&mut self) {
+        let Some(mut ws) = self.workspace.take() else {
+            return;
+        };
+        ws.engine_ready = self.engine_ready();
+        ws.preview_error = None;
+        let project_id = ws.project_id.clone();
+        if !ws.engine_ready {
+            self.workspace = Some(ws);
+            return;
+        }
+        let project_dir = ws.project_dir.clone();
+        let fps = ws.project_fps;
+        let cache_key = self.preview_cache_key_for(&project_dir, fps);
+        ws.cache_key = cache_key.clone();
+        let actions = self.queue.request_preview(&project_id, &cache_key);
+        self.workspace = Some(ws);
+        self.dispatch_queue_actions(actions);
+    }
+
+    // -----------------------------------------------------------------------
+    // Queue dispatch and background events
+    // -----------------------------------------------------------------------
+
+    pub fn dispatch_queue_actions(&mut self, actions: Vec<QueueAction>) {
+        for action in actions {
+            match action {
+                QueueAction::Cancel { job_id } => {
+                    let host_job = self.workspace.as_ref().and_then(|ws| {
+                        ws.active_preview
+                            .as_ref()
+                            .filter(|job| job.queue_job_id == job_id)
+                            .map(|job| job.host_job_id.clone())
+                            .or_else(|| {
+                                ws.active_export
+                                    .as_ref()
+                                    .filter(|job| job.queue_job_id == job_id)
+                                    .map(|job| job.host_job_id.clone())
+                            })
+                    });
+                    let sent = if let (Some(host_job), Ok(client)) = (host_job, self.ensure_media())
+                    {
+                        client.send(
+                            format!("cancel:{job_id}"),
+                            "render.cancel",
+                            json!({"jobId": host_job}),
+                        )
+                    } else {
+                        false
+                    };
+                    if !sent {
+                        let next = self.queue.on_cancelled(job_id);
+                        self.dispatch_queue_actions(next);
+                    }
+                }
+                QueueAction::Start(job) => self.start_queue_job(job),
+            }
+        }
+    }
+
+    fn start_queue_job(&mut self, job: QueueJob) {
+        match job.kind {
+            RenderKind::Preview => {
+                let Some(mut ws) = self.workspace.take() else {
+                    let next = self.queue.on_finished(job.id);
+                    self.dispatch_queue_actions(next);
+                    return;
+                };
+                let host_job_id = format!("preview-{}", job.id);
+                let output_path = env::temp_dir().join(format!(
+                    "framekit-preview-{}-{}.mp4",
+                    std::process::id(),
+                    job.id
+                ));
+                ws.active_preview = Some(ActivePreviewJob {
+                    queue_job_id: job.id,
+                    host_job_id: host_job_id.clone(),
+                    cache_key: job.spec.cache_key.clone(),
+                    fps: ws.project_fps,
+                    output_path: output_path.clone(),
+                });
+                ws.rendering = true;
+                ws.render_phase = "Starting".into();
+                ws.render_pct = 0.0;
+                ws.preview_error = None;
+                let params = json!({
+                    "jobId": host_job_id,
+                    "projectDir": ws.project_dir,
+                    "fps": ws.project_fps,
+                    "outputPath": output_path,
+                });
+                let project_dir = ws.project_dir.clone();
+                let fps = ws.project_fps;
+                self.workspace = Some(ws);
+                let sent = match self.ensure_media() {
+                    Ok(client) => {
+                        client.send(format!("preview:{}", job.id), "preview.render", params)
+                    }
+                    Err(_) => false,
+                };
+                if !sent {
+                    self.finish_preview_error(
+                        job.id,
+                        "The media engine could not be started.".into(),
+                        project_dir,
+                        fps,
+                    );
+                }
+            }
+            RenderKind::Export => {
+                let Ok(request) = serde_json::from_str::<ExportRequest>(&job.spec.payload) else {
+                    let next = self.queue.on_finished(job.id);
+                    self.dispatch_queue_actions(next);
+                    return;
+                };
+                let host_job_id = format!("export-{}", job.id);
+                let project_dir = self
+                    .workspace
+                    .as_ref()
+                    .map(|ws| ws.project_dir.clone())
+                    .or_else(|| self.selected.as_ref().map(|summary| summary.dir.clone()))
+                    .unwrap_or_default();
+                let params = json!({
+                    "jobId": host_job_id,
+                    "projectDir": project_dir,
+                    "fps": request.fps,
+                    "quality": request.quality.as_str(),
+                    "outputPath": request.output_path,
+                });
+                if let Some(ws) = &mut self.workspace {
+                    ws.pending_exports.insert(job.id, request.clone());
+                    ws.active_export = Some(ActiveExportJob {
+                        queue_job_id: job.id,
+                        host_job_id: host_job_id.clone(),
+                        request,
+                    });
+                    ws.export.running = true;
+                    ws.export.error = None;
+                    ws.export.phase = "Starting".into();
+                    ws.export.pct = 0.0;
+                    ws.export.last_output = None;
+                }
+                let sent = match self.ensure_media() {
+                    Ok(client) => {
+                        client.send(format!("export:{}", job.id), "export.render", params)
+                    }
+                    Err(error) => {
+                        self.finish_export_error(job.id, error);
+                        return;
+                    }
+                };
+                if !sent {
+                    self.finish_export_error(
+                        job.id,
+                        "The media engine could not be started.".into(),
+                    );
+                }
+            }
+        }
+    }
+
+    pub fn handle_background_event(&mut self, event: BackgroundEvent) -> bool {
+        match event {
+            BackgroundEvent::MediaResponse { tag, result } => {
+                if tag.starts_with("preview:") {
+                    let job_id = tag
+                        .trim_start_matches("preview:")
+                        .parse::<u64>()
+                        .unwrap_or(0);
+                    self.handle_preview_result(job_id, result);
+                } else if tag.starts_with("export:") {
+                    let job_id = tag
+                        .trim_start_matches("export:")
+                        .parse::<u64>()
+                        .unwrap_or(0);
+                    self.handle_export_result(job_id, result);
+                } else if let Some(src) = tag.strip_prefix("waveform:")
+                    && let Ok(value) = result
+                    && let Some(bins) = value.get("bins").and_then(Value::as_array)
+                {
+                    let values: Vec<f32> = bins
+                        .iter()
+                        .filter_map(Value::as_f64)
+                        .map(|value| value as f32)
+                        .collect();
+                    if let Some(ws) = &mut self.workspace {
+                        ws.waveforms.insert(src.to_string(), values);
+                    }
+                }
+                true
+            }
+            BackgroundEvent::RenderProgress {
+                host_job_id,
+                phase,
+                pct,
+                ..
+            } => {
+                let mut matched = false;
+                if let Some(ws) = &mut self.workspace {
+                    if ws
+                        .active_preview
+                        .as_ref()
+                        .is_some_and(|job| job.host_job_id == host_job_id)
+                    {
+                        ws.render_phase = phase_label(&phase);
+                        if let Some(pct) = pct {
+                            ws.render_pct = pct;
+                        }
+                        matched = true;
+                    } else if ws
+                        .active_export
+                        .as_ref()
+                        .is_some_and(|job| job.host_job_id == host_job_id)
+                    {
+                        ws.export.phase = phase_label(&phase);
+                        if let Some(pct) = pct {
+                            ws.export.pct = pct;
+                        }
+                        matched = true;
+                    }
+                }
+                matched
+            }
+            BackgroundEvent::ComponentProgress {
+                component,
+                progress,
+            } => {
+                if let Some(install) = &mut self.component_install {
+                    install.progress = Some(progress);
+                }
+                let _ = component;
+                true
+            }
+            BackgroundEvent::ComponentDone { component, result } => {
+                self.component_install = None;
+                self.component_cancel = None;
+                match result {
+                    Ok(installed) => {
+                        self.refresh_component_statuses();
+                        let name = self
+                            .components
+                            .component_def(&component)
+                            .map(|def| def.name.clone())
+                            .unwrap_or_else(|_| component.clone());
+                        self.push_toast(
+                            ToastKind::Success,
+                            format!("{name} installed"),
+                            Some(format!("{} is ready.", installed.version)),
+                        );
+                        let ready = self.engine_ready();
+                        if let Some(ws) = &mut self.workspace {
+                            ws.engine_ready = ready;
+                        }
+                    }
+                    Err(ComponentError::Cancelled) => {
+                        self.refresh_component_statuses();
+                        self.engine_setup_queue.clear();
+                        self.push_toast(ToastKind::Info, "Installation cancelled", None);
+                    }
+                    Err(error) => {
+                        self.refresh_component_statuses();
+                        self.engine_setup_queue.clear();
+                        let ready = self.engine_ready();
+                        if let Some(ws) = &mut self.workspace {
+                            ws.engine_ready = ready;
+                        }
+                        self.push_toast(
+                            ToastKind::Error,
+                            "Could not install component",
+                            Some(error.to_string()),
+                        );
+                    }
+                }
+                if self.engine_ready() {
+                    self.engine_setup_queue.clear();
+                    if self.settings.auto_preview
+                        && self
+                            .workspace
+                            .as_ref()
+                            .is_some_and(|ws| ws.preview.is_none() || ws.preview_stale)
+                    {
+                        self.request_preview_render();
+                    }
+                } else {
+                    self.start_next_engine_install();
+                }
+                true
+            }
+            BackgroundEvent::MediaHostExited { message } => {
+                self.media = None;
+                let active_preview = self
+                    .workspace
+                    .as_ref()
+                    .and_then(|ws| ws.active_preview.as_ref().map(|job| job.queue_job_id));
+                if let Some(job_id) = active_preview {
+                    self.finish_preview_error(
+                        job_id,
+                        format!("The media engine stopped: {message}"),
+                        self.workspace
+                            .as_ref()
+                            .map(|ws| ws.project_dir.clone())
+                            .unwrap_or_default(),
+                        self.workspace
+                            .as_ref()
+                            .map(|ws| ws.project_fps)
+                            .unwrap_or(30),
+                    );
+                    true
+                } else {
+                    let active_export = self
+                        .workspace
+                        .as_ref()
+                        .and_then(|ws| ws.active_export.as_ref().map(|job| job.queue_job_id));
+                    if let Some(job_id) = active_export {
+                        self.finish_export_error(job_id, message);
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+            BackgroundEvent::MediaHostUnavailable { message } => {
+                self.push_toast(ToastKind::Error, "Media engine unavailable", Some(message));
+                true
+            }
+        }
+    }
+
+    fn handle_preview_result(
+        &mut self,
+        job_id: u64,
+        result: Result<Value, framekit_core::bridge::RpcError>,
+    ) {
+        let Some(mut ws) = self.workspace.take() else {
+            return;
+        };
+        let Some(active) = ws.active_preview.take() else {
+            self.workspace = Some(ws);
+            return;
+        };
+        if active.queue_job_id != job_id {
+            ws.active_preview = Some(active);
+            self.workspace = Some(ws);
+            return;
+        }
+        ws.rendering = false;
+        ws.render_pct = 0.0;
+        match result {
+            Ok(value) => {
+                let bytes = value.get("bytes").and_then(Value::as_u64).unwrap_or(0);
+                let duration = value
+                    .get("durationSeconds")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                let width = value.get("width").and_then(Value::as_u64).unwrap_or(0) as u32;
+                let height = value.get("height").and_then(Value::as_u64).unwrap_or(0) as u32;
+                let fps = value
+                    .get("fps")
+                    .and_then(Value::as_f64)
+                    .map(|f| f.round() as u32)
+                    .unwrap_or(active.fps);
+                let rendered_at = framekit_core::project::now_iso();
+                match install_preview(
+                    &ws.project_dir,
+                    &active.cache_key,
+                    &active.output_path,
+                    &framekit_core::preview::PreviewMedia {
+                        bytes,
+                        duration_seconds: duration,
+                        width,
+                        height,
+                        fps,
+                    },
+                    &rendered_at,
+                ) {
+                    Ok(rendered) => {
+                        ws.preview = Some(rendered);
+                        ws.preview_stale = false;
+                        ws.preview_error = None;
+                        ws.duration = duration.max(ws.timeline_duration());
+                        ws.sync_player();
+                        ws.ensure_thumbnails();
+                        let key = ws.cache_key.clone();
+                        ws.preview_stale = active.cache_key != key;
+                    }
+                    Err(error) => {
+                        ws.preview_error = Some(format!("Could not store the preview: {error}"));
+                    }
+                }
+            }
+            Err(error) if error.code == framekit_core::bridge::error_codes::CANCELLED => {
+                // Stale preview was cancelled; keep whatever preview we had.
+            }
+            Err(error) => {
+                let detail = error
+                    .data
+                    .as_ref()
+                    .and_then(|data| data.get("stderrTail"))
+                    .and_then(Value::as_str)
+                    .map(|tail| {
+                        let text = tail.trim();
+                        if text.is_empty() {
+                            error.message.clone()
+                        } else {
+                            format!("{}\n{}", error.message, text)
+                        }
+                    })
+                    .unwrap_or_else(|| error.message.clone());
+                ws.preview_error = Some(detail);
+            }
+        }
+        self.workspace = Some(ws);
+        let next = self.queue.on_finished(job_id);
+        self.dispatch_queue_actions(next);
+    }
+
+    fn finish_preview_error(
+        &mut self,
+        job_id: u64,
+        message: String,
+        _project_dir: PathBuf,
+        _fps: u32,
+    ) {
+        if let Some(ws) = &mut self.workspace
+            && ws
+                .active_preview
+                .as_ref()
+                .is_some_and(|job| job.queue_job_id == job_id)
+        {
+            ws.active_preview = None;
+            ws.rendering = false;
+            ws.preview_error = Some(message);
+        }
+        let next = self.queue.on_finished(job_id);
+        self.dispatch_queue_actions(next);
+    }
+
+    fn finish_export_error(&mut self, job_id: u64, message: String) {
+        let mut cancelled = false;
+        if let Some(ws) = &mut self.workspace
+            && ws
+                .active_export
+                .as_ref()
+                .is_some_and(|job| job.queue_job_id == job_id)
+        {
+            ws.active_export = None;
+            ws.pending_exports.remove(&job_id);
+            ws.export.running = false;
+            ws.export.error = Some(message.clone());
+            cancelled = false;
+        }
+        let _ = cancelled;
+        if self.queue.is_cancelling() {
+            let next = self.queue.on_cancelled(job_id);
+            self.dispatch_queue_actions(next);
+        } else {
+            let next = self.queue.on_finished(job_id);
+            self.dispatch_queue_actions(next);
+        }
+    }
+
+    fn handle_export_result(
+        &mut self,
+        job_id: u64,
+        result: Result<Value, framekit_core::bridge::RpcError>,
+    ) {
+        let mut cancelled = false;
+        let mut succeeded: Option<(ExportRequest, Value)> = None;
+        let mut failed: Option<String> = None;
+        if let Some(ws) = &mut self.workspace {
+            let Some(active) = ws.active_export.take() else {
+                return;
+            };
+            if active.queue_job_id != job_id {
+                ws.active_export = Some(active);
+                return;
+            }
+            match result {
+                Ok(value) => {
+                    succeeded = Some((active.request.clone(), value));
+                }
+                Err(error) if error.code == framekit_core::bridge::error_codes::CANCELLED => {
+                    cancelled = true;
+                    ws.export.running = false;
+                    ws.export.error = None;
+                    ws.export.phase.clear();
+                    ws.export.pct = 0.0;
+                }
+                Err(error) => {
+                    let detail = error
+                        .data
+                        .as_ref()
+                        .and_then(|data| data.get("stderrTail"))
+                        .and_then(Value::as_str)
+                        .map(|tail| format!("{}\n{}", error.message, tail.trim()))
+                        .unwrap_or_else(|| error.message.clone());
+                    ws.export.running = false;
+                    ws.export.error = Some(detail.clone());
+                    failed = Some(detail);
+                }
+            }
+            ws.pending_exports.remove(&job_id);
+        }
+        if let Some((request, value)) = succeeded {
+            let duration = value
+                .get("durationSeconds")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0);
+            let width = value.get("width").and_then(Value::as_u64).unwrap_or(0) as u32;
+            let height = value.get("height").and_then(Value::as_u64).unwrap_or(0) as u32;
+            let size_bytes = value
+                .get("bytes")
+                .and_then(Value::as_u64)
+                .or_else(|| {
+                    std::fs::metadata(&request.output_path)
+                        .ok()
+                        .map(|meta| meta.len())
+                })
+                .unwrap_or(0);
+            let sha256 = sha256_file(&request.output_path).unwrap_or_default();
+            let project_dir = self
+                .workspace
+                .as_ref()
+                .map(|ws| ws.project_dir.clone())
+                .unwrap_or_default();
+            let record = ExportRecord {
+                id: uuid::Uuid::new_v4().to_string(),
+                path: request.rel_path.clone(),
+                filename: request.filename.clone(),
+                created_at: framekit_core::project::now_iso(),
+                size_bytes,
+                duration_seconds: duration,
+                width,
+                height,
+                fps: request.fps,
+                quality: request.quality,
+                sha256,
+            };
+            let append_result = append_export_record(&project_dir, &record);
+            let (history, warning) = load_export_history(&project_dir);
+            if let Some(ws) = &mut self.workspace {
+                ws.export_history = history;
+                ws.export.running = false;
+                ws.export.error = append_result.as_ref().err().map(|error| error.to_string());
+                ws.export.phase = "complete".into();
+                ws.export.pct = 100.0;
+                ws.export.last_output = Some(request.output_path.clone());
+                ws.export.last_rel = Some(request.rel_path.clone());
+                ws.export.quality = request.quality;
+                ws.export.fps = request.fps;
+            }
+            self.settings.last_export_quality = request.quality;
+            self.persist_settings();
+            if let Err(error) = append_result {
+                self.push_toast(
+                    ToastKind::Error,
+                    "Export finished but history could not be saved",
+                    Some(error.to_string()),
+                );
+            } else if let Some(warning) = warning {
+                self.push_toast(ToastKind::Error, "Export history", Some(warning));
+            } else {
+                self.push_toast(
+                    ToastKind::Success,
+                    "Export ready",
+                    Some(request.filename.clone()),
+                );
+            }
+        } else if let Some(message) = failed {
+            self.push_toast(ToastKind::Error, "Export failed", Some(message));
+        }
+        if cancelled {
+            self.push_toast(ToastKind::Info, "Export cancelled", None);
+            let next = self.queue.on_cancelled(job_id);
+            self.dispatch_queue_actions(next);
+        } else {
+            let next = self.queue.on_finished(job_id);
+            self.dispatch_queue_actions(next);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Player + timeline actions
+    // -----------------------------------------------------------------------
+
+    pub fn toggle_play(&mut self) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let Some(player) = &ws.player else { return };
+        if player.is_playing() {
+            player.pause();
+            ws.playing = false;
+        } else {
+            player.play();
+            ws.playing = true;
+        }
+    }
+
+    pub fn pause_playback(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            if let Some(player) = &ws.player {
+                player.pause();
+            }
+            ws.playing = false;
+        }
+    }
+
+    pub fn seek_exact(&mut self, time: f64) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let duration = ws.duration.max(ws.timeline_duration()).max(0.0);
+        let time = time.clamp(0.0, duration);
+        if let Some(player) = &ws.player {
+            player.seek(time);
+        }
+        ws.time = time;
+        ws.scrub_time = None;
+        ws.last_seek_kind = Some(SeekKind::Exact);
+    }
+
+    pub fn seek_fast_preview(&mut self, time: f64) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let duration = ws.duration.max(ws.timeline_duration()).max(0.0);
+        let time = time.clamp(0.0, duration);
+        if let Some(player) = &ws.player {
+            player.seek_fast(time);
+        }
+        ws.scrub_time = Some(time);
+        ws.last_seek_kind = Some(SeekKind::Fast);
+    }
+
+    pub fn step_frame(&mut self, frames: i32) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let Some(player) = &ws.player else { return };
+        player.pause();
+        ws.playing = false;
+        if frames.abs() == 1 {
+            player.step(frames);
+        } else {
+            let delta = frames as f64 / ws.fps_f64();
+            let target = (player.time() + delta).clamp(0.0, ws.duration);
+            player.seek(target);
+            ws.time = target;
+        }
+        ws.scrub_time = None;
+        ws.last_seek_kind = Some(SeekKind::Exact);
+    }
+
+    pub fn jump_time(&mut self, time: f64) {
+        self.pause_playback();
+        self.seek_exact(time);
+    }
+
+    pub fn set_speed(&mut self, speed: f32) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        ws.speed = speed.clamp(0.25, 4.0);
+        if let Some(player) = &ws.player {
+            player.set_rate(ws.speed);
+        }
+    }
+
+    pub fn set_volume(&mut self, volume: f32) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        ws.volume = volume.clamp(0.0, 1.0);
+        if let Some(player) = &ws.player {
+            player.set_volume(ws.volume);
+            if ws.volume > 0.0 && ws.muted {
+                ws.muted = false;
+                player.set_muted(false);
+            }
+        }
+    }
+
+    pub fn toggle_mute(&mut self) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        ws.muted = !ws.muted;
+        if let Some(player) = &ws.player {
+            player.set_muted(ws.muted);
+        }
+    }
+
+    pub fn toggle_loop(&mut self) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        ws.looping = !ws.looping;
+        if let Some(player) = &ws.player {
+            player.set_looping(ws.looping);
+        }
+    }
+
+    pub fn cycle_fit(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            ws.fit = ws.fit.next();
+        }
+    }
+
+    pub fn toggle_follow_playhead(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            ws.follow_playhead = !ws.follow_playhead;
+        }
+    }
+
+    pub fn toggle_snapping(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            ws.snapping = !ws.snapping;
+        }
+    }
+
+    pub fn select_clip(&mut self, id: Option<String>) {
+        if let Some(ws) = &mut self.workspace {
+            ws.selected_clip = id;
+        }
+    }
+
+    pub fn zoom_timeline(&mut self, delta: f32) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let anchor = ws.current_time();
+        let next = ws.zoom * delta;
+        ws.set_zoom(next, anchor);
+    }
+
+    pub fn set_timeline_zoom(&mut self, zoom: f32) {
+        let Some(ws) = &mut self.workspace else {
+            return;
+        };
+        let anchor = ws.current_time();
+        ws.set_zoom(zoom, anchor);
+    }
+
+    pub fn fit_timeline(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            ws.fit_timeline();
+        }
+    }
+
+    pub fn toggle_timeline_collapsed(&mut self) {
+        self.settings.timeline_collapsed = !self.settings.timeline_collapsed;
+        self.persist_settings();
+    }
+
+    pub fn scrub_start(&mut self) {
+        self.pause_playback();
+        if let Some(ws) = &mut self.workspace {
+            ws.last_seek_kind = Some(SeekKind::Fast);
+        }
+    }
+
+    pub fn scrub_to(&mut self, time: f64) {
+        self.seek_fast_preview(time);
+    }
+
+    pub fn scrub_end(&mut self, time: f64) {
+        self.seek_exact(time);
+    }
+
+    // -----------------------------------------------------------------------
+    // Export actions
+    // -----------------------------------------------------------------------
+
+    pub fn open_export_dialog(&mut self) {
+        if self.workspace.is_none() {
+            return;
+        }
+        if let Some(ws) = &mut self.workspace {
+            ws.export.dialog_open = true;
+            ws.export.quality = self.settings.last_export_quality;
+            ws.export.fps = ws.project_fps;
+            ws.export.error = None;
+            ws.export.last_output = None;
+            ws.export.last_rel = None;
+        }
+    }
+
+    pub fn close_export_dialog(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            if ws.export.running {
+                return;
+            }
+            ws.export.dialog_open = false;
+            ws.export.error = None;
+        }
+    }
+
+    pub fn set_export_quality(&mut self, quality: ExportQuality) {
+        if let Some(ws) = &mut self.workspace
+            && !ws.export.running
+        {
+            ws.export.quality = quality;
+        }
+    }
+
+    pub fn set_export_fps(&mut self, fps: u32) {
+        if let Some(ws) = &mut self.workspace
+            && !ws.export.running
+        {
+            ws.export.fps = fps;
+        }
+    }
+
+    pub fn start_export(&mut self) {
+        let Some(mut ws) = self.workspace.take() else {
+            return;
+        };
+        if ws.export.running || !ws.engine_ready {
+            self.workspace = Some(ws);
+            return;
+        }
+        let (output_path, rel_path, filename) =
+            next_export_target_now(&ws.project_dir, &ws.project_slug);
+        let request = ExportRequest {
+            project_id: ws.project_id.clone(),
+            output_path,
+            rel_path,
+            filename,
+            quality: ws.export.quality,
+            fps: ws.export.fps,
+        };
+        let payload = serde_json::to_string(&request).unwrap_or_default();
+        let spec = RenderJobSpec {
+            project_id: ws.project_id.clone(),
+            cache_key: format!(
+                "export-{}",
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_nanos())
+                    .unwrap_or(0)
+            ),
+            payload,
+        };
+        ws.export.error = None;
+        ws.export.last_output = None;
+        ws.export.last_rel = None;
+        ws.export.running = true;
+        ws.export.phase = "Queued".into();
+        ws.export.pct = 0.0;
+        self.workspace = Some(ws);
+        let actions = self.queue.request_export(spec);
+        self.dispatch_queue_actions(actions);
+    }
+
+    pub fn cancel_export(&mut self) {
+        let job_id = self
+            .workspace
+            .as_ref()
+            .and_then(|ws| ws.active_export.as_ref().map(|job| job.queue_job_id));
+        let Some(job_id) = job_id else { return };
+        let actions = self.queue.cancel_export(job_id);
+        self.dispatch_queue_actions(actions);
+    }
+
+    pub fn ensure_waveforms(&mut self) {
+        let Some(ws) = &self.workspace else { return };
+        let Some(doc) = &ws.timeline else { return };
+        let mut needed: Vec<String> = Vec::new();
+        for track in &doc.tracks {
+            for clip in &track.clips {
+                if clip.kind == framekit_core::timeline::ClipKind::Audio
+                    && let Some(src) = &clip.src
+                    && !ws.waveform_requested.contains(src)
+                    && !needed.contains(src)
+                {
+                    let path = ws.project_dir.join(src);
+                    if path.is_file() {
+                        needed.push(src.clone());
+                    }
+                }
+            }
+        }
+        if needed.is_empty() {
+            return;
+        }
+        let project_dir = ws.project_dir.clone();
+        let Ok(client) = self.ensure_media() else {
+            return;
+        };
+        let cache_dir = project_dir.join(".framekit/cache");
+        if let Some(ws) = &mut self.workspace {
+            for src in needed {
+                ws.waveform_requested.insert(src.clone());
+                let file = ws.project_dir.join(&src);
+                client.send(
+                    format!("waveform:{src}"),
+                    "audio.waveform",
+                    json!({ "file": file, "bins": 256, "cacheDir": cache_dir }),
+                );
+            }
+        }
+    }
+}
+
+fn phase_label(code: &str) -> String {
+    match code {
+        "compile" => "Compiling composition".into(),
+        "extract_video" => "Extracting video frames".into(),
+        "process_audio" => "Processing audio".into(),
+        "start_browsers" => "Starting renderer".into(),
+        "capture" => "Capturing frames".into(),
+        "encode" => "Encoding video".into(),
+        "assemble" => "Assembling video".into(),
+        "complete" => "Complete".into(),
+        other => other.to_string(),
+    }
+}
+
+/// Re-exported helper used by state bootstrap (workspace module keeps the lifecycle code).
+pub fn enter_workspace_public(state: &mut AppState) {
+    state.enter_workspace();
+}
+
+pub fn install_fake_engine(state: &mut AppState) {
+    state.chromium_status = fake_installed(
+        CHROMIUM_COMPONENT,
+        "/Applications/Framekit/chrome-headless-shell",
+    );
+    let mut ffmpeg = fake_installed(FFMPEG_COMPONENT, "/Applications/Framekit/ffmpeg");
+    if let ComponentStatus::Installed(installed) = &mut ffmpeg {
+        installed.total_bytes = 167_642_880;
+        installed.executables.insert(
+            "ffmpeg".into(),
+            PathBuf::from("/Applications/Framekit/ffmpeg"),
+        );
+        installed.executables.insert(
+            "ffprobe".into(),
+            PathBuf::from("/Applications/Framekit/ffprobe"),
+        );
+    }
+    if let ComponentStatus::Installed(installed) = &mut state.chromium_status {
+        installed.total_bytes = 289_406_976;
+    }
+    state.ffmpeg_status = ffmpeg;
+    state.setup = framekit_core::setup::SetupStatus::from_video_engine(true);
+}
+
+pub enum WorkspaceScene {
+    NoEngine,
+    NoPreview,
+    Preview,
+    Playing,
+    Rendering,
+    Stale,
+    Error,
+    Installing,
+    ExportDialog,
+    ExportProgress,
+    SettingsComponents,
+    SettingsComponentsInstalled,
+    OnboardingEngine,
+}
+
+fn scene_base(state: &mut AppState, engine: bool) {
+    state.seed_demo_project_selected();
+    state.onboarding = None;
+    state.dialog = crate::state::ActiveDialog::None;
+    if engine {
+        install_fake_engine(state);
+    } else {
+        state.chromium_status = ComponentStatus::Missing;
+        state.ffmpeg_status = ComponentStatus::Missing;
+        state.setup = framekit_core::setup::SetupStatus::from_video_engine(false);
+    }
+}
+
+fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> WorkspaceState {
+    let summary = state
+        .selected
+        .clone()
+        .unwrap_or_else(|| state.demo_projects().remove(0));
+    let preview = if with_preview {
+        fixture_preview()
+    } else {
+        None
+    };
+    let (history, warning) = if with_preview {
+        let record = ExportRecord {
+            id: "fixture-export".into(),
+            path: "renders/summer-launch-film_2026-12-23_09-14-00.mp4".into(),
+            filename: "summer-launch-film_2026-12-23_09-14-00.mp4".into(),
+            created_at: "2026-12-23T09:14:00Z".into(),
+            size_bytes: 8_412_672,
+            duration_seconds: 2.0,
+            width: 1920,
+            height: 1080,
+            fps: 30,
+            quality: ExportQuality::Looks,
+            sha256: "fixture".into(),
+        };
+        (
+            ExportHistory {
+                schema_version: 1,
+                exports: vec![record],
+            },
+            None,
+        )
+    } else {
+        (ExportHistory::default(), None)
+    };
+    let mut ws = WorkspaceState {
+        project_id: summary.meta.id.clone(),
+        project_slug: summary.meta.slug.clone(),
+        project_dir: state.projects_dir.join(summary.meta.folder_name()),
+        project_fps: summary.meta.fps,
+        project_duration: summary.meta.duration,
+        engine_ready: engine,
+        timeline: Some(fixture_timeline()),
+        timeline_error: None,
+        selected_clip: None,
+        preview,
+        preview_error: None,
+        preview_stale: false,
+        cache_key: "fixture-preview".into(),
+        rendering: false,
+        render_phase: String::new(),
+        render_pct: 0.0,
+        player: None,
+        pending_restore: None,
+        restore_frames: 0,
+        time: 0.0,
+        duration: 2.0,
+        playing: false,
+        speed: 1.0,
+        volume: 1.0,
+        muted: false,
+        looping: false,
+        fit: FitMode::Fit,
+        scrub_time: None,
+        last_seek_kind: None,
+        zoom: 1.0,
+        scroll: 0.0,
+        follow_playhead: true,
+        snapping: true,
+        strip: None,
+        waveforms: HashMap::new(),
+        waveform_requested: HashSet::new(),
+        watcher: None,
+        export: ExportUi {
+            dialog_open: false,
+            quality: ExportQuality::Looks,
+            fps: summary.meta.fps,
+            running: false,
+            phase: String::new(),
+            pct: 0.0,
+            error: None,
+            last_output: None,
+            last_rel: None,
+        },
+        export_history: history,
+        export_history_warning: warning,
+        active_preview: None,
+        active_export: None,
+        pending_exports: HashMap::new(),
+    };
+    if with_preview {
+        ws.sync_player();
+        ws.ensure_thumbnails();
+        if let Some(strip) = &ws.strip {
+            strip.strip.wait();
+        }
+        ws.time = 0.85;
+        ws.duration = 2.0;
+        ws.pending_restore = Some((0.85, false));
+        // A deterministic fixture waveform for the voice clip.
+        let bins: Vec<f32> = (0..256)
+            .map(|index| {
+                let t = index as f32 / 256.0;
+                (0.18 + 0.55 * (t * 42.0).sin().abs() * (1.0 - t * 0.35)).clamp(0.0, 1.0)
+            })
+            .collect();
+        ws.waveforms.insert("assets/voice.wav".into(), bins);
+    }
+    ws
+}
+
+pub fn scene_workspace(state: &mut AppState, scene: WorkspaceScene) {
+    match scene {
+        WorkspaceScene::SettingsComponents => {
+            state.seed_demo_projects();
+            state.screen = framekit_core::settings::Screen::Settings;
+            state.settings.last_screen = framekit_core::settings::Screen::Settings;
+            state.settings.last_project_id = None;
+            state.selected = None;
+            state.refresh_settings_input();
+            state.chromium_status = ComponentStatus::Missing;
+            state.ffmpeg_status = ComponentStatus::Missing;
+            state.setup = framekit_core::setup::SetupStatus::from_video_engine(false);
+            state.workspace = None;
+        }
+        WorkspaceScene::SettingsComponentsInstalled => {
+            state.seed_demo_projects();
+            state.screen = framekit_core::settings::Screen::Settings;
+            state.settings.last_screen = framekit_core::settings::Screen::Settings;
+            state.settings.last_project_id = None;
+            state.selected = None;
+            state.refresh_settings_input();
+            install_fake_engine(state);
+            state.workspace = None;
+        }
+        WorkspaceScene::OnboardingEngine => {
+            state.seed_demo_projects();
+            state.settings.onboarding_complete = false;
+            state.onboarding = Some(crate::state::OnboardingState { step: 1 });
+            state.screen = framekit_core::settings::Screen::Home;
+            state.chromium_status = ComponentStatus::Missing;
+            state.ffmpeg_status = ComponentStatus::Missing;
+            state.setup = framekit_core::setup::SetupStatus::from_video_engine(false);
+        }
+        WorkspaceScene::NoEngine => {
+            scene_base(state, false);
+            state.workspace = Some(fixture_workspace(state, false, false));
+        }
+        WorkspaceScene::NoPreview => {
+            scene_base(state, true);
+            state.workspace = Some(fixture_workspace(state, true, false));
+        }
+        WorkspaceScene::Preview => {
+            scene_base(state, true);
+            state.workspace = Some(fixture_workspace(state, true, true));
+        }
+        WorkspaceScene::Playing => {
+            scene_base(state, true);
+            let mut ws = fixture_workspace(state, true, true);
+            ws.playing = true;
+            state.workspace = Some(ws);
+        }
+        WorkspaceScene::Rendering => {
+            scene_base(state, true);
+            let mut ws = fixture_workspace(state, true, true);
+            ws.rendering = true;
+            ws.render_phase = "Capturing frames".into();
+            ws.render_pct = 62.0;
+            state.workspace = Some(ws);
+        }
+        WorkspaceScene::Stale => {
+            scene_base(state, true);
+            let mut ws = fixture_workspace(state, true, true);
+            ws.preview_stale = true;
+            ws.time = 1.15;
+            state.workspace = Some(ws);
+        }
+        WorkspaceScene::Error => {
+            scene_base(state, true);
+            let mut ws = fixture_workspace(state, true, false);
+            ws.preview_error = Some(
+                "hyperframes render failed (exit 1)\nError: composition has an invalid timeline reference at index.html:42"
+                    .into(),
+            );
+            state.workspace = Some(ws);
+        }
+        WorkspaceScene::Installing => {
+            scene_base(state, false);
+            let ws = fixture_workspace(state, false, false);
+            state.workspace = Some(ws);
+            state.component_install = Some(crate::state::ComponentInstallUi {
+                component: CHROMIUM_COMPONENT.into(),
+                progress: Some(InstallProgress {
+                    component: CHROMIUM_COMPONENT.into(),
+                    phase: framekit_core::components::InstallPhase::Downloading,
+                    downloaded_bytes: 48_000_000,
+                    total_bytes: 111_826_542,
+                    percent: 43.0,
+                    artifact_index: 0,
+                    artifact_count: 1,
+                }),
+                cancelling: false,
+            });
+        }
+        WorkspaceScene::ExportDialog => {
+            scene_base(state, true);
+            let mut ws = fixture_workspace(state, true, true);
+            ws.export.dialog_open = true;
+            ws.export.quality = ExportQuality::Looks;
+            ws.export.fps = 30;
+            state.workspace = Some(ws);
+        }
+        WorkspaceScene::ExportProgress => {
+            scene_base(state, true);
+            let mut ws = fixture_workspace(state, true, true);
+            ws.export.dialog_open = true;
+            ws.export.quality = ExportQuality::Delivery;
+            ws.export.fps = 30;
+            ws.export.running = true;
+            ws.export.phase = "Capturing frames".into();
+            ws.export.pct = 48.0;
+            state.workspace = Some(ws);
+        }
+    }
+}
+
+/// Builds Installed-like statuses for headless scenes without touching the component folder.
+pub fn fake_installed(component: &str, path: &str) -> ComponentStatus {
+    let mut executables = std::collections::BTreeMap::new();
+    executables.insert("chrome-headless-shell".to_string(), PathBuf::from(path));
+    executables.insert("ffmpeg".to_string(), PathBuf::from(path));
+    executables.insert("ffprobe".to_string(), PathBuf::from(path));
+    ComponentStatus::Installed(InstalledComponent {
+        component: component.to_string(),
+        version: "fixture".into(),
+        dir: PathBuf::from(path)
+            .parent()
+            .unwrap_or(std::path::Path::new("/"))
+            .to_path_buf(),
+        executables,
+        total_bytes: 123_456_789,
+    })
+}
+
+/// Timeline rows ready for a headless scene.
+pub fn fixture_timeline() -> TimelineDoc {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-fixtures/projects/tracks");
+    let mut doc = parse_project_timeline(&path, 30.0, 4.0).unwrap_or_else(|_| TimelineDoc {
+        composition: framekit_core::timeline::CompositionInfo {
+            id: "empty".into(),
+            width: 1920,
+            height: 1080,
+            start: 0.0,
+            duration: 4.0,
+            fps: Some(30.0),
+        },
+        tracks: Vec::<TimelineTrack>::new(),
+        duration: 4.0,
+        warnings: Vec::new(),
+    });
+    // The demo snapshot pairs the 4-second tracks fixture with the 2-second video fixture;
+    // scale the timeline to 2 seconds so the timeline, frame strip and player agree.
+    for track in &mut doc.tracks {
+        for clip in &mut track.clips {
+            clip.start *= 0.5;
+            clip.duration *= 0.5;
+            clip.source_in *= 0.5;
+        }
+    }
+    doc.duration *= 0.5;
+    doc.composition.duration *= 0.5;
+    doc
+}
+
+pub fn fixture_preview() -> Option<RenderedPreview> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-fixtures/media/fixture-2s.mp4");
+    let path = std::fs::canonicalize(&path).ok()?;
+    Some(RenderedPreview {
+        cache_key: "fixture-preview".into(),
+        player_path: path.clone(),
+        canonical_path: path,
+        bytes: 124_000,
+        duration_seconds: 2.0,
+        width: 320,
+        height: 180,
+        fps: 24,
+        rendered_at: "2026-12-23T10:42:00Z".into(),
+    })
+}

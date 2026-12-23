@@ -12,6 +12,9 @@ use rune::{Env, Key, KeyEvent, Mods, Runtime, TextEdit};
 use crate::state::{self, ActiveDialog, AppState, Startup};
 use crate::views;
 
+#[cfg(test)]
+use framekit_core::components::CHROMIUM_COMPONENT;
+
 struct TempRoot(PathBuf);
 
 impl TempRoot {
@@ -41,6 +44,7 @@ impl Drop for TempRoot {
 
 fn runtime(state: AppState, size: (f32, f32), dark: bool) -> Runtime<AppState> {
     let mut rt = Runtime::new(state, views::view, size, Env::new(dark, 1.0));
+    rt.on_key = Some(views::workspace::handle_key);
     rt.frame(0.0);
     rt.settle_all();
     rt.frame(0.0);
@@ -750,5 +754,720 @@ fn t1_settings_scene_renders_all_cards() {
         "settings-run-setup",
     ] {
         assert!(rt.find(key).is_some(), "missing settings element {key}");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 — video pipeline tests
+// ---------------------------------------------------------------------------
+
+fn phase2_scenes() -> &'static [&'static str] {
+    &[
+        "workspace-no-engine",
+        "workspace-no-preview",
+        "workspace-preview",
+        "workspace-playing",
+        "workspace-rendering",
+        "workspace-stale",
+        "workspace-error",
+        "workspace-installing",
+        "export-dialog",
+        "export-progress",
+        "settings-components",
+        "settings-components-installed",
+        "onboarding-engine",
+    ]
+}
+
+#[test]
+fn t2_player_snapshots_fit_supported_windows() {
+    for size in [(1440.0, 900.0), (1120.0, 720.0)] {
+        for scene in phase2_scenes() {
+            let root = TempRoot::new(&format!("p2-fit-{scene}-{}", size.0 as u32));
+            let state = scene_state(root.path(), scene);
+            let rt = runtime(state, size, true);
+            assert_eq!(rect(&rt, "root")[2..], [size.0, size.1]);
+            for key in [
+                "root",
+                "workspace",
+                "workspace-topbar",
+                "workspace-stage",
+                "workspace-transport",
+                "workspace-timeline",
+                "timeline-toolbar",
+            ] {
+                if rt.find(key).is_some() {
+                    assert_horizontally_inside(&rt, key, size.0);
+                }
+            }
+            for key in [
+                "workspace-stage",
+                "workspace-transport",
+                "workspace-timeline",
+            ] {
+                if rt.find(key).is_some() {
+                    assert_horizontally_inside(&rt, key, size.0);
+                    assert_vertically_inside(&rt, key, size.1);
+                }
+            }
+            for key in [
+                "workspace-back",
+                "workspace-status",
+                "workspace-export",
+                "workspace-setup-engine",
+                "workspace-export",
+                "transport-play",
+                "transport-prev-frame",
+                "transport-next-frame",
+                "transport-start",
+                "transport-end",
+                "transport-mute",
+                "transport-volume",
+                "transport-loop",
+                "transport-fullscreen",
+                "transport-speed",
+                "transport-fit",
+                "timeline-collapse",
+                "timeline-zoom-out",
+                "timeline-zoom-in",
+                "timeline-fit",
+                "timeline-follow",
+                "timeline-snap",
+            ] {
+                if rt.find(key).is_some() {
+                    assert_horizontally_inside(&rt, key, size.0);
+                    assert_vertically_inside(&rt, key, size.1);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn t2_player_controls_headless() {
+    let root = TempRoot::new("player-controls");
+    let state = scene_state(root.path(), "workspace-preview");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    rt.poll = Some(state::poll);
+    // Drive a few frames so the player loads and restores its seeded time.
+    for step in 0..12 {
+        rt.frame(step as f64 * 0.02);
+    }
+    for step in 0..20 {
+        rt.frame(0.24 + step as f64 * 0.02);
+    }
+    let ws = rt.state.workspace.as_ref().expect("workspace");
+    assert!(ws.player.is_some(), "fixture player should load");
+    let initial_time = ws.time;
+    assert!(
+        (initial_time - 0.85).abs() < 0.15,
+        "player restored seeded time: {initial_time}"
+    );
+
+    // Play/pause through the transport button and state.
+    rt.click("transport-play");
+    rt.frame(0.7);
+    assert!(rt.state.workspace.as_ref().unwrap().playing);
+    for step in 0..8 {
+        rt.frame(0.75 + step as f64 * 0.05);
+    }
+    let advanced = rt.state.workspace.as_ref().unwrap().time;
+    assert!(
+        advanced > initial_time + 0.05,
+        "playback advanced: {advanced} > {initial_time}"
+    );
+    rt.click("transport-play");
+    for step in 0..6 {
+        rt.frame(1.2 + step as f64 * 0.02);
+    }
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert!(!ws.playing);
+    assert!(!ws.player.as_ref().unwrap().is_playing());
+
+    // Step ±1 frame around the paused position.
+    rt.state.seek_exact(1.0);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().timecode(), "00:01.00");
+    rt.click("transport-next-frame");
+    rt.frame(1.3);
+    for step in 0..6 {
+        rt.frame(1.35 + step as f64 * 0.02);
+    }
+    let after_next = rt.state.workspace.as_ref().unwrap().time;
+    assert!(after_next > 1.0 + 0.01, "stepped forward: {after_next}");
+    let stepped_once = after_next;
+    rt.click("transport-prev-frame");
+    rt.frame(1.5);
+    for step in 0..6 {
+        rt.frame(1.55 + step as f64 * 0.02);
+    }
+    let after_prev = rt.state.workspace.as_ref().unwrap().time;
+    assert!(
+        after_prev < stepped_once - 0.01,
+        "stepped back: {after_prev} < {stepped_once}"
+    );
+
+    // Jump start/end and timecode.
+    rt.click("transport-end");
+    rt.frame(1.7);
+    assert_eq!(
+        rt.state.workspace.as_ref().unwrap().timecode(),
+        rt.state.workspace.as_ref().unwrap().duration_timecode()
+    );
+    rt.click("transport-start");
+    rt.frame(1.8);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().timecode(), "00:00.00");
+
+    // Speed cycle: 1× → 1.5× → 2× → 0.5× → 1×.
+    let player_rate = |state: &AppState| {
+        state
+            .workspace
+            .as_ref()
+            .unwrap()
+            .player
+            .as_ref()
+            .unwrap()
+            .rate()
+    };
+    rt.click("transport-speed");
+    rt.frame(1.9);
+    assert!((rt.state.workspace.as_ref().unwrap().speed - 1.5).abs() < 1e-6);
+    assert!((player_rate(&rt.state) - 1.5).abs() < 1e-6);
+    rt.click("transport-speed");
+    rt.frame(2.0);
+    assert!((rt.state.workspace.as_ref().unwrap().speed - 2.0).abs() < 1e-6);
+    assert!((player_rate(&rt.state) - 2.0).abs() < 1e-6);
+    rt.click("transport-speed");
+    rt.frame(2.1);
+    rt.click("transport-speed");
+    rt.frame(2.2);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().speed, 1.0);
+
+    // Mute and volume.
+    rt.click("transport-mute");
+    rt.frame(2.3);
+    assert!(rt.state.workspace.as_ref().unwrap().muted);
+    assert!(
+        rt.state
+            .workspace
+            .as_ref()
+            .unwrap()
+            .player
+            .as_ref()
+            .unwrap()
+            .muted()
+    );
+    rt.click("transport-mute");
+    rt.frame(2.4);
+    assert!(!rt.state.workspace.as_ref().unwrap().muted);
+    rt.state.set_volume(0.35);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert!((ws.player.as_ref().unwrap().volume() - 0.35).abs() < 1e-4);
+
+    // Loop toggle.
+    assert!(!rt.state.workspace.as_ref().unwrap().looping);
+    rt.click("transport-loop");
+    rt.frame(2.5);
+    assert!(rt.state.workspace.as_ref().unwrap().looping);
+    assert!(
+        rt.state
+            .workspace
+            .as_ref()
+            .unwrap()
+            .player
+            .as_ref()
+            .unwrap()
+            .looping()
+    );
+
+    // Fit cycle: Fit → Fill → Stretch → Fit.
+    rt.click("transport-fit");
+    rt.frame(2.6);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().fit.label(), "Fill");
+    rt.click("transport-fit");
+    rt.frame(2.7);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().fit.label(), "Stretch");
+    rt.click("transport-fit");
+    rt.frame(2.8);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().fit.label(), "Fit");
+
+    // End behavior without looping: playing near the end pauses at the end.
+    rt.click("transport-loop");
+    rt.frame(2.9);
+    rt.state.seek_exact(1.85);
+    rt.state.set_speed(2.0);
+    rt.frame(3.0);
+    rt.click("transport-play");
+    for step in 0..40 {
+        rt.frame(3.05 + step as f64 * 0.05);
+        if !rt.state.workspace.as_ref().unwrap().playing {
+            break;
+        }
+    }
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert!(!ws.playing, "playback ends without looping");
+    let t = ws.time;
+    assert!(t > 1.8, "ends near the duration: {t}");
+}
+
+#[test]
+fn t2_keyboard_shortcuts_control_playback() {
+    let root = TempRoot::new("workspace-keys");
+    let state = scene_state(root.path(), "workspace-preview");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    rt.key(KeyEvent {
+        key: Key::Text(" ".into()),
+        mods: Mods::default(),
+    });
+    rt.frame(0.016);
+    assert!(rt.state.workspace.as_ref().unwrap().playing);
+    rt.key(KeyEvent {
+        key: Key::Text("k".into()),
+        mods: Mods::default(),
+    });
+    rt.frame(0.016);
+    assert!(!rt.state.workspace.as_ref().unwrap().playing);
+    rt.state.seek_exact(0.5);
+    rt.key(KeyEvent {
+        key: Key::Right,
+        mods: Mods::default(),
+    });
+    rt.frame(0.016);
+    assert!(
+        rt.state.workspace.as_ref().unwrap().last_seek_kind
+            == Some(crate::workspace::SeekKind::Exact)
+    );
+    rt.key(KeyEvent {
+        key: Key::Home,
+        mods: Mods::default(),
+    });
+    rt.frame(0.016);
+    assert_eq!(rt.state.workspace.as_ref().unwrap().time, 0.0);
+    rt.key(KeyEvent {
+        key: Key::Text("m".into()),
+        mods: Mods::default(),
+    });
+    rt.frame(0.016);
+    assert!(rt.state.workspace.as_ref().unwrap().muted);
+}
+
+#[test]
+fn t2_timeline_scrub_sync_and_selection() {
+    let root = TempRoot::new("timeline-scrub");
+    let state = scene_state(root.path(), "workspace-preview");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(ws.timeline.as_ref().unwrap().tracks.len(), 4);
+    assert!(ws.strip.is_some());
+    let strip = ws.strip.as_ref().unwrap();
+    assert!(strip.signature.contains(":16:"));
+    assert!(strip.strip.len() >= 8);
+
+    let [rx, ry, rw, rh] = rect(&rt, "timeline-ruler");
+    let y = ry + rh * 0.5;
+    let x25 = rx + rw * 0.25;
+    let x75 = rx + rw * 0.75;
+    rt.pointer_down(x25, y);
+    rt.frame(0.016);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(ws.last_seek_kind, Some(crate::workspace::SeekKind::Fast));
+    assert!(ws.scrub_time.is_some());
+    assert!(
+        (ws.scrub_time.unwrap() - 0.5).abs() < 0.15,
+        "scrub target ~0.5s: {:?}",
+        ws.scrub_time
+    );
+    rt.pointer_move(x75, y);
+    rt.frame(0.016);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(ws.last_seek_kind, Some(crate::workspace::SeekKind::Fast));
+    assert!(
+        (ws.scrub_time.unwrap() - 1.5).abs() < 0.3,
+        "scrub target ~1.5s: {:?}",
+        ws.scrub_time
+    );
+    rt.pointer_up(x75, y);
+    rt.frame(0.016);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(ws.last_seek_kind, Some(crate::workspace::SeekKind::Exact));
+    assert!(ws.scrub_time.is_none());
+    assert!(
+        (ws.time - 1.5).abs() < 0.3,
+        "exact landing near 1.5s: {}",
+        ws.time
+    );
+
+    // Selecting a clip updates the readout.
+    rt.click("timeline-clip-intro");
+    rt.frame(0.016);
+    assert_eq!(
+        rt.state
+            .workspace
+            .as_ref()
+            .unwrap()
+            .selected_clip
+            .as_deref(),
+        Some("intro")
+    );
+    assert!(rt.find("timeline-readout").is_some());
+
+    // Zoom/fit changes thumbnail window and keeps strip geometry in sync.
+    let (wx, wy) = {
+        let [x, y, w, h] = rect(&rt, "timeline-zoom-slider");
+        (x + w * 0.6, y + h * 0.5)
+    };
+    rt.pointer_down(wx, wy);
+    rt.pointer_up(wx, wy);
+    rt.frame(0.016);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert!(ws.zoom > 1.0, "zoom slider changed zoom: {}", ws.zoom);
+    let visible = ws.visible_duration();
+    assert!((visible - ws.timeline_duration() / ws.zoom as f64).abs() < 1e-6);
+    rt.click("timeline-fit");
+    rt.frame(0.016);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(ws.zoom, 1.0);
+    assert_eq!(ws.scroll, 0.0);
+}
+
+#[test]
+fn t2_missing_engine_ux_offers_setup_and_cancel() {
+    let root = TempRoot::new("missing-engine");
+    let state = scene_state(root.path(), "workspace-no-engine");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(rt.find("engine-missing-card").is_some());
+    assert!(rt.find("engine-setup-start").is_some());
+    assert!(rt.find("workspace-setup-engine").is_some());
+    // Installing scene shows progress and cancel.
+    let mut fake_state = scene_state(root.path(), "workspace-no-engine");
+    fake_state.component_install = Some(crate::state::ComponentInstallUi {
+        component: CHROMIUM_COMPONENT.into(),
+        progress: Some(framekit_core::components::InstallProgress {
+            component: CHROMIUM_COMPONENT.into(),
+            phase: framekit_core::components::InstallPhase::Downloading,
+            downloaded_bytes: 10,
+            total_bytes: 100,
+            percent: 10.0,
+            artifact_index: 0,
+            artifact_count: 1,
+        }),
+        cancelling: false,
+    });
+    fake_state.cancel_component_install();
+    assert!(
+        fake_state
+            .component_install
+            .as_ref()
+            .is_some_and(|ui| ui.cancelling)
+    );
+    let root2 = TempRoot::new("installing-engine");
+    let state2 = scene_state(root2.path(), "workspace-installing");
+    let rt2 = runtime(state2, (1440.0, 900.0), true);
+    assert!(rt2.find("engine-installing-card").is_some());
+    assert!(rt2.find("engine-installing-cancel").is_some());
+}
+
+#[test]
+fn t2_export_dialog_flow_and_shortcuts() {
+    let root = TempRoot::new("export-dialog");
+    let state = scene_state(root.path(), "workspace-preview");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    rt.click("workspace-export");
+    rt.frame(0.016);
+    rt.frame(0.016);
+    assert!(rt.state.workspace.as_ref().unwrap().export.dialog_open);
+    assert!(rt.find("export-dialog-dialog").is_some());
+    assert!(rt.find("export-start").is_some());
+    rt.click("export-quality-delivery");
+    rt.frame(0.016);
+    rt.click("export-fps-24");
+    rt.frame(0.016);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(
+        ws.export.quality,
+        framekit_core::exports::ExportQuality::Delivery
+    );
+    assert_eq!(ws.export.fps, 24);
+    rt.key(KeyEvent {
+        key: Key::Escape,
+        mods: Mods::default(),
+    });
+    rt.frame(0.016);
+    rt.frame(0.016);
+    assert!(!rt.state.workspace.as_ref().unwrap().export.dialog_open);
+
+    let root_progress = TempRoot::new("export-progress");
+    let state = scene_state(root_progress.path(), "export-progress");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(rt.find("export-progress").is_some());
+    assert!(rt.find("export-cancel").is_some());
+}
+
+#[test]
+fn t2_workspace_rendering_states_render_expected_content() {
+    let root = TempRoot::new("workspace-states");
+    for (scene, expected_key) in [
+        ("workspace-no-preview", "stage-no-preview-card"),
+        ("workspace-preview", "workspace-video"),
+        ("workspace-playing", "workspace-video"),
+        ("workspace-rendering", "stage-render-progress"),
+        ("workspace-stale", "stage-stale-badge"),
+        ("workspace-error", "stage-error-card"),
+        ("settings-components", "settings-components"),
+        ("settings-components-installed", "settings-components"),
+        ("onboarding-engine", "onboarding-engine-card"),
+    ] {
+        let state = scene_state(root.path(), scene);
+        let rt = runtime(state, (1440.0, 900.0), true);
+        assert!(
+            rt.find(expected_key).is_some(),
+            "{scene} should render {expected_key}"
+        );
+    }
+}
+
+/// Finds the installed Chrome/FFmpeg binaries for the opt-in real media roundtrip test.
+fn find_real_media_tools() -> Option<(PathBuf, PathBuf, PathBuf)> {
+    let name = |var: &str| {
+        std::env::var(var)
+            .ok()
+            .map(PathBuf::from)
+            .filter(|p| p.is_file())
+    };
+    let chrome = name("FRAMEKIT_TEST_CHROME").or_else(|| {
+        let home = std::env::var("HOME").ok()?;
+        [
+            format!("{home}/.cache/hyperframes/chrome/chrome-headless-shell/mac-158.0.8127.107/chrome-headless-shell-mac-x64/chrome-headless-shell"),
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".into(),
+        ]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|p| p.is_file())
+    })?;
+    let find_bin = |var: &str, fallback: &str| {
+        name(var).or_else(|| {
+            ["/usr/local/bin", "/opt/homebrew/bin", "/usr/bin"]
+                .iter()
+                .map(|dir| Path::new(dir).join(fallback))
+                .find(|p| p.is_file())
+        })
+    };
+    let ffmpeg = find_bin("FRAMEKIT_TEST_FFMPEG", "ffmpeg")?;
+    let ffprobe = find_bin("FRAMEKIT_TEST_FFPROBE", "ffprobe")?;
+    Some((chrome, ffmpeg, ffprobe))
+}
+
+fn installed_status(
+    component: &str,
+    version: &str,
+    executables: &[(&str, &Path)],
+) -> framekit_core::components::ComponentStatus {
+    let mut map = std::collections::BTreeMap::new();
+    for (name, path) in executables {
+        map.insert((*name).to_string(), (*path).to_path_buf());
+    }
+    framekit_core::components::ComponentStatus::Installed(
+        framekit_core::components::InstalledComponent {
+            component: component.to_string(),
+            version: version.to_string(),
+            dir: std::path::PathBuf::from("/tmp/framekit-test-component"),
+            executables: map,
+            total_bytes: 1,
+        },
+    )
+}
+
+#[test]
+fn t2_desktop_media_roundtrip_preview_and_export() {
+    let Some((chrome, ffmpeg, ffprobe)) = find_real_media_tools() else {
+        eprintln!("skipping desktop media roundtrip: Chrome/FFmpeg not available");
+        return;
+    };
+    let root = TempRoot::new("media-roundtrip");
+    let mut state = state::test_state(root.path());
+    state.settings.auto_preview = false;
+    let summary = state
+        .store
+        .create(framekit_core::project::NewProject {
+            name: "Media Roundtrip".into(),
+            aspect: Aspect::Landscape,
+            fps: 24,
+            duration: 2.0,
+        })
+        .expect("create project");
+    // Use the valid 2-second render fixture composition inside the project.
+    let fixture_project =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-fixtures/projects/render");
+    fs::copy(
+        fixture_project.join("index.html"),
+        summary.dir.join("index.html"),
+    )
+    .expect("copy fixture index.html");
+
+    state.chromium_status = installed_status(
+        CHROMIUM_COMPONENT,
+        "158.0.8127.107",
+        &[("chrome-headless-shell", &chrome)],
+    );
+    state.ffmpeg_status = installed_status(
+        "ffmpeg",
+        "6.1.1",
+        &[("ffmpeg", &ffmpeg), ("ffprobe", &ffprobe)],
+    );
+    state.setup = framekit_core::setup::SetupStatus::from_video_engine(true);
+    state.reload_projects();
+    state.selected = state.find_project(summary.id()).cloned();
+    state.screen = Screen::Project;
+    state.enter_workspace();
+    assert!(state.workspace.is_some());
+
+    // The workspace render can use either real components (path override) or the supplied
+    // statuses; request a preview and pump background events.
+    state.request_preview_render();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    loop {
+        if std::time::Instant::now() > deadline {
+            panic!("preview render timed out");
+        }
+        if let Ok(event) = state
+            .bg_rx
+            .recv_timeout(std::time::Duration::from_millis(100))
+        {
+            state.handle_background_event(event);
+        }
+        let done = state
+            .workspace
+            .as_ref()
+            .is_some_and(|ws| ws.preview.is_some() && !ws.rendering && ws.active_preview.is_none());
+        if done {
+            break;
+        }
+        if let Some(error) = state
+            .workspace
+            .as_ref()
+            .and_then(|ws| ws.preview_error.clone())
+        {
+            panic!("preview render failed: {error}");
+        }
+    }
+    let ws = state.workspace.as_ref().expect("workspace");
+    let preview = ws.preview.as_ref().expect("preview installed");
+    assert!(preview.player_path.is_file());
+    assert!(preview.canonical_path.is_file());
+    assert!(preview.duration_seconds > 1.7 && preview.duration_seconds < 2.4);
+    assert!(preview.width > 0 && preview.height > 0);
+
+    // Export to renders/ and verify the history record.
+    state.open_export_dialog();
+    state.set_export_quality(framekit_core::exports::ExportQuality::Draft);
+    state.set_export_fps(24);
+    state.start_export();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    loop {
+        if std::time::Instant::now() > deadline {
+            panic!("export timed out");
+        }
+        if let Ok(event) = state
+            .bg_rx
+            .recv_timeout(std::time::Duration::from_millis(100))
+        {
+            state.handle_background_event(event);
+        }
+        let ws = state.workspace.as_ref().expect("workspace");
+        if !ws.export.running && ws.export.error.is_none() && !ws.export_history.exports.is_empty()
+        {
+            break;
+        }
+        if let Some(error) = state
+            .workspace
+            .as_ref()
+            .and_then(|ws| ws.export.error.clone())
+        {
+            panic!("export failed: {error}");
+        }
+    }
+    let ws = state.workspace.as_ref().expect("workspace");
+    assert_eq!(ws.export_history.exports.len(), 1);
+    let record = &ws.export_history.exports[0];
+    assert_eq!(record.fps, 24);
+    assert_eq!(record.quality, framekit_core::exports::ExportQuality::Draft);
+    let exported = ws.project_dir.join(&record.path);
+    assert!(
+        exported.is_file(),
+        "export path exists: {}",
+        exported.display()
+    );
+    assert_eq!(
+        fs::metadata(&exported).expect("metadata").len(),
+        record.size_bytes
+    );
+    assert!(record.duration_seconds > 1.7);
+    let history_path = ws.project_dir.join(".framekit/renders.json");
+    assert!(history_path.is_file());
+    let (reloaded, warning) = framekit_core::exports::load_export_history(&ws.project_dir);
+    assert!(warning.is_none());
+    assert_eq!(reloaded.exports.len(), 1);
+    let _ = ffprobe;
+}
+
+#[test]
+fn t2_settings_components_and_auto_preview_toggle() {
+    let root = TempRoot::new("settings-components");
+    let state = scene_state(root.path(), "settings-components");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    for key in [
+        "settings-components",
+        "settings-component-chromium",
+        "settings-component-ffmpeg",
+        "settings-chromium-install",
+        "settings-ffmpeg-install",
+        "settings-engine-setup",
+    ] {
+        assert!(rt.find(key).is_some(), "missing {key}");
+    }
+    assert!(rt.state.settings.auto_preview);
+    assert!(rt.find("settings-auto-preview").is_some());
+    rt.state.toggle_auto_preview();
+    rt.frame(0.016);
+    assert!(!rt.state.settings.auto_preview);
+    let persisted = SettingsStore::new(rt.state.paths.settings_path())
+        .load()
+        .settings;
+    assert!(!persisted.auto_preview);
+
+    let root2 = TempRoot::new("settings-components-installed");
+    let state2 = scene_state(root2.path(), "settings-components-installed");
+    let rt2 = runtime(state2, (1440.0, 900.0), true);
+    for key in [
+        "settings-chromium-verify",
+        "settings-chromium-repair",
+        "settings-chromium-remove",
+        "settings-ffmpeg-verify",
+        "settings-ffmpeg-remove",
+    ] {
+        assert!(rt2.find(key).is_some(), "missing {key}");
+    }
+    assert!(rt2.find("setup-strip").is_none() || rt2.state.setup.video_engine.ready);
+
+    // Rendering workspace exposes the cancel affordance.
+    let root3 = TempRoot::new("render-cancel-ui");
+    let state3 = scene_state(root3.path(), "workspace-rendering");
+    let rt3 = runtime(state3, (1440.0, 900.0), true);
+    assert!(rt3.find("workspace-cancel-preview").is_some());
+    assert!(rt3.find("stage-render-progress").is_some());
+}
+
+#[test]
+fn t2_onboarding_engine_step_shows_real_controls() {
+    let root = TempRoot::new("onboarding-engine");
+    let state = scene_state(root.path(), "onboarding-engine");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    for key in [
+        "onboarding-engine-card",
+        "onboarding-component-chromium",
+        "onboarding-component-ffmpeg",
+        "onboarding-engine-setup",
+        "onboarding-next",
+    ] {
+        assert!(rt.find(key).is_some(), "missing {key}");
     }
 }

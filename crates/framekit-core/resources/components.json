@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "allowedHosts": [
+    "storage.googleapis.com",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com"
+  ],
+  "components": [
+    {
+      "id": "chromium",
+      "name": "Chrome headless shell",
+      "version": "158.0.8127.107",
+      "license": "BSD-3-Clause",
+      "source": "Google Chrome for Testing",
+      "installBytes": 400000000,
+      "executables": [
+        "chrome-headless-shell"
+      ],
+      "artifacts": [
+        {
+          "target": "mac-x64",
+          "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.107/mac-x64/chrome-headless-shell-mac-x64.zip",
+          "sizeBytes": 111826542,
+          "sha256": "342b6f94805bc36cfd19118e34991d8416956d79189cf027c6c1fd74d75b91b7",
+          "archive": "zip"
+        },
+        {
+          "target": "mac-arm64",
+          "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.107/mac-arm64/chrome-headless-shell-mac-arm64.zip",
+          "sizeBytes": 105065585,
+          "sha256": "9ab7c86e4bee7ad5d0d6ae4eb7f23ebf82392cb404ed1e92664095bd152265e7",
+          "archive": "zip"
+        },
+        {
+          "target": "linux-x64",
+          "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.107/linux64/chrome-headless-shell-linux64.zip",
+          "sizeBytes": 132004236,
+          "sha256": "a471489f6d63a8bf235009d2a74f4465e9adff3c79eb8620602775a284b999af",
+          "archive": "zip"
+        },
+        {
+          "target": "win-x64",
+          "url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.107/win64/chrome-headless-shell-win64.zip",
+          "sizeBytes": 129064493,
+          "sha256": "8d16d67cab7cd6a45a90af8cb56446c02afad7e5d6f2e3741f026054607b7de8",
+          "archive": "zip"
+        }
+      ]
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "version": "6.1.1",
+      "license": "GPL-3.0-or-later",
+      "source": "eugeneware/ffmpeg-static b6.1.1",
+      "installBytes": 220000000,
+      "executables": [
+        "ffmpeg",
+        "ffprobe"
+      ],
+      "artifacts": [
+        {
+          "target": "mac-x64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-x64",
+          "sizeBytes": 78862176,
+          "sha256": "ebdddc936f61e14049a2d4b549a412b8a40deeff6540e58a9f2a2da9e6b18894",
+          "archive": "binary",
+          "binaryName": "ffmpeg"
+        },
+        {
+          "target": "mac-x64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffprobe-darwin-x64",
+          "sizeBytes": 78780408,
+          "sha256": "fa3add0ce901f7241abe0dfc0155d958fc834aca3f8ce61f87cc712ae669c1e0",
+          "archive": "binary",
+          "binaryName": "ffprobe"
+        },
+        {
+          "target": "mac-arm64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64",
+          "sizeBytes": 45568216,
+          "sha256": "a90e3db6a3fd35f6074b013f948b1aa45b31c6375489d39e572bea3f18336584",
+          "archive": "binary",
+          "binaryName": "ffmpeg"
+        },
+        {
+          "target": "mac-arm64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffprobe-darwin-arm64",
+          "sizeBytes": 45528808,
+          "sha256": "bb2db6f5d8cef919da12fbf592119a987202a8c060a886f3cab091f9cab90b64",
+          "archive": "binary",
+          "binaryName": "ffprobe"
+        },
+        {
+          "target": "linux-x64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64",
+          "sizeBytes": 79826272,
+          "sha256": "e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99",
+          "archive": "binary",
+          "binaryName": "ffmpeg"
+        },
+        {
+          "target": "linux-x64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffprobe-linux-x64",
+          "sizeBytes": 79665792,
+          "sha256": "4f231a1960d83e403d08f7971e271707bec278a9ae18e21b8b5b03186668450d",
+          "archive": "binary",
+          "binaryName": "ffprobe"
+        },
+        {
+          "target": "win-x64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-win32-x64",
+          "sizeBytes": 82797568,
+          "sha256": "04e1307997530f9cf2fe35cba2ca7e8875ca91da02f89d6c7243df819c94ad00",
+          "archive": "binary",
+          "binaryName": "ffmpeg"
+        },
+        {
+          "target": "win-x64",
+          "url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffprobe-win32-x64",
+          "sizeBytes": 82668032,
+          "sha256": "3a7e2dc003dc2cd1472827e4c7c4f056ae1ae0ae7c5bbc580c99b49827351ba4",
+          "archive": "binary",
+          "binaryName": "ffprobe"
+        }
+      ]
+    }
+  ]
+}

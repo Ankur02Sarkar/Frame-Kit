@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tracks fixture</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="tracks-fixture" data-start="0" data-duration="4" data-width="1920" data-height="1080" data-fps="30">
+      <div id="intro" data-composition-id="intro" data-composition-src="compositions/intro.html" data-start="0" data-duration="2.5" data-track-index="0"></div>
+      <section class="track" data-track-index="1" hidden="true">
+        <div id="overlay" data-start="intro + 1" data-duration="1.5" data-track-index="1">Overlay</div>
+        <div id="broken-expr" data-start="missing + 1" data-duration="1" data-track-index="1">Unresolved</div>
+      </section>
+      <audio id="voice" data-start="0.25" data-duration="2" data-track-index="2" data-volume="0.9" src="assets/voice.wav"></audio>
+      <section class="track" data-track-index="3" muted="true" locked="true">
+        <audio id="music" data-start="0" data-duration="4" data-track-index="3" data-volume="0.6" src="assets/music.wav"></audio>
+      </section>
+    </div>
+  </body>
+</html>

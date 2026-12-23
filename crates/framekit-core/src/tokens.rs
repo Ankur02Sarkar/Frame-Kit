@@ -49,6 +49,11 @@ pub mod layout {
     pub const RAIL_WIDTH_MAX: f32 = 264.0;
     pub const AGENT_DOCK_WIDTH: f32 = 360.0;
     pub const TRANSPORT_HEIGHT: f32 = 52.0;
+    pub const TIMELINE_DEFAULT_HEIGHT: f32 = 240.0;
+    pub const TIMELINE_MIN_HEIGHT: f32 = 180.0;
+    pub const TIMELINE_MAX_HEIGHT: f32 = 340.0;
+    pub const TIMELINE_HEADER_WIDTH: f32 = 148.0;
+    pub const FRAME_STRIP_HEIGHT: f32 = 44.0;
 }
 
 pub mod dark {

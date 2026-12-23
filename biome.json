@@ -13,7 +13,8 @@
       "!apps/desktop/resources",
       "!crates/framekit-core/resources",
       "!apps/web/app/generated",
-      "!services/runtime/spikes/fixtures"
+      "!services/runtime/spikes/fixtures",
+      "!test-fixtures"
     ]
   },
   "formatter": {

@@ -5,15 +5,22 @@
 
 #![forbid(unsafe_code)]
 
+pub mod bridge;
+pub mod components;
 pub mod diagnostics;
 pub mod error;
+pub mod exports;
 pub mod paths;
+pub mod preview;
 pub mod project;
+pub mod render_queue;
 pub mod scaffold;
 pub mod settings;
 pub mod setup;
 pub mod store;
+pub mod timeline;
 pub mod tokens;
+pub mod watcher;
 
 /// Product name shown in window titles and generated metadata.
 pub const APP_NAME: &str = "Framekit";

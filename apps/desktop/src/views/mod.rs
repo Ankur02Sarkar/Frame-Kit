@@ -13,9 +13,9 @@ pub mod dialogs;
 pub mod home;
 pub mod onboarding;
 pub mod placeholders;
-pub mod project_detail;
 pub mod settings;
 pub mod widgets;
+pub mod workspace;
 
 use widgets::{body_style, brand_mark, style};
 
@@ -27,7 +27,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>) -> El {
     let mut screen_layer: Vec<El> = Vec::new();
     let content = match state.screen {
         Screen::Home => home::view(state, &p, &k, cx.window_size().0, &mut screen_layer),
-        Screen::Project => project_detail::view(state, &p, &k),
+        Screen::Project => workspace::view(state, &p, &k, cx.window_size().0, &mut screen_layer),
         Screen::Templates => {
             placeholders::view(state, placeholders::Placeholder::Templates, &p, &k)
         }

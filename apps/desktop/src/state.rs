@@ -1,15 +1,27 @@
 //! Application state, bootstrapping, headless scenes and the poll loop.
 
+use std::collections::VecDeque;
 use std::env;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{self, Receiver, Sender};
 
+use framekit_core::components::{
+    CHROMIUM_COMPONENT, ComponentManager, ComponentStatus, ComponentsManifest, FFMPEG_COMPONENT,
+    InstallProgress,
+};
 use framekit_core::paths::Paths;
 use framekit_core::project::Aspect;
 use framekit_core::project::{BrokenProject, ProjectMeta, ProjectSummary};
+use framekit_core::render_queue::RenderQueue;
 use framekit_core::settings::{AppSettings, Screen, SettingsStore, validate_projects_dir};
 use framekit_core::setup::SetupStatus;
 use framekit_core::store::ProjectStore;
 use rune::{AppHandle, TextEdit, Tx};
+
+use crate::media::{BackgroundEvent, MediaClient};
+use crate::workspace::WorkspaceState;
 
 /// Startup inputs resolved before the Rune app is created.
 #[derive(Clone, Debug)]
@@ -158,6 +170,12 @@ impl Default for OnboardingState {
 
 pub const ONBOARDING_STEPS: u8 = 3;
 
+pub struct ComponentInstallUi {
+    pub component: String,
+    pub progress: Option<InstallProgress>,
+    pub cancelling: bool,
+}
+
 pub struct AppState {
     pub paths: Paths,
     pub app_resources: Option<PathBuf>,
@@ -184,6 +202,18 @@ pub struct AppState {
     pub hovered: Option<String>,
     pub project_menu: Option<String>,
     pub startup_projects_error: Option<String>,
+    pub components: ComponentManager,
+    pub chromium_status: ComponentStatus,
+    pub ffmpeg_status: ComponentStatus,
+    pub component_install: Option<ComponentInstallUi>,
+    pub component_cancel: Option<Arc<AtomicBool>>,
+    pub engine_setup_queue: VecDeque<String>,
+    pub bg_tx: Sender<BackgroundEvent>,
+    pub bg_rx: Receiver<BackgroundEvent>,
+    pub media: Option<MediaClient>,
+    pub queue: RenderQueue,
+    pub workspace: Option<WorkspaceState>,
+    pub timeline_resize_start: Option<f32>,
 }
 
 impl AppState {
@@ -220,6 +250,15 @@ impl AppState {
         }
 
         let settings_input = TextEdit::new(projects_dir.display().to_string());
+        let manifest = ComponentsManifest::bundled().unwrap_or(ComponentsManifest {
+            schema_version: 1,
+            allowed_hosts: Vec::new(),
+            components: Vec::new(),
+        });
+        let components = ComponentManager::new(manifest, paths.runtime_dir().join("components"));
+        let chromium_status = components.status(CHROMIUM_COMPONENT);
+        let ffmpeg_status = components.status(FFMPEG_COMPONENT);
+        let (bg_tx, bg_rx) = mpsc::channel();
         let mut state = Self {
             paths,
             app_resources,
@@ -246,7 +285,20 @@ impl AppState {
             hovered: None,
             project_menu: None,
             startup_projects_error: None,
+            components,
+            chromium_status,
+            ffmpeg_status,
+            component_install: None,
+            component_cancel: None,
+            engine_setup_queue: VecDeque::new(),
+            bg_tx,
+            bg_rx,
+            media: None,
+            queue: RenderQueue::new(),
+            workspace: None,
+            timeline_resize_start: None,
         };
+        state.refresh_setup();
 
         state.reload_projects();
         if let Some(saved_warning) = state.startup_projects_error.take() {
@@ -286,11 +338,10 @@ impl AppState {
         for warning in warnings {
             state.push_toast(ToastKind::Error, "Framekit", Some(warning));
         }
+        if state.screen == Screen::Project && state.selected.is_some() {
+            crate::workspace::enter_workspace_public(&mut state);
+        }
         state
-    }
-
-    pub fn selected_project(&self) -> Option<&ProjectSummary> {
-        self.selected.as_ref()
     }
 
     pub fn find_project(&self, id: &str) -> Option<&ProjectSummary> {
@@ -420,10 +471,85 @@ pub fn expire_toasts(state: &mut AppState, t: f64) -> bool {
     state.toasts.len() != before
 }
 
-/// Poll callback: tracks the virtual clock, expires toasts and arms their wakeups.
+/// Poll callback: virtual clock, toasts, background events, project watcher, player clock.
 pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
     state.clock = t;
-    let changed = expire_toasts(state, t);
+    let mut changed = expire_toasts(state, t);
+
+    // Background workers (media-host, component installs).
+    loop {
+        match state.bg_rx.try_recv() {
+            Ok(event) => {
+                if state.handle_background_event(event) {
+                    changed = true;
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => break,
+            Err(mpsc::TryRecvError::Disconnected) => break,
+        }
+    }
+
+    // Project watcher events.
+    let watch_events: Vec<_> = state
+        .workspace
+        .as_ref()
+        .and_then(|ws| ws.watcher.as_ref())
+        .map(|watcher| {
+            let mut events = Vec::new();
+            while let Some(event) = watcher.try_recv() {
+                events.push(event);
+            }
+            events
+        })
+        .unwrap_or_default();
+    for event in watch_events {
+        match event {
+            framekit_core::watcher::ProjectWatchEvent::Changed(_) => {
+                state.handle_project_changed();
+                changed = true;
+            }
+            framekit_core::watcher::ProjectWatchEvent::Error(error) => {
+                state.push_toast(ToastKind::Error, "Project watcher", Some(error));
+                changed = true;
+            }
+        }
+    }
+
+    if let Some(ws) = &mut state.workspace
+        && ws.poll_player()
+    {
+        changed = true;
+    }
+
+    // Wake while playback, rendering, installs, thumbnails, waveforms or file watching need it.
+    enum PollPace {
+        Idle,
+        Fast,
+        Slow,
+    }
+    let pace = if let Some(ws) = &state.workspace {
+        if ws.playing
+            || ws.pending_restore.is_some()
+            || ws.rendering
+            || ws.export.running
+            || ws.strip_incomplete()
+        {
+            PollPace::Fast
+        } else if ws.watcher.is_some() || ws.waveform_requested.len() > ws.waveforms.len() {
+            PollPace::Slow
+        } else {
+            PollPace::Idle
+        }
+    } else if state.component_install.is_some() {
+        PollPace::Fast
+    } else {
+        PollPace::Idle
+    };
+    match pace {
+        PollPace::Fast => tx.wake_at(t + 1.0 / 30.0),
+        PollPace::Slow => tx.wake_at(t + 0.1),
+        PollPace::Idle => {}
+    }
     if let Some(next) = state
         .toasts
         .iter()
@@ -461,6 +587,51 @@ pub fn scenes() -> &'static [Scene] {
         ("confirm-delete", scene_confirm_delete),
         ("toast", scene_toast),
         ("home-broken", scene_home_broken),
+        ("workspace-no-engine", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::NoEngine)
+        }),
+        ("workspace-no-preview", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::NoPreview)
+        }),
+        ("workspace-preview", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview)
+        }),
+        ("workspace-playing", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Playing)
+        }),
+        ("workspace-rendering", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Rendering)
+        }),
+        ("workspace-stale", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Stale)
+        }),
+        ("workspace-error", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Error)
+        }),
+        ("workspace-installing", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Installing)
+        }),
+        ("export-dialog", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::ExportDialog)
+        }),
+        ("export-progress", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::ExportProgress)
+        }),
+        ("settings-components", |s| {
+            crate::workspace::scene_workspace(
+                s,
+                crate::workspace::WorkspaceScene::SettingsComponents,
+            )
+        }),
+        ("settings-components-installed", |s| {
+            crate::workspace::scene_workspace(
+                s,
+                crate::workspace::WorkspaceScene::SettingsComponentsInstalled,
+            )
+        }),
+        ("onboarding-engine", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::OnboardingEngine)
+        }),
     ]
 }
 
@@ -489,6 +660,7 @@ fn scene_project(state: &mut AppState) {
     state.seed_demo_project_selected();
     state.onboarding = None;
     state.dialog = ActiveDialog::None;
+    crate::workspace::scene_workspace(state, crate::workspace::WorkspaceScene::Preview);
 }
 
 fn scene_placeholder(state: &mut AppState, screen: Screen) {

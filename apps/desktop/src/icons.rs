@@ -137,3 +137,84 @@ icon_def!(
 pub fn render(icon_def: &'static Icon, size: f32, color: Color) -> El {
     icon(icon_def, size).color(color)
 }
+
+icon_def!(
+    PAUSE,
+    "fk-pause",
+    r#"<rect x="4" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/><rect x="9.2" y="3" width="2.8" height="10" rx="0.8" fill="currentColor"/>"#
+);
+icon_def!(
+    STEP_BACK,
+    "fk-step-back",
+    r#"<path d="M4 3.5V12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 3.5L6 8L12 12.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    STEP_FORWARD,
+    "fk-step-forward",
+    r#"<path d="M12 3.5V12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4 3.5L10 8L4 12.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    SKIP_START,
+    "fk-skip-start",
+    r#"<path d="M3 3.5V12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 3.5L6.5 8L13 12.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><path d="M9 3.5L5 6.5V9.5L9 12.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    SKIP_END,
+    "fk-skip-end",
+    r#"<path d="M13 3.5V12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3 3.5L9.5 8L3 12.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><path d="M7 3.5L11 6.5V9.5L7 12.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    VOLUME,
+    "fk-volume",
+    r#"<path d="M2.5 6H5L8 3.5V12.5L5 10H2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><path d="M10.5 6C11.3 6.7 11.3 9.3 10.5 10M12.3 4.3C14 6 14 10 12.3 11.7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/>"#
+);
+icon_def!(
+    MUTE,
+    "fk-mute",
+    r#"<path d="M2.5 6H5L8 3.5V12.5L5 10H2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><path d="M10.8 6L14 9.2M14 6L10.8 9.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>"#
+);
+icon_def!(
+    LOOP,
+    "fk-loop",
+    r#"<path d="M3 8C3 5.5 5 4 7.5 4H12M12 4L10 2.2M12 4L10 5.8M13 8C13 10.5 11 12 8.5 12H4M4 12L6 10.2M4 12L6 13.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    FULLSCREEN,
+    "fk-fullscreen",
+    r#"<path d="M2.5 6V2.5H6M10 2.5H13.5V6M13.5 10V13.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    MINUS,
+    "fk-minus",
+    r#"<path d="M3 8H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>"#
+);
+icon_def!(
+    DOWNLOAD,
+    "fk-download",
+    r#"<path d="M8 2.5V10M8 10L4.8 6.8M8 10L11.2 6.8M3 13H13" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    EXPORT,
+    "fk-export",
+    r#"<path d="M8 10.5V3M8 3L4.8 6.2M8 3L11.2 6.2M3 10V13H13V10" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    CHEVRON_DOWN,
+    "fk-chevron-down",
+    r#"<path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    CHEVRON_UP,
+    "fk-chevron-up",
+    r#"<path d="M4 10L8 6L12 10" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    LOCK,
+    "fk-lock",
+    r#"<rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M5.5 7V5.2C5.5 3.7 6.6 2.6 8 2.6C9.4 2.6 10.5 3.7 10.5 5.2V7" stroke="currentColor" stroke-width="1.2" fill="none"/>"#
+);
+icon_def!(
+    EYE_OFF,
+    "fk-eye-off",
+    r#"<path d="M2.5 8C4 5.2 5.9 4 8 4C10.1 4 12 5.2 13.5 8C12.7 9.4 11.8 10.4 10.8 11M5.2 11C4.3 10.4 3.4 9.4 2.5 8M2.5 2.5L13.5 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" fill="none"/>"#
+);

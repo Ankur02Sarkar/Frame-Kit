@@ -35,6 +35,11 @@
   --fk-layout-rail-width-max: 264px;
   --fk-layout-agent-dock-width: 360px;
   --fk-layout-transport-height: 52px;
+  --fk-layout-timeline-default-height: 240px;
+  --fk-layout-timeline-min-height: 180px;
+  --fk-layout-timeline-max-height: 340px;
+  --fk-layout-timeline-header-width: 148px;
+  --fk-layout-frame-strip-height: 44px;
   --fk-color-bg: #0B0D10;
   --fk-color-surface: #14171C;
   --fk-color-surface-raised: #1C2128;

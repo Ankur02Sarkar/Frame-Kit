@@ -1,0 +1,2543 @@
+//! Project workspace: stage, native player transport, timeline dock, export dialog.
+
+use framekit_core::components::{CHROMIUM_COMPONENT, FFMPEG_COMPONENT, format_bytes};
+use framekit_core::exports::{ExportHistory, ExportQuality};
+use framekit_core::settings::Screen;
+use framekit_core::timeline::{ClipKind, TimelineClip, TimelineDoc, TrackKind};
+use framekit_core::tokens::{dark, font_size, layout, light, radius, weight};
+use rune::{
+    Color, El, Icon, Key, KeyEvent, Phase, ScrollSpec, SurfaceFit, TextStyle, Tx, col, el, row,
+    text,
+};
+use rune_kit::{Dialog, Kit};
+
+use crate::icons;
+use crate::state::{AppState, ToastKind};
+use crate::theme::Palette;
+use crate::views::widgets::{self, body_style, caption_style, label_style, style};
+use crate::workspace::{ExportUi, FitMode, WorkspaceState};
+
+const TRACK_LABEL_H: f32 = 28.0;
+
+pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &mut Vec<El>) -> El {
+    let Some(ws) = &state.workspace else {
+        return col()
+            .key("workspace-empty")
+            .w_full()
+            .h_full()
+            .items_center()
+            .justify_center()
+            .child(
+                text("Select a project from the library.")
+                    .font(body_style())
+                    .color(p.text_muted),
+            );
+    };
+    let rail = if state.settings.rail_expanded {
+        state.settings.effective_rail_width() + 6.0
+    } else {
+        layout::RAIL_WIDTH + 1.0
+    };
+    let content_width = (window_width - rail).max(320.0);
+    let stage = stage_area(state, ws, p, k, content_width);
+    let transport = transport_bar(ws, p, k);
+    let timeline = timeline_dock(state, ws, p, k, content_width);
+
+    if ws.export.dialog_open {
+        export_dialog(state, ws, k, p, layer);
+    }
+
+    col()
+        .key("workspace")
+        .w_full()
+        .grow(1.0)
+        .shrink()
+        .min_h(0.0)
+        .fill(p.bg)
+        .child(topbar(state, ws, p, k))
+        .child(divider(p, "workspace-top-divider"))
+        .child(stage)
+        .child(transport)
+        .child(timeline)
+}
+
+fn divider(p: &Palette, key: &'static str) -> El {
+    el().key(key).w_full().h(1.0).shrink().fill(p.border)
+}
+
+fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
+    let name = state
+        .selected
+        .as_ref()
+        .map(|project| project.meta.name.clone())
+        .unwrap_or_else(|| "Project".into());
+    let aspect = state
+        .selected
+        .as_ref()
+        .map(|project| project.meta.aspect)
+        .unwrap_or(framekit_core::project::Aspect::Landscape);
+    let back = widgets::icon_action(
+        &icons::ARROW_LEFT,
+        "Back to projects",
+        rune_kit::IconButtonVariant::Ghost,
+        k,
+        |s: &mut AppState, _| s.navigate(Screen::Home),
+    )
+    .key("workspace-back");
+
+    let (status_label, status_color) = preview_status(ws, p);
+    let status_key = "workspace-status";
+    let status = row()
+        .key(status_key)
+        .h(28.0)
+        .px(10.0)
+        .items_center()
+        .gap(7.0)
+        .radius(radius::PILL)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .focusable(true)
+        .role("button")
+        .label(format!("Preview status: {status_label}"))
+        .help(status_label.as_str())
+        .on_press(|s: &mut AppState, _tx: &mut Tx| {
+            if let Some(ws) = &s.workspace {
+                if !ws.engine_ready {
+                    s.open_engine_onboarding();
+                } else {
+                    s.request_preview_render();
+                }
+            }
+        })
+        .on_key(|s: &mut AppState, ev: &KeyEvent, tx| {
+            if crate::views::activation_key(ev) {
+                if let Some(ws) = &s.workspace {
+                    if !ws.engine_ready {
+                        s.open_engine_onboarding();
+                    } else {
+                        s.request_preview_render();
+                    }
+                }
+                let _ = tx;
+                true
+            } else {
+                false
+            }
+        })
+        .child(el().size(7.0, 7.0).radius(3.5).fill(status_color))
+        .child(
+            text(&status_label)
+                .key("workspace-status-label")
+                .font(style(font_size::LABEL, weight::MEDIUM, 16.0))
+                .color(p.text),
+        );
+
+    let mut actions = row().items_center().gap(2.0);
+    if let Some(summary) = state.selected.clone() {
+        let id_reveal = summary.meta.id.clone();
+        let id_rename = summary.meta.id.clone();
+        let id_duplicate = summary.meta.id.clone();
+        let id_delete = summary.meta.id.clone();
+        let reveal_path = summary.dir.clone();
+        actions = actions
+            .child(
+                widgets::icon_action(
+                    &icons::FOLDER,
+                    "Reveal project folder",
+                    rune_kit::IconButtonVariant::Ghost,
+                    k,
+                    move |s: &mut AppState, tx: &mut Tx| {
+                        if let Err(error) = tx.reveal_path(&reveal_path) {
+                            s.push_toast(
+                                ToastKind::Error,
+                                "Could not reveal folder",
+                                Some(error.to_string()),
+                            );
+                        }
+                    },
+                )
+                .key("project-reveal"),
+            )
+            .child(
+                widgets::icon_action(
+                    &icons::PENCIL,
+                    "Rename project",
+                    rune_kit::IconButtonVariant::Ghost,
+                    k,
+                    move |s: &mut AppState, _tx: &mut Tx| s.open_rename_dialog(&id_rename),
+                )
+                .key("project-rename"),
+            )
+            .child(
+                widgets::icon_action(
+                    &icons::COPY,
+                    "Duplicate project",
+                    rune_kit::IconButtonVariant::Ghost,
+                    k,
+                    move |s: &mut AppState, _tx: &mut Tx| s.duplicate_project(&id_duplicate),
+                )
+                .key("project-duplicate"),
+            )
+            .child(
+                widgets::icon_action(
+                    &icons::TRASH,
+                    "Delete project",
+                    rune_kit::IconButtonVariant::Ghost,
+                    k,
+                    move |s: &mut AppState, _tx: &mut Tx| s.prompt_delete_project(&id_delete),
+                )
+                .key("project-delete"),
+            );
+        let _ = id_reveal;
+    }
+
+    let right = if ws.engine_ready {
+        widgets::ember_button(
+            "Export…",
+            Some(&icons::EXPORT),
+            k,
+            *p,
+            |s: &mut AppState, _| s.open_export_dialog(),
+        )
+        .key("workspace-export")
+    } else {
+        widgets::ember_button(
+            "Set up engine",
+            Some(&icons::DOWNLOAD),
+            k,
+            *p,
+            |s: &mut AppState, _| s.open_engine_onboarding(),
+        )
+        .key("workspace-setup-engine")
+    };
+
+    let meta_row = row()
+        .items_center()
+        .gap(6.0)
+        .child(widgets::meta_chip(
+            &format!("{} · {}", aspect.id(), aspect.label()),
+            p,
+        ))
+        .child(widgets::meta_chip(&format!("{} fps", ws.project_fps), p))
+        .child(widgets::meta_chip(
+            &format!(
+                "{} s",
+                framekit_core::scaffold::format_duration(ws.project_duration)
+            ),
+            p,
+        ));
+
+    row()
+        .key("workspace-topbar")
+        .w_full()
+        .h(56.0)
+        .shrink()
+        .px(16.0)
+        .items_center()
+        .gap(10.0)
+        .fill(p.bg)
+        .child(back)
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(2.0)
+                .child(
+                    text(&name)
+                        .key("workspace-title")
+                        .font(style(17.0, weight::SEMIBOLD, 22.0))
+                        .color(p.text)
+                        .truncate(),
+                )
+                .child(meta_row),
+        )
+        .child(actions)
+        .child(status)
+        .child(right)
+}
+
+fn preview_status(ws: &WorkspaceState, p: &Palette) -> (String, Color) {
+    if !ws.engine_ready {
+        ("Engine not set up".into(), p.warning)
+    } else if ws.rendering {
+        (
+            format!("Rendering draft… {:.0}%", ws.render_pct.clamp(0.0, 100.0)),
+            p.accent,
+        )
+    } else if ws.preview_error.is_some() && ws.preview.is_none() {
+        ("Render failed".into(), p.danger)
+    } else if ws.preview.is_none() {
+        ("No preview yet".into(), p.text_muted)
+    } else if ws.preview_stale {
+        ("Preview out of date".into(), p.warning)
+    } else {
+        ("Preview ready".into(), p.success)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Stage
+// ---------------------------------------------------------------------------
+
+fn stage_area(
+    state: &AppState,
+    ws: &WorkspaceState,
+    p: &Palette,
+    k: &Kit,
+    content_width: f32,
+) -> El {
+    let inner_width = (content_width - 60.0).max(200.0);
+    let stage_inner = if !ws.engine_ready {
+        if let Some(install) = &state.component_install {
+            installing_card(state, install, p, k, inner_width)
+        } else {
+            missing_engine_card(state, p, k, inner_width)
+        }
+    } else if ws.preview.is_some() {
+        preview_stage(ws, p, k, inner_width)
+    } else if ws.rendering {
+        rendering_card(ws, p, k, inner_width)
+    } else if let Some(error) = &ws.preview_error {
+        error_card(error, p, k)
+    } else {
+        no_preview_card(p, k)
+    };
+
+    col()
+        .key("workspace-stage-wrap")
+        .w_full()
+        .grow(1.0)
+        .shrink()
+        .min_h(0.0)
+        .px(16.0)
+        .pt(12.0)
+        .pb(8.0)
+        .child(
+            col()
+                .key("workspace-stage")
+                .w_full()
+                .h_full()
+                .min_h(0.0)
+                .radius(radius::LG)
+                .fill(p.stage)
+                .border(1.0, p.stage_grid)
+                .items_center()
+                .justify_center()
+                .child(stage_inner),
+        )
+}
+
+fn missing_engine_card(state: &AppState, p: &Palette, k: &Kit, inner_width: f32) -> El {
+    let chromium = state.components.component_def(CHROMIUM_COMPONENT).ok();
+    let ffmpeg = state.components.component_def(FFMPEG_COMPONENT).ok();
+    let size_line = format!(
+        "{} download · managed privately by Framekit",
+        format_bytes(
+            chromium
+                .map(|def| def.download_bytes(state.components.target()))
+                .unwrap_or(0)
+                + ffmpeg
+                    .map(|def| def.download_bytes(state.components.target()))
+                    .unwrap_or(0)
+        )
+    );
+    let comp_row = row()
+        .items_center()
+        .gap(8.0)
+        .child(component_chip(
+            "Chrome headless shell",
+            chromium
+                .map(|def| def.version.as_str())
+                .unwrap_or("158.0.8127.107"),
+            chromium
+                .map(|def| def.download_bytes(state.components.target()))
+                .unwrap_or(111_826_542),
+            p,
+        ))
+        .child(component_chip(
+            "FFmpeg",
+            ffmpeg.map(|def| def.version.as_str()).unwrap_or("6.1.1"),
+            ffmpeg
+                .map(|def| def.download_bytes(state.components.target()))
+                .unwrap_or(167_642_880),
+            p,
+        ));
+    col()
+        .key("engine-missing-card")
+        .w(inner_width.min(620.0))
+        .items_center()
+        .gap(10.0)
+        .padding(14.0)
+        .child(
+            el().size(44.0, 44.0)
+                .radius(14.0)
+                .fill(p.surface)
+                .border(1.0, p.border)
+                .center()
+                .child(icons::render(&icons::FILM, 20.0, p.accent)),
+        )
+        .child(
+            text("Set up the video engine")
+                .key("engine-missing-title")
+                .font(style(19.0, weight::SEMIBOLD, 26.0))
+                .color(Color::WHITE),
+        )
+        .child(
+            text("Framekit renders previews and exports with its own headless Chrome and FFmpeg. Install them once — nothing else leaves your Mac.")
+                .key("engine-missing-detail")
+                .max_w(520.0)
+                .wrap()
+                .align(rune::Align::Center)
+                .font(style(font_size::LABEL, weight::REGULAR, 18.0))
+                .color(p.text_muted),
+        )
+        .child(comp_row)
+        .child(
+            text(&size_line)
+                .font(style(font_size::CAPTION, weight::MEDIUM, 15.0))
+                .color(p.text_faint),
+        )
+        .child(
+            row().pt(2.0).child(
+                widgets::ember_button(
+                    "Set up video engine",
+                    Some(&icons::DOWNLOAD),
+                    k,
+                    *p,
+                    |s: &mut AppState, _| s.start_engine_setup(),
+                )
+                .key("engine-setup-start"),
+            ),
+        )
+}
+
+fn component_chip(name: &str, version: &str, bytes: u64, p: &Palette) -> El {
+    row()
+        .h(28.0)
+        .px(10.0)
+        .items_center()
+        .gap(6.0)
+        .radius(radius::SM)
+        .fill(p.surface)
+        .border(1.0, p.border)
+        .child(
+            text(name)
+                .font(style(font_size::LABEL, weight::MEDIUM, 16.0))
+                .color(p.text),
+        )
+        .child(
+            text(format!("{version} · {}", format_bytes(bytes)))
+                .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                .color(p.text_muted),
+        )
+}
+
+fn installing_card(
+    state: &AppState,
+    install: &crate::state::ComponentInstallUi,
+    p: &Palette,
+    k: &Kit,
+    inner_width: f32,
+) -> El {
+    let component_name = state
+        .components
+        .component_def(&install.component)
+        .map(|def| def.name.clone())
+        .unwrap_or_else(|_| install.component.clone());
+    let (phase_label, downloaded, total, pct) = match &install.progress {
+        Some(progress) => {
+            let phase = match progress.phase {
+                framekit_core::components::InstallPhase::Downloading => "Downloading",
+                framekit_core::components::InstallPhase::Verifying => "Verifying",
+                framekit_core::components::InstallPhase::Extracting => "Extracting",
+                framekit_core::components::InstallPhase::Finalizing => "Finishing",
+            };
+            (
+                phase.to_string(),
+                progress.downloaded_bytes,
+                progress.total_bytes,
+                progress.percent,
+            )
+        }
+        None => ("Preparing".to_string(), 0, 0, 0.0),
+    };
+    let label = if install.cancelling {
+        "Cancelling installation…".to_string()
+    } else {
+        format!("Installing {component_name} · {phase_label}")
+    };
+    col()
+        .key("engine-installing-card")
+        .w(inner_width.min(560.0))
+        .items_center()
+        .gap(12.0)
+        .padding(16.0)
+        .child(
+            el().size(42.0, 42.0)
+                .radius(14.0)
+                .fill(p.surface)
+                .border(1.0, p.border)
+                .center()
+                .child(icons::render(&icons::DOWNLOAD, 19.0, p.accent)),
+        )
+        .child(
+            text(&label)
+                .key("engine-installing-title")
+                .font(style(18.0, weight::SEMIBOLD, 24.0))
+                .color(Color::WHITE),
+        )
+        .child(progress_bar(pct / 100.0, 460.0, 6.0, p.accent, p.border))
+        .child(
+            text(format!(
+                "{:.0}% · {} of {}",
+                pct.clamp(0.0, 100.0),
+                format_bytes(downloaded),
+                format_bytes(total)
+            ))
+            .key("engine-installing-detail")
+            .font(
+                TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                    .lh(15.0)
+                    .mono(),
+            )
+            .color(p.text_muted),
+        )
+        .child(
+            widgets::secondary_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.cancel_component_install()
+            })
+            .key("engine-installing-cancel"),
+        )
+}
+
+fn progress_bar(fraction: f32, width: f32, height: f32, color: Color, track: Color) -> El {
+    let fill_width = (fraction.clamp(0.0, 1.0) * width).max(0.0);
+    el().w(width)
+        .h(height)
+        .radius(height / 2.0)
+        .fill(track)
+        .child(
+            el().w(fill_width)
+                .h(height)
+                .radius(height / 2.0)
+                .fill(color),
+        )
+}
+
+fn preview_stage(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32) -> El {
+    let mut content = col().w_full().h_full().min_h(0.0).gap(0.0);
+    if ws.rendering {
+        content = content.child(
+            row()
+                .key("stage-render-progress")
+                .w_full()
+                .h(28.0)
+                .px(10.0)
+                .items_center()
+                .gap(8.0)
+                .child(
+                    text(format!(
+                        "{} · {:.0}%",
+                        if ws.render_phase.is_empty() {
+                            "Rendering draft".into()
+                        } else {
+                            ws.render_phase.clone()
+                        },
+                        ws.render_pct
+                    ))
+                    .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                    .color(p.text),
+                )
+                .child(progress_bar(
+                    ws.render_pct / 100.0,
+                    (inner_width - 180.0).max(60.0),
+                    4.0,
+                    p.accent,
+                    p.border,
+                ))
+                .child(el().grow(1.0))
+                .child(
+                    widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                        s.cancel_preview_render()
+                    })
+                    .key("workspace-cancel-preview"),
+                ),
+        );
+    }
+    if ws.preview_stale && !ws.rendering {
+        content = content.child(
+            row()
+                .key("stage-stale-badge")
+                .w_full()
+                .h(30.0)
+                .px(12.0)
+                .items_center()
+                .gap(8.0)
+                .child(icons::render(&icons::WARNING, 13.0, p.warning))
+                .child(
+                    text("Preview out of date — render to refresh")
+                        .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                        .color(p.warning),
+                )
+                .child(el().grow(1.0))
+                .child(
+                    widgets::secondary_button(
+                        "Render now",
+                        Some(&icons::REFRESH),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.request_preview_render(),
+                    )
+                    .key("stage-render-now"),
+                ),
+        );
+    }
+    if let Some(error) = &ws.preview_error {
+        content = content.child(
+            row()
+                .key("stage-error-banner")
+                .w_full()
+                .px(12.0)
+                .py(6.0)
+                .items_center()
+                .gap(8.0)
+                .fill(p.danger.alpha(0.14))
+                .child(icons::render(&icons::WARNING, 13.0, p.danger))
+                .child(
+                    text(first_line(error))
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .truncate()
+                        .font(caption_style())
+                        .color(p.danger),
+                )
+                .child(
+                    widgets::secondary_button(
+                        "Retry",
+                        Some(&icons::REFRESH),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.request_preview_render(),
+                    )
+                    .key("workspace-retry"),
+                ),
+        );
+    }
+    let video = if let Some(player) = &ws.player {
+        el().key("workspace-video")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .video(player, ws.fit.to_surface())
+    } else {
+        el().key("workspace-video-placeholder")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .center()
+            .child(icons::render(&icons::FILM, 26.0, p.text_muted))
+    };
+    content.child(video)
+}
+
+fn rendering_card(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32) -> El {
+    let _ = k;
+    col()
+        .key("stage-rendering-card")
+        .w(inner_width.min(520.0))
+        .items_center()
+        .gap(12.0)
+        .child(
+            el().size(42.0, 42.0)
+                .radius(14.0)
+                .fill(p.surface)
+                .border(1.0, p.border)
+                .center()
+                .child(icons::render(&icons::FILM, 19.0, p.accent)),
+        )
+        .child(
+            text(format!(
+                "{} · {:.0}%",
+                if ws.render_phase.is_empty() {
+                    "Rendering draft preview".into()
+                } else {
+                    ws.render_phase.clone()
+                },
+                ws.render_pct
+            ))
+            .key("stage-rendering-title")
+            .font(style(18.0, weight::SEMIBOLD, 24.0))
+            .color(Color::WHITE),
+        )
+        .child(progress_bar(
+            ws.render_pct / 100.0,
+            inner_width.min(420.0),
+            5.0,
+            p.accent,
+            p.border,
+        ))
+        .child(
+            text("HyperFrames is capturing frames with Chrome and encoding with FFmpeg.")
+                .w(inner_width.min(420.0))
+                .wrap()
+                .align(rune::Align::Center)
+                .font(caption_style())
+                .color(p.text_muted),
+        )
+        .child(
+            widgets::secondary_button("Cancel render", None, k, *p, |s: &mut AppState, _| {
+                s.cancel_preview_render()
+            })
+            .key("workspace-cancel-preview"),
+        )
+}
+
+fn error_card(error: &str, p: &Palette, k: &Kit) -> El {
+    col()
+        .key("stage-error-card")
+        .w(560.0)
+        .max_w(90.0)
+        .items_center()
+        .gap(10.0)
+        .padding(16.0)
+        .child(
+            el().size(42.0, 42.0)
+                .radius(14.0)
+                .fill(p.danger.alpha(0.15))
+                .border(1.0, p.danger.alpha(0.35))
+                .center()
+                .child(icons::render(&icons::WARNING, 19.0, p.danger)),
+        )
+        .child(
+            text("Preview couldn't render")
+                .key("stage-error-title")
+                .font(style(18.0, weight::SEMIBOLD, 24.0))
+                .color(Color::WHITE),
+        )
+        .child(
+            text(truncate(error, 360))
+                .key("stage-error-detail")
+                .w(480.0)
+                .wrap()
+                .align(rune::Align::Center)
+                .font(
+                    TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                        .lh(16.0)
+                        .mono(),
+                )
+                .color(p.text_muted),
+        )
+        .child(
+            widgets::ember_button(
+                "Try again",
+                Some(&icons::REFRESH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.request_preview_render(),
+            )
+            .key("workspace-retry"),
+        )
+}
+
+fn no_preview_card(p: &Palette, k: &Kit) -> El {
+    col()
+        .key("stage-no-preview-card")
+        .items_center()
+        .gap(10.0)
+        .padding(16.0)
+        .child(
+            el().size(42.0, 42.0)
+                .radius(14.0)
+                .fill(p.surface)
+                .border(1.0, p.border)
+                .center()
+                .child(icons::render(&icons::FILM, 19.0, p.accent)),
+        )
+        .child(
+            text("No preview yet")
+                .key("stage-no-preview-title")
+                .font(style(18.0, weight::SEMIBOLD, 24.0))
+                .color(Color::WHITE),
+        )
+        .child(
+            text("Render a draft preview to play the video and see the frame strip and timeline.")
+                .w(430.0)
+                .wrap()
+                .align(rune::Align::Center)
+                .font(caption_style())
+                .color(p.text_muted),
+        )
+        .child(
+            widgets::ember_button(
+                "Render preview",
+                Some(&icons::PLAY),
+                k,
+                *p,
+                |s: &mut AppState, _| s.request_preview_render(),
+            )
+            .key("workspace-render-preview"),
+        )
+}
+
+fn first_line(value: &str) -> &str {
+    value.lines().next().unwrap_or(value)
+}
+
+fn truncate(value: &str, max: usize) -> String {
+    if value.chars().count() <= max {
+        return value.to_string();
+    }
+    let mut out: String = value.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Transport
+// ---------------------------------------------------------------------------
+
+fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit) -> El {
+    let enabled = ws.player.is_some();
+    let play_icon = if ws.playing {
+        &icons::PAUSE
+    } else {
+        &icons::PLAY
+    };
+    let transport_button = |icon_def: &'static Icon,
+                            label: &str,
+                            key: &'static str,
+                            primary: bool,
+                            enabled: bool,
+                            on_press: fn(&mut AppState)| {
+        let fill = if primary { p.accent } else { p.surface_raised };
+        let ink = if primary { p.on_accent } else { p.text };
+        let mut button = row()
+            .key(key)
+            .size(32.0, 32.0)
+            .items_center()
+            .justify_center()
+            .radius(16.0)
+            .fill(if enabled { fill } else { p.surface_raised })
+            .role("button")
+            .label(label)
+            .help(label)
+            .focusable(enabled)
+            .focus_ring(2.0, 2.0, p.focus)
+            .child(icons::render(
+                icon_def,
+                16.0,
+                if enabled { ink } else { p.text_faint },
+            ));
+        if enabled {
+            button = button
+                .on_press(move |s: &mut AppState, _tx: &mut Tx| on_press(s))
+                .on_key(move |s: &mut AppState, ev: &KeyEvent, _tx| {
+                    if crate::views::activation_key(ev) {
+                        on_press(s);
+                        true
+                    } else {
+                        false
+                    }
+                });
+        }
+        button
+    };
+
+    let speed_label = if (ws.speed - ws.speed.round()).abs() < 0.01 {
+        format!("{}×", ws.speed.round() as i32)
+    } else {
+        format!("{:.1}×", ws.speed)
+    };
+    let speed_button = chip_button(
+        &speed_label,
+        "transport-speed",
+        "Playback speed",
+        false,
+        enabled,
+        p,
+        |s| {
+            if let Some(ws) = &s.workspace {
+                let next = if (ws.speed - 0.5).abs() < 0.01 {
+                    1.0
+                } else if ws.speed < 1.25 {
+                    1.5
+                } else if ws.speed < 1.75 {
+                    2.0
+                } else {
+                    0.5
+                };
+                s.set_speed(next);
+            }
+        },
+    );
+    let fit_button = chip_button(
+        ws.fit.label(),
+        "transport-fit",
+        "Video fit",
+        ws.fit != FitMode::Fit,
+        enabled,
+        p,
+        |s| s.cycle_fit(),
+    );
+
+    let volume = volume_control(ws, p, enabled);
+
+    let loop_button = icon_toggle_button(
+        &icons::LOOP,
+        "Loop playback",
+        "transport-loop",
+        ws.looping,
+        enabled,
+        p,
+        |s| s.toggle_loop(),
+    );
+    let mute_button = transport_button_map(
+        if ws.muted {
+            &icons::MUTE
+        } else {
+            &icons::VOLUME
+        },
+        if ws.muted { "Unmute" } else { "Mute" },
+        "transport-mute",
+        ws.muted,
+        enabled,
+        p,
+        |s| s.toggle_mute(),
+    );
+    let fullscreen = row()
+        .key("transport-fullscreen")
+        .size(30.0, 30.0)
+        .items_center()
+        .justify_center()
+        .radius(radius::SM)
+        .role("button")
+        .label("Toggle full screen")
+        .help("Toggle full screen")
+        .focusable(true)
+        .focus_ring(2.0, 2.0, p.focus)
+        .on_press(|_s: &mut AppState, tx: &mut Tx| tx.toggle_full_screen())
+        .child(icons::render(&icons::FULLSCREEN, 15.0, p.text));
+
+    row()
+        .key("workspace-transport")
+        .w_full()
+        .h(48.0)
+        .shrink()
+        .px(16.0)
+        .items_center()
+        .gap(6.0)
+        .fill(p.surface)
+        .child(transport_button(
+            &icons::SKIP_START,
+            "Jump to start",
+            "transport-start",
+            false,
+            enabled,
+            |s| s.jump_time(0.0),
+        ))
+        .child(transport_button(
+            &icons::STEP_BACK,
+            "Previous frame",
+            "transport-prev-frame",
+            false,
+            enabled,
+            |s| s.step_frame(-1),
+        ))
+        .child(transport_button(
+            play_icon,
+            if ws.playing { "Pause" } else { "Play" },
+            "transport-play",
+            true,
+            enabled,
+            |s| s.toggle_play(),
+        ))
+        .child(transport_button(
+            &icons::STEP_FORWARD,
+            "Next frame",
+            "transport-next-frame",
+            false,
+            enabled,
+            |s| s.step_frame(1),
+        ))
+        .child(transport_button(
+            &icons::SKIP_END,
+            "Jump to end",
+            "transport-end",
+            false,
+            enabled,
+            |s| {
+                if let Some(ws) = &s.workspace {
+                    let end = ws.duration.max(ws.timeline_duration());
+                    s.jump_time(end);
+                }
+            },
+        ))
+        .child(el().w(8.0))
+        .child(
+            text(format!("{} / {}", ws.timecode(), ws.duration_timecode()))
+                .key("workspace-timecode")
+                .font(
+                    TextStyle::new(font_size::LABEL, weight::MEDIUM)
+                        .lh(18.0)
+                        .mono(),
+                )
+                .color(if enabled { p.text } else { p.text_muted }),
+        )
+        .child(
+            text(format!("{} fps", ws.project_fps))
+                .key("workspace-fps-label")
+                .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                .color(p.text_faint),
+        )
+        .child(el().grow(1.0).min_w(0.0))
+        .child(speed_button)
+        .child(fit_button)
+        .child(volume)
+        .child(mute_button)
+        .child(loop_button)
+        .child(el().w(4.0))
+        .child(fullscreen)
+}
+
+fn transport_button_map(
+    icon_def: &'static Icon,
+    label: &str,
+    key: &'static str,
+    active: bool,
+    enabled: bool,
+    p: &Palette,
+    on_press: fn(&mut AppState),
+) -> El {
+    icon_toggle_button(icon_def, label, key, active, enabled, p, on_press)
+}
+
+fn icon_toggle_button(
+    icon_def: &'static Icon,
+    label: &str,
+    key: &'static str,
+    active: bool,
+    enabled: bool,
+    p: &Palette,
+    on_press: fn(&mut AppState),
+) -> El {
+    let fill = if active {
+        p.accent_soft
+    } else {
+        Color::TRANSPARENT
+    };
+    let ink = if !enabled {
+        p.text_faint
+    } else if active {
+        p.accent
+    } else {
+        p.text
+    };
+    let mut button = row()
+        .key(key)
+        .size(30.0, 30.0)
+        .items_center()
+        .justify_center()
+        .radius(radius::SM)
+        .fill(fill)
+        .role("button")
+        .label(label)
+        .help(label)
+        .focusable(enabled)
+        .focus_ring(2.0, 2.0, p.focus)
+        .child(icons::render(icon_def, 15.0, ink));
+    if enabled {
+        button = button
+            .on_press(move |s: &mut AppState, _tx: &mut Tx| on_press(s))
+            .on_key(move |s: &mut AppState, ev: &KeyEvent, _tx| {
+                if crate::views::activation_key(ev) {
+                    on_press(s);
+                    true
+                } else {
+                    false
+                }
+            });
+    }
+    button
+}
+
+fn chip_button(
+    label: &str,
+    key: &'static str,
+    accessible_label: &str,
+    active: bool,
+    enabled: bool,
+    p: &Palette,
+    on_press: fn(&mut AppState),
+) -> El {
+    let ink = if !enabled {
+        p.text_faint
+    } else if active {
+        p.text
+    } else {
+        p.text_muted
+    };
+    let button = row()
+        .key(key)
+        .h(26.0)
+        .px(8.0)
+        .items_center()
+        .gap(4.0)
+        .radius(radius::SM)
+        .fill(if active && enabled {
+            p.accent_soft
+        } else {
+            p.surface_raised
+        })
+        .role("button")
+        .label(format!("{accessible_label}: {label}"))
+        .help(accessible_label)
+        .focusable(enabled)
+        .focus_ring(2.0, 2.0, p.focus)
+        .child(
+            text(label)
+                .font(TextStyle::new(font_size::CAPTION, weight::SEMIBOLD).lh(14.0))
+                .color(ink),
+        )
+        .child(icons::render(
+            &icons::CHEVRON_DOWN,
+            10.0,
+            if enabled { ink } else { p.text_faint },
+        ));
+    if enabled {
+        button
+            .on_press(move |s: &mut AppState, _tx: &mut Tx| on_press(s))
+            .on_key(move |s: &mut AppState, ev: &KeyEvent, _tx| {
+                if crate::views::activation_key(ev) {
+                    on_press(s);
+                    true
+                } else {
+                    false
+                }
+            })
+    } else {
+        button
+    }
+}
+
+fn volume_control(ws: &WorkspaceState, p: &Palette, enabled: bool) -> El {
+    let width = 64.0;
+    let volume = if ws.muted { 0.0 } else { ws.volume };
+    let fill_width = (volume.clamp(0.0, 1.0) * width).max(0.0);
+    let mut slider = el()
+        .key("transport-volume")
+        .w(width)
+        .h(20.0)
+        .role("slider")
+        .label("Volume")
+        .range_value(volume as f64, 0.0, 1.0)
+        .range_step(0.05)
+        .a11y_value(format!("{:.0}%", volume * 100.0))
+        .focusable(enabled)
+        .on_step(move |s: &mut AppState, steps, _tx| {
+            if let Some(ws) = &s.workspace {
+                s.set_volume(ws.volume + steps as f32 * 0.05);
+            }
+        })
+        .on_set_value(move |s: &mut AppState, value, _tx| {
+            s.set_volume(value as f32);
+        })
+        .child(
+            el().w(width)
+                .h(4.0)
+                .absolute(0.0, 8.0)
+                .radius(2.0)
+                .fill(p.border),
+        )
+        .child(
+            el().w(fill_width)
+                .h(4.0)
+                .absolute(0.0, 8.0)
+                .radius(2.0)
+                .fill(if enabled { p.accent } else { p.text_faint }),
+        )
+        .child(
+            el().size(10.0, 10.0)
+                .absolute(fill_width - 5.0, 5.0)
+                .radius(5.0)
+                .fill(if enabled { p.accent } else { p.text_faint }),
+        );
+    if enabled {
+        slider = slider.on_drag(move |s: &mut AppState, drag, _tx| {
+            if drag.w <= 0.0 {
+                return;
+            }
+            let next = (drag.x / drag.w).clamp(0.0, 1.0);
+            s.set_volume(next);
+        });
+    }
+    slider
+}
+
+// ---------------------------------------------------------------------------
+// Timeline
+// ---------------------------------------------------------------------------
+
+fn timeline_dock(
+    state: &AppState,
+    ws: &WorkspaceState,
+    p: &Palette,
+    k: &Kit,
+    content_width: f32,
+) -> El {
+    let collapsed = state.settings.timeline_collapsed;
+    let height = layout::TIMELINE_DEFAULT_HEIGHT;
+    let dock_height = if collapsed { 30.0 } else { height };
+    let header_w = layout::TIMELINE_HEADER_WIDTH;
+    let lane_width = (content_width - 32.0 - header_w).max(120.0);
+    let mut dock = col()
+        .key("workspace-timeline")
+        .w_full()
+        .h(dock_height)
+        .shrink()
+        .fill(p.surface)
+        .border(1.0, p.border);
+    if !collapsed {
+        dock = dock.child(timeline_resize_handle(state, p));
+    }
+    dock = dock.child(timeline_toolbar(state, ws, p, k, collapsed));
+    if !collapsed {
+        dock = dock
+            .child(timeline_ruler(ws, p, lane_width, header_w))
+            .child(frame_strip(state, ws, p, lane_width, header_w))
+            .child(tracks_area(state, ws, p, k, lane_width, header_w));
+    }
+    dock
+}
+
+fn timeline_resize_handle(_state: &AppState, p: &Palette) -> El {
+    el().key("timeline-resize")
+        .w_full()
+        .h(5.0)
+        .shrink()
+        .fill(Color::TRANSPARENT)
+        .cursor(rune::Cursor::ResizeNs)
+        .role("separator")
+        .label("Resize timeline")
+        .focusable(true)
+        .on_drag(|s: &mut AppState, drag, _tx| match drag.phase {
+            Phase::Down => {
+                s.timeline_resize_start = Some(s.settings.timeline_height);
+            }
+            Phase::Move => {
+                if let Some(start) = s.timeline_resize_start {
+                    // Dragging up grows the timeline.
+                    let next = (start - drag.dy)
+                        .clamp(layout::TIMELINE_MIN_HEIGHT, layout::TIMELINE_MAX_HEIGHT);
+                    s.settings.timeline_height = next;
+                }
+            }
+            Phase::Up => {
+                s.timeline_resize_start = None;
+                s.persist_settings();
+            }
+        })
+        .child(
+            el().w(42.0)
+                .h(3.0)
+                .absolute(0.0, 1.0)
+                .radius(1.5)
+                .fill(p.border_strong),
+        )
+}
+
+fn timeline_toolbar(
+    state: &AppState,
+    ws: &WorkspaceState,
+    p: &Palette,
+    k: &Kit,
+    collapsed: bool,
+) -> El {
+    let collapse_icon = if collapsed {
+        &icons::CHEVRON_UP
+    } else {
+        &icons::CHEVRON_DOWN
+    };
+    let collapse = widgets::icon_action(
+        collapse_icon,
+        if collapsed {
+            "Expand timeline"
+        } else {
+            "Collapse timeline"
+        },
+        rune_kit::IconButtonVariant::Ghost,
+        k,
+        |s: &mut AppState, _| s.toggle_timeline_collapsed(),
+    )
+    .key("timeline-collapse");
+
+    let clip_count = ws.timeline.as_ref().map_or(0, TimelineDoc::clip_count);
+    let track_count = ws.timeline.as_ref().map_or(0, |doc| doc.tracks.len());
+    let mut toolbar = row()
+        .key("timeline-toolbar")
+        .w_full()
+        .h(30.0)
+        .shrink()
+        .px(10.0)
+        .items_center()
+        .gap(6.0)
+        .fill(p.surface)
+        .child(collapse)
+        .child(
+            text("Timeline")
+                .font(style(font_size::LABEL, weight::SEMIBOLD, 16.0))
+                .color(p.text),
+        )
+        .child(
+            text(format!("{track_count} tracks · {clip_count} clips"))
+                .key("timeline-summary")
+                .font(caption_style())
+                .color(p.text_faint),
+        )
+        .child(el().grow(1.0));
+    if collapsed {
+        toolbar = toolbar.child(
+            text(ws.timecode())
+                .font(
+                    TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                        .lh(15.0)
+                        .mono(),
+                )
+                .color(p.text_muted),
+        );
+        return toolbar;
+    }
+    let zoom_out = widgets::icon_action(
+        &icons::MINUS,
+        "Zoom out timeline",
+        rune_kit::IconButtonVariant::Ghost,
+        k,
+        |s: &mut AppState, _| s.zoom_timeline(0.75),
+    )
+    .key("timeline-zoom-out");
+    let zoom_in = widgets::icon_action(
+        &icons::PLUS,
+        "Zoom in timeline",
+        rune_kit::IconButtonVariant::Ghost,
+        k,
+        |s: &mut AppState, _| s.zoom_timeline(1.3),
+    )
+    .key("timeline-zoom-in");
+    let zoom_slider = el()
+        .key("timeline-zoom-slider")
+        .w(84.0)
+        .h(20.0)
+        .role("slider")
+        .label("Timeline zoom")
+        .range_value(ws.zoom as f64, 1.0, 16.0)
+        .range_step(0.5)
+        .a11y_value(format!("{:.1}×", ws.zoom))
+        .focusable(true)
+        .on_step(|s: &mut AppState, steps, _| {
+            s.zoom_timeline(1.25_f32.powi(steps));
+        })
+        .on_set_value(|s: &mut AppState, value, _| s.set_timeline_zoom(value as f32))
+        .on_drag(|s: &mut AppState, drag, _| {
+            if drag.w <= 0.0 {
+                return;
+            }
+            let frac = (drag.x / drag.w).clamp(0.0, 1.0);
+            let zoom = (1.0 + frac * 15.0).powf(1.35);
+            s.set_timeline_zoom(zoom.clamp(1.0, 16.0));
+        });
+    let zoom_slider = zoom_slider
+        .child(
+            el().w(84.0)
+                .h(4.0)
+                .absolute(0.0, 8.0)
+                .radius(2.0)
+                .fill(p.border),
+        )
+        .child(
+            el().w(((ws.zoom - 1.0) / 15.0).clamp(0.0, 1.0) * 84.0)
+                .h(4.0)
+                .absolute(0.0, 8.0)
+                .radius(2.0)
+                .fill(p.accent),
+        );
+    let fit = widgets::ghost_button("Fit", None, k, *p, |s: &mut AppState, _| s.fit_timeline())
+        .key("timeline-fit");
+    let follow = toggle_chip(
+        "Follow",
+        "timeline-follow",
+        "Follow playhead",
+        ws.follow_playhead,
+        p,
+        |s| s.toggle_follow_playhead(),
+    );
+    let snap = toggle_chip(
+        "Snap",
+        "timeline-snap",
+        "Snap clips (editing arrives in Phase 8)",
+        ws.snapping,
+        p,
+        |s| s.toggle_snapping(),
+    );
+    let _ = state;
+    toolbar
+        .child(zoom_out)
+        .child(zoom_slider)
+        .child(zoom_in)
+        .child(fit)
+        .child(el().w(4.0))
+        .child(follow)
+        .child(snap)
+}
+
+fn toggle_chip(
+    label: &str,
+    key: &'static str,
+    accessible_label: &str,
+    active: bool,
+    p: &Palette,
+    on_press: fn(&mut AppState),
+) -> El {
+    row()
+        .key(key)
+        .h(24.0)
+        .px(8.0)
+        .items_center()
+        .radius(radius::SM)
+        .fill(if active {
+            p.accent_soft
+        } else {
+            Color::TRANSPARENT
+        })
+        .border(
+            1.0,
+            if active {
+                p.accent.alpha(0.4)
+            } else {
+                p.border
+            },
+        )
+        .role("button")
+        .label(format!(
+            "{accessible_label}, {}",
+            if active { "on" } else { "off" }
+        ))
+        .help(accessible_label)
+        .focusable(true)
+        .focus_ring(2.0, 2.0, p.focus)
+        .on_press(move |s: &mut AppState, _tx: &mut Tx| on_press(s))
+        .on_key(move |s: &mut AppState, ev: &KeyEvent, _tx| {
+            if crate::views::activation_key(ev) {
+                on_press(s);
+                true
+            } else {
+                false
+            }
+        })
+        .child(
+            text(label)
+                .font(TextStyle::new(font_size::CAPTION, weight::SEMIBOLD).lh(14.0))
+                .color(if active { p.accent } else { p.text_muted }),
+        )
+}
+
+fn scrub_drag(s: &mut AppState, drag: &mut rune::Drag, tx: &mut Tx) {
+    if drag.w <= 0.0 {
+        return;
+    }
+    match drag.phase {
+        Phase::Down => {
+            s.scrub_start();
+            let time = s
+                .workspace
+                .as_ref()
+                .map(|ws| ws.time_for_x(drag.x, drag.w))
+                .unwrap_or(0.0);
+            s.scrub_to(time);
+        }
+        Phase::Move => {
+            let time = s
+                .workspace
+                .as_ref()
+                .map(|ws| ws.time_for_x(drag.x, drag.w))
+                .unwrap_or(0.0);
+            s.scrub_to(time);
+            tx.instant();
+        }
+        Phase::Up => {
+            let time = if drag.cancelled() {
+                let _ = (s, tx);
+                return;
+            } else {
+                s.workspace
+                    .as_ref()
+                    .map(|ws| ws.time_for_x(drag.x, drag.w))
+                    .unwrap_or(0.0)
+            };
+            s.scrub_end(time);
+        }
+    }
+}
+
+fn timeline_ruler(ws: &WorkspaceState, p: &Palette, lane_width: f32, header_w: f32) -> El {
+    let visible_start = ws.visible_start();
+    let visible = ws.visible_duration();
+    let step = nice_step(visible / 8.0);
+    let mut ticks: Vec<El> = Vec::new();
+    let first = (visible_start / step).ceil() * step;
+    let mut time = first;
+    let mut index = 0;
+    while time <= visible_start + visible + 1e-6 && index < 40 {
+        let x = ws.x_for_time(time, lane_width);
+        if x >= 0.0 && x <= lane_width - 2.0 {
+            ticks.push(
+                el().w(1.0)
+                    .h(7.0)
+                    .absolute(x, 12.0)
+                    .fill(p.border_strong)
+                    .a11y_hidden(),
+            );
+            ticks.push(
+                text(format_tick(time))
+                    .absolute(x + 3.0, 2.0)
+                    .font(TextStyle::new(9.5, weight::MEDIUM).lh(12.0).mono())
+                    .color(p.text_faint)
+                    .a11y_hidden(),
+            );
+        }
+        time += step;
+        index += 1;
+    }
+    let playhead_x = ws.x_for_time(ws.current_time(), lane_width);
+    let mut lane = el()
+        .key("timeline-ruler")
+        .w(lane_width)
+        .h(18.0)
+        .shrink()
+        .fill(p.surface_raised)
+        .role("slider")
+        .label("Timeline playhead")
+        .range_value(ws.current_time(), 0.0, ws.timeline_duration())
+        .range_step(ws.frame_duration())
+        .a11y_value(format!("{} of {}", ws.timecode(), ws.duration_timecode()))
+        .focusable(true)
+        .on_key(|s: &mut AppState, ev: &KeyEvent, _tx| {
+            let Some(ws) = &s.workspace else { return false };
+            let frame = ws.frame_duration();
+            match ev.key {
+                Key::Left => {
+                    s.step_frame(-1);
+                    true
+                }
+                Key::Right => {
+                    s.step_frame(1);
+                    true
+                }
+                Key::Home => {
+                    s.jump_time(0.0);
+                    true
+                }
+                Key::End => {
+                    let end = ws.duration.max(ws.timeline_duration());
+                    s.jump_time(end);
+                    true
+                }
+                _ => {
+                    let _ = frame;
+                    false
+                }
+            }
+        })
+        .on_drag(scrub_drag)
+        .children(ticks);
+    lane = lane.child(
+        el().key("timeline-playhead")
+            .absolute(playhead_x - 4.0, 0.0)
+            .w(9.0)
+            .h(18.0)
+            .a11y_hidden()
+            .child(
+                el().w(9.0)
+                    .h(3.0)
+                    .absolute(0.0, 0.0)
+                    .radius(1.5)
+                    .fill(p.accent),
+            )
+            .child(el().w(2.0).h(18.0).absolute(3.5, 0.0).fill(p.accent)),
+    );
+    row()
+        .key("timeline-ruler-row")
+        .w_full()
+        .h(18.0)
+        .shrink()
+        .px(16.0)
+        .items_center()
+        .child(
+            el().w(header_w)
+                .h(18.0)
+                .shrink()
+                .px(8.0)
+                .items_center()
+                .child(
+                    text("TRACKS")
+                        .font(style(9.5, weight::SEMIBOLD, 12.0).tracking(0.8))
+                        .color(p.text_faint),
+                ),
+        )
+        .child(lane)
+}
+
+fn nice_step(target: f64) -> f64 {
+    let candidates = [
+        0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0,
+    ];
+    for candidate in candidates {
+        if candidate >= target {
+            return candidate;
+        }
+    }
+    600.0
+}
+
+fn format_tick(time: f64) -> String {
+    if time >= 60.0 {
+        let minutes = (time / 60.0).floor() as i64;
+        let seconds = time - minutes as f64 * 60.0;
+        format!("{minutes}:{:02.0}", seconds.floor())
+    } else if (time - time.round()).abs() < 0.001 {
+        format!("{}s", time.round() as i64)
+    } else {
+        format!("{time:.2}s")
+    }
+}
+
+fn frame_strip(
+    state: &AppState,
+    ws: &WorkspaceState,
+    p: &Palette,
+    lane_width: f32,
+    header_w: f32,
+) -> El {
+    let strip_h = 40.0;
+    let lane_content: El = if ws.preview.is_some() {
+        if let Some(strip) = &ws.strip {
+            let mut tiles = Vec::new();
+            for (index, frame) in strip.strip.frames().iter().enumerate() {
+                let mut tile = el()
+                    .key(format!("strip-tile-{index}"))
+                    .grow(1.0)
+                    .flex_basis(0.0)
+                    .min_w(0.0)
+                    .h(36.0)
+                    .radius(4.0)
+                    .clip_rounded(4.0);
+                if frame.is_ready() {
+                    tile = tile.pixels_fit(frame.pixels(), SurfaceFit::Fill);
+                } else {
+                    tile = tile.fill(p.surface_overlay);
+                }
+                tiles.push(tile);
+            }
+            if tiles.is_empty() {
+                col().w_full().h_full().center().child(
+                    text("Preparing frame strip…")
+                        .font(caption_style())
+                        .color(p.text_faint),
+                )
+            } else {
+                row()
+                    .w_full()
+                    .h_full()
+                    .gap(1.0)
+                    .items_center()
+                    .children(tiles)
+            }
+        } else {
+            col().w_full().h_full().center().child(
+                text("Preparing frame strip…")
+                    .font(caption_style())
+                    .color(p.text_faint),
+            )
+        }
+    } else {
+        col()
+            .key("strip-empty")
+            .w_full()
+            .h_full()
+            .fill(p.surface_raised)
+            .center()
+            .child(
+                text("Render a preview to see frame thumbnails")
+                    .font(caption_style())
+                    .color(p.text_faint),
+            )
+    };
+    let _ = state;
+    row()
+        .key("timeline-strip-row")
+        .w_full()
+        .h(strip_h)
+        .shrink()
+        .px(16.0)
+        .items_center()
+        .gap(0.0)
+        .child(
+            el().w(header_w)
+                .h(strip_h)
+                .shrink()
+                .px(8.0)
+                .items_center()
+                .child(
+                    text("FRAMES")
+                        .font(style(9.5, weight::SEMIBOLD, 12.0).tracking(0.8))
+                        .color(p.text_faint),
+                ),
+        )
+        .child(
+            el().key("timeline-strip")
+                .w(lane_width)
+                .h(36.0)
+                .shrink()
+                .clip_rounded(4.0)
+                .on_drag(scrub_drag)
+                .child(lane_content),
+        )
+}
+
+fn tracks_area(
+    state: &AppState,
+    ws: &WorkspaceState,
+    p: &Palette,
+    k: &Kit,
+    lane_width: f32,
+    header_w: f32,
+) -> El {
+    let mut area = col()
+        .key("timeline-tracks-area")
+        .w_full()
+        .grow(1.0)
+        .shrink()
+        .min_h(0.0)
+        .px(16.0)
+        .pt(2.0);
+    if let Some(error) = &ws.timeline_error {
+        area = area.child(
+            row()
+                .key("timeline-error")
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .py(8.0)
+                .child(icons::render(&icons::WARNING, 14.0, p.warning))
+                .child(
+                    text(format!("Timeline couldn't parse index.html — {error}"))
+                        .font(caption_style())
+                        .color(p.warning)
+                        .wrap(),
+                ),
+        );
+    } else if let Some(doc) = &ws.timeline {
+        let mut list = col()
+            .key("timeline-tracks")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .gap(0.0)
+            .scroll(ScrollSpec {
+                stick_bottom: false,
+            });
+        for (row_index, track) in doc.tracks.iter().enumerate() {
+            list = list.child(track_row(ws, track, row_index, p, lane_width, header_w));
+        }
+        if doc.tracks.is_empty() {
+            list = list.child(
+                row().w_full().py(12.0).justify_center().child(
+                    text("No timed clips found in index.html yet.")
+                        .font(caption_style())
+                        .color(p.text_faint),
+                ),
+            );
+        }
+        area = area.child(list);
+    } else {
+        area = area.child(
+            row().w_full().py(12.0).justify_center().child(
+                text("No timeline available.")
+                    .font(caption_style())
+                    .color(p.text_faint),
+            ),
+        );
+    }
+    let footer = if let Some(clip) = ws.selected_clip() {
+        Some(
+            row()
+                .key("timeline-readout")
+                .w_full()
+                .h(20.0)
+                .shrink()
+                .items_center()
+                .gap(8.0)
+                .px(4.0)
+                .child(icons::render(
+                    &icons::INFO,
+                    12.0,
+                    track_color(track_kind_of_clip(clip), p),
+                ))
+                .child(
+                    text(clip_readout(clip))
+                        .font(
+                            TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                                .lh(14.0)
+                                .mono(),
+                        )
+                        .color(p.text_muted)
+                        .truncate(),
+                ),
+        )
+    } else if ws
+        .timeline
+        .as_ref()
+        .is_some_and(|doc| !doc.warnings.is_empty())
+    {
+        let warnings = ws.timeline.as_ref().map_or(0, |doc| doc.warnings.len());
+        Some(
+            row()
+                .key("timeline-warnings")
+                .w_full()
+                .h(20.0)
+                .shrink()
+                .items_center()
+                .gap(6.0)
+                .px(4.0)
+                .child(icons::render(&icons::WARNING, 12.0, p.warning))
+                .child(
+                    text(format!(
+                        "{warnings} timeline {} could not be resolved — click a clip for details; preview is unaffected.",
+                        if warnings == 1 { "expression" } else { "expressions" }
+                    ))
+                    .font(caption_style())
+                    .color(p.warning)
+                    .truncate(),
+                ),
+        )
+    } else {
+        None
+    };
+    if let Some(footer) = footer {
+        area = area.child(footer);
+    }
+    let _ = (state, k);
+    area
+}
+
+fn track_row(
+    ws: &WorkspaceState,
+    track: &framekit_core::timeline::TimelineTrack,
+    row_index: usize,
+    p: &Palette,
+    lane_width: f32,
+    header_w: f32,
+) -> El {
+    let color = track_color(track.kind, p);
+    let mut header = row()
+        .w(header_w)
+        .h(TRACK_LABEL_H)
+        .shrink()
+        .px(6.0)
+        .gap(5.0)
+        .items_center()
+        .child(el().w(3.0).h(18.0).radius(1.5).fill(color))
+        .child(
+            text(&track.name)
+                .key(format!("track-name-{row_index}"))
+                .font(style(font_size::CAPTION, weight::MEDIUM, 15.0))
+                .color(if track.hidden { p.text_faint } else { p.text })
+                .truncate(),
+        )
+        .child(el().grow(1.0));
+    if track.hidden {
+        header = header.child(
+            icons::render(&icons::EYE_OFF, 11.0, p.text_faint)
+                .key(format!("track-hidden-{row_index}")),
+        );
+    }
+    if track.muted {
+        header = header.child(
+            icons::render(&icons::MUTE, 11.0, p.text_faint).key(format!("track-muted-{row_index}")),
+        );
+    }
+    if track.locked {
+        header = header.child(
+            icons::render(&icons::LOCK, 11.0, p.text_faint)
+                .key(format!("track-locked-{row_index}")),
+        );
+    }
+
+    let mut lane = el()
+        .key(format!("track-lane-{row_index}"))
+        .w(lane_width)
+        .h(TRACK_LABEL_H)
+        .shrink()
+        .fill(if row_index.is_multiple_of(2) {
+            p.bg.alpha(0.35)
+        } else {
+            Color::TRANSPARENT
+        });
+    let visible_start = ws.visible_start();
+    let visible_end = visible_start + ws.visible_duration();
+    for clip in &track.clips {
+        if clip.end() < visible_start || clip.start > visible_end {
+            continue;
+        }
+        let x = ws.x_for_time(clip.start, lane_width);
+        let end_x = ws.x_for_time(clip.end(), lane_width);
+        let width = (end_x - x).max(4.0);
+        let selected = ws.selected_clip.as_deref() == Some(clip.id.as_str());
+        lane = lane.child(clip_bar(ws, clip, x, width, selected, color, p, row_index));
+    }
+    let playhead_x = ws.x_for_time(ws.current_time(), lane_width);
+    lane = lane.child(
+        el().key(format!("playhead-line-{row_index}"))
+            .absolute(playhead_x - 0.5, 0.0)
+            .w(1.0)
+            .h(TRACK_LABEL_H)
+            .fill(p.accent.alpha(0.7))
+            .a11y_hidden(),
+    );
+    row()
+        .key(format!("timeline-track-{row_index}"))
+        .w_full()
+        .h(TRACK_LABEL_H)
+        .shrink()
+        .items_center()
+        .child(header)
+        .child(lane)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn clip_bar(
+    ws: &WorkspaceState,
+    clip: &TimelineClip,
+    x: f32,
+    width: f32,
+    selected: bool,
+    color: Color,
+    p: &Palette,
+    row_index: usize,
+) -> El {
+    let id = clip.id.clone();
+    let fill = if selected {
+        color.alpha(0.42)
+    } else {
+        color.alpha(0.24)
+    };
+    let border = if selected { color } else { color.alpha(0.55) };
+    let label_color = if clip.hidden || clip.muted {
+        p.text_muted
+    } else {
+        p.text
+    };
+    let mut bar = el()
+        .key(format!("timeline-clip-{}", compact_key(&clip.id)))
+        .absolute(x, 3.0)
+        .w(width)
+        .h(TRACK_LABEL_H - 6.0)
+        .radius(5.0)
+        .clip_rounded(5.0)
+        .fill(fill)
+        .border(1.0, border)
+        .role("button")
+        .label(format!(
+            "Clip {}: {} on {}",
+            clip.id,
+            clip_kind_label(clip.kind),
+            track_label_for_track(ws, row_index)
+        ))
+        .help(clip.id.as_str())
+        .focusable(true)
+        .focus_ring(2.0, 0.0, p.focus)
+        .on_press(move |s: &mut AppState, _tx: &mut Tx| s.select_clip(Some(id.clone())));
+    let waveforms = clip.src.as_ref().and_then(|src| ws.waveforms.get(src));
+    let inner: El = if clip.kind == ClipKind::Audio {
+        if let Some(bins) = waveforms {
+            let mut bars = row().h(9.0).items_center().gap(1.0);
+            let bar_count = ((width - 10.0) / 3.0).floor().clamp(4.0, 72.0) as usize;
+            for index in 0..bar_count {
+                let bin_idx = ((index as f32 / bar_count as f32) * bins.len() as f32)
+                    .floor()
+                    .min((bins.len().saturating_sub(1)) as f32)
+                    as usize;
+                let value = bins.get(bin_idx).copied().unwrap_or(0.0);
+                let h = 2.0 + value.clamp(0.0, 1.0) * 7.0;
+                bars = bars.child(
+                    el().w(2.0)
+                        .h(h)
+                        .radius(1.0)
+                        .fill(p.text.alpha(0.55))
+                        .a11y_hidden(),
+                );
+            }
+            col()
+                .w_full()
+                .h_full()
+                .px(5.0)
+                .justify_center()
+                .gap(0.0)
+                .child(
+                    text(&clip.label)
+                        .font(style(8.5, weight::MEDIUM, 10.0))
+                        .color(label_color)
+                        .truncate(),
+                )
+                .child(bars)
+        } else {
+            row().w_full().h_full().px(6.0).items_center().child(
+                text(&clip.label)
+                    .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                    .color(label_color)
+                    .truncate(),
+            )
+        }
+    } else {
+        row()
+            .w_full()
+            .h_full()
+            .px(6.0)
+            .items_center()
+            .gap(4.0)
+            .child(
+                text(&clip.label)
+                    .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                    .color(label_color)
+                    .truncate(),
+            )
+    };
+    bar = bar.child(inner);
+    bar
+}
+
+fn track_label_for_track(ws: &WorkspaceState, row_index: usize) -> String {
+    ws.timeline
+        .as_ref()
+        .and_then(|doc| doc.tracks.get(row_index))
+        .map(|track| track.name.clone())
+        .unwrap_or_default()
+}
+
+fn compact_key(id: &str) -> String {
+    id.chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect()
+}
+
+fn clip_kind_label(kind: ClipKind) -> &'static str {
+    match kind {
+        ClipKind::Composition => "Composition",
+        ClipKind::Video => "Video",
+        ClipKind::Image => "Image",
+        ClipKind::Audio => "Audio",
+        ClipKind::Element => "Element",
+    }
+}
+
+fn track_kind_of_clip(_clip: &TimelineClip) -> TrackKind {
+    TrackKind::Scene
+}
+
+fn track_color(kind: TrackKind, p: &Palette) -> Color {
+    let hex = match kind {
+        TrackKind::Scene => Some(dark::ACCENT2),
+        TrackKind::Overlay => Some(framekit_core::tokens::track::OVERLAY),
+        TrackKind::Voice => Some(dark::ACCENT),
+        TrackKind::Music => Some(dark::WARNING),
+        TrackKind::Caption => Some(framekit_core::tokens::track::CAPTION),
+        TrackKind::Other => None,
+    };
+    let _ = (p, light::BG);
+    hex.and_then(rune::hex).unwrap_or(p.text_muted)
+}
+
+fn clip_readout(clip: &TimelineClip) -> String {
+    let mut text = format!(
+        "{} · {} · {:.2} s → {:.2} s ({:.2} s) · track {}",
+        clip.label,
+        clip_kind_label(clip.kind),
+        clip.start,
+        clip.end(),
+        clip.duration,
+        clip.track_index + 1
+    );
+    if clip.kind == ClipKind::Audio {
+        text.push_str(&format!(" · vol {:.0}%", clip.volume * 100.0));
+    }
+    if clip.source_in > 0.0 {
+        text.push_str(&format!(" · in {:.2} s", clip.source_in));
+    }
+    text
+}
+
+// ---------------------------------------------------------------------------
+// Export dialog
+// ---------------------------------------------------------------------------
+
+fn history_file_label(history: &ExportHistory) -> String {
+    let count = history.exports.len();
+    if count == 1 {
+        "1 export".into()
+    } else {
+        format!("{count} exports")
+    }
+}
+
+fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let export = &ws.export;
+    let mut body = col().key("export-body").w_full().gap(14.0).pt(2.0);
+
+    if !ws.engine_ready {
+        body = body.child(
+            row()
+                .key("export-engine-missing")
+                .w_full()
+                .padding(12.0)
+                .radius(radius::MD)
+                .fill(p.warning.alpha(0.12))
+                .border(1.0, p.warning.alpha(0.35))
+                .items_center()
+                .gap(10.0)
+                .child(icons::render(&icons::WARNING, 15.0, p.warning))
+                .child(
+                    text("Set up the video engine before exporting. Chrome and FFmpeg are installed from Settings or the workspace.")
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .wrap()
+                        .font(caption_style())
+                        .color(p.text_muted),
+                ),
+        );
+    }
+
+    // Quality
+    let quality_row = row().items_center().gap(8.0);
+    let mut quality_choices = quality_row;
+    for (quality, key) in [
+        (ExportQuality::Draft, "export-quality-draft"),
+        (ExportQuality::Looks, "export-quality-looks"),
+        (ExportQuality::Delivery, "export-quality-delivery"),
+    ] {
+        let selected = export.quality == quality;
+        quality_choices = quality_choices.child(
+            widgets::selected_button(quality.label(), selected, *p, move |s, _| {
+                s.set_export_quality(quality)
+            })
+            .key(key),
+        );
+    }
+    body = body.child(
+        col()
+            .w_full()
+            .gap(6.0)
+            .child(text("Quality").font(label_style()).color(p.text))
+            .child(quality_choices)
+            .child(
+                text(export.quality.description())
+                    .key("export-quality-description")
+                    .font(caption_style())
+                    .color(p.text_muted),
+            ),
+    );
+
+    // FPS
+    let mut fps_choices = row().items_center().gap(8.0);
+    for fps in [24_u32, 30, 60] {
+        let selected = export.fps == fps;
+        fps_choices = fps_choices.child(
+            widgets::selected_button(&format!("{fps} fps"), selected, *p, move |s, _| {
+                s.set_export_fps(fps)
+            })
+            .key(format!("export-fps-{fps}")),
+        );
+    }
+    body = body.child(
+        col()
+            .w_full()
+            .gap(6.0)
+            .child(text("Frame rate").font(label_style()).color(p.text))
+            .child(fps_choices)
+            .child(
+                text(format!(
+                    "Project default is {} fps. Output goes to renders/ next to your compositions.",
+                    ws.project_fps
+                ))
+                .font(caption_style())
+                .color(p.text_muted),
+            ),
+    );
+
+    // Output preview row
+    let output_preview = export
+        .last_rel
+        .clone()
+        .unwrap_or_else(|| format!("renders/{}_<timestamp>.mp4", ws.project_slug));
+    body = body.child(
+        col()
+            .key("export-output")
+            .w_full()
+            .gap(5.0)
+            .padding(10.0)
+            .radius(radius::MD)
+            .fill(p.surface_raised)
+            .border(1.0, p.border)
+            .child(
+                text("Output file")
+                    .font(caption_style())
+                    .color(p.text_faint),
+            )
+            .child(
+                text(&output_preview)
+                    .key("export-output-filename")
+                    .font(
+                        TextStyle::new(font_size::LABEL, weight::MEDIUM)
+                            .lh(18.0)
+                            .mono(),
+                    )
+                    .color(p.text)
+                    .truncate(),
+            )
+            .child(
+                text(format!(
+                    "{} · {} × {} · {:.0} s",
+                    ws.project_slug,
+                    ws.timeline
+                        .as_ref()
+                        .map(|doc| doc.composition.width)
+                        .unwrap_or(1920),
+                    ws.timeline
+                        .as_ref()
+                        .map(|doc| doc.composition.height)
+                        .unwrap_or(1080),
+                    ws.timeline_duration()
+                ))
+                .font(caption_style())
+                .color(p.text_muted),
+            ),
+    );
+
+    if export.running {
+        let phase = if export.phase.is_empty() {
+            "Rendering".to_string()
+        } else if (export.phase == "Start" || export.phase == "Starting") && export.pct <= 0.0 {
+            "Starting render".to_string()
+        } else {
+            format!("{} · {:.0}%", export.phase, export.pct)
+        };
+        body = body.child(
+            col()
+                .key("export-progress")
+                .w_full()
+                .gap(7.0)
+                .child(
+                    text(&phase)
+                        .key("export-progress-label")
+                        .font(label_style())
+                        .color(p.text),
+                )
+                .child(progress_bar(
+                    export.pct / 100.0,
+                    500.0,
+                    6.0,
+                    p.accent,
+                    p.border,
+                )),
+        );
+    }
+    if let Some(error) = &export.error {
+        body = body.child(widgets::field_error(error, p).key("export-error"));
+    }
+    if let Some(output) = &export.last_output
+        && !export.running
+        && export.error.is_none()
+    {
+        let path = output.clone();
+        body = body.child(
+            row()
+                .key("export-success")
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .padding(10.0)
+                .radius(radius::MD)
+                .fill(p.success.alpha(0.12))
+                .border(1.0, p.success.alpha(0.35))
+                .child(icons::render(&icons::CHECK, 14.0, p.success))
+                .child(
+                    text("Export saved to renders/")
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .font(label_style())
+                        .color(p.text),
+                )
+                .child(
+                    widgets::secondary_button(
+                        "Reveal",
+                        Some(&icons::FOLDER),
+                        k,
+                        *p,
+                        move |s: &mut AppState, tx: &mut Tx| {
+                            if let Err(error) = tx.reveal_path(&path) {
+                                s.push_toast(
+                                    ToastKind::Error,
+                                    "Could not reveal export",
+                                    Some(error.to_string()),
+                                );
+                            }
+                        },
+                    )
+                    .key("export-reveal"),
+                ),
+        );
+    }
+
+    // History
+    let mut history = col().key("export-history").w_full().gap(6.0).child(
+        row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .child(text("Recent exports").font(label_style()).color(p.text))
+            .child(
+                text(history_file_label(&ws.export_history))
+                    .font(caption_style())
+                    .color(p.text_faint),
+            ),
+    );
+    if ws.export_history.exports.is_empty() {
+        history = history.child(
+            text("No exports yet. Your first MP4 will appear here.")
+                .font(caption_style())
+                .color(p.text_faint),
+        );
+    } else {
+        for (index, record) in ws.export_history.exports.iter().rev().take(4).enumerate() {
+            let path = ws.project_dir.join(&record.path);
+            let meta = format!(
+                "{} · {} · {} fps · {:.1} s · {}",
+                record.quality.label(),
+                record.width,
+                record.fps,
+                record.duration_seconds,
+                format_bytes(record.size_bytes)
+            );
+            history = history.child(
+                row()
+                    .key(format!("export-history-row-{index}"))
+                    .w_full()
+                    .items_center()
+                    .gap(8.0)
+                    .padding(8.0)
+                    .radius(radius::SM)
+                    .fill(p.surface_raised)
+                    .border(1.0, p.border)
+                    .child(
+                        col()
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .gap(1.0)
+                            .child(
+                                text(&record.filename)
+                                    .font(
+                                        TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                                            .lh(15.0)
+                                            .mono(),
+                                    )
+                                    .color(p.text)
+                                    .truncate(),
+                            )
+                            .child(
+                                text(&meta)
+                                    .font(caption_style())
+                                    .color(p.text_muted)
+                                    .truncate(),
+                            ),
+                    )
+                    .child(
+                        widgets::icon_action(
+                            &icons::FOLDER,
+                            "Reveal export",
+                            rune_kit::IconButtonVariant::Ghost,
+                            k,
+                            move |s: &mut AppState, tx: &mut Tx| {
+                                if let Err(error) = tx.reveal_path(&path) {
+                                    s.push_toast(
+                                        ToastKind::Error,
+                                        "Could not reveal export",
+                                        Some(error.to_string()),
+                                    );
+                                }
+                            },
+                        )
+                        .key(format!("export-history-reveal-{index}")),
+                    ),
+            );
+        }
+    }
+    body = body.child(history);
+
+    let mut footer = row()
+        .key("export-footer")
+        .w_full()
+        .items_center()
+        .justify_between()
+        .px(18.0)
+        .py(12.0);
+    let left_actions = if export.running {
+        widgets::secondary_button("Cancel export", None, k, *p, |s: &mut AppState, _| {
+            s.cancel_export()
+        })
+        .key("export-cancel")
+    } else {
+        widgets::ghost_button("Close", None, k, *p, |s: &mut AppState, _| {
+            s.close_export_dialog()
+        })
+        .key("export-close")
+    };
+    footer = footer.child(left_actions);
+    if !export.running {
+        let primary = if ws.engine_ready {
+            widgets::ember_button(
+                "Export MP4",
+                Some(&icons::EXPORT),
+                k,
+                *p,
+                |s: &mut AppState, _| s.start_export(),
+            )
+            .key("export-start")
+        } else {
+            widgets::secondary_button(
+                "Run engine setup",
+                Some(&icons::DOWNLOAD),
+                k,
+                *p,
+                |s: &mut AppState, _| {
+                    s.close_export_dialog();
+                    s.open_engine_onboarding();
+                },
+            )
+            .key("export-engine-setup")
+        };
+        footer = footer.child(primary);
+    }
+
+    let _ = state;
+    Dialog::new("export-dialog", "Export video")
+        .description("Render an MP4 with HyperFrames. Exports never overwrite earlier files.")
+        .open(true)
+        .fit()
+        .width(560.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_export_dialog())
+        .on_key(|s: &mut AppState, ev: &KeyEvent, _tx| {
+            if matches!(ev.key, Key::Escape) {
+                s.close_export_dialog();
+                true
+            } else {
+                false
+            }
+        })
+        .child(body)
+        .build(k, layer);
+}
+
+/// Handles global workspace keyboard shortcuts. Returns true when consumed.
+pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool {
+    if state.screen != Screen::Project
+        || state.onboarding.is_some()
+        || state.dialog != crate::state::ActiveDialog::None
+    {
+        return false;
+    }
+    let Some(ws) = &state.workspace else {
+        return false;
+    };
+    if ws.export.dialog_open {
+        return false;
+    }
+    let has_player = ws.player.is_some();
+    let shift = event.mods.shift;
+    match &event.key {
+        Key::Text(value) if value == " " || value.eq_ignore_ascii_case("k") => {
+            if has_player {
+                state.toggle_play();
+                true
+            } else {
+                false
+            }
+        }
+        Key::Text(value) if value.eq_ignore_ascii_case("m") => {
+            if has_player {
+                state.toggle_mute();
+                true
+            } else {
+                false
+            }
+        }
+        Key::Text(value) if value.eq_ignore_ascii_case("l") => {
+            if has_player {
+                state.toggle_loop();
+                true
+            } else {
+                false
+            }
+        }
+        Key::Left => {
+            if !has_player {
+                return false;
+            }
+            if shift {
+                let frame = ws.frame_duration();
+                let time = ws.current_time();
+                state.jump_time(time - 1.0);
+                let _ = frame;
+            } else {
+                state.step_frame(-1);
+            }
+            true
+        }
+        Key::Right => {
+            if !has_player {
+                return false;
+            }
+            if shift {
+                let time = ws.current_time();
+                state.jump_time(time + 1.0);
+            } else {
+                state.step_frame(1);
+            }
+            true
+        }
+        Key::Home => {
+            if has_player {
+                state.jump_time(0.0);
+                true
+            } else {
+                false
+            }
+        }
+        Key::End if has_player => {
+            let end = ws.duration.max(ws.timeline_duration());
+            state.jump_time(end);
+            true
+        }
+        _ => false,
+    }
+}
+
+// Keep unused exports available for tests and future Phase 8 editing.
+#[allow(dead_code)]
+pub fn export_ui_is_running(export: &ExportUi) -> bool {
+    export.running
+}

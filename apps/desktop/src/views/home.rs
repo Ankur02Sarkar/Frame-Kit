@@ -140,7 +140,7 @@ fn setup_strip(state: &AppState, p: &Palette, k: &Kit) -> El {
                         )
                         .child(
                             text(format!(
-                                "{} of 3 ready — video engine, agent and voice arrive in later phases.",
+                                "{} of 3 ready — the video engine sets up now; agent and voice arrive in later phases.",
                                 state.setup.ready_count()
                             ))
                             .key("setup-summary")
@@ -199,7 +199,11 @@ fn setup_item(item: SetupItem, p: &Palette) -> El {
                                 .font(style(font_size::LABEL, weight::SEMIBOLD, 16.0))
                                 .color(p.text),
                         )
-                        .child(widgets::phase_badge(p, &format!("Phase {}", item.phase))),
+                        .child(if item.ready {
+                            widgets::pill(p, p.success.alpha(0.16), p.success, "Ready")
+                        } else {
+                            widgets::phase_badge(p, &format!("Phase {}", item.phase))
+                        }),
                 )
                 .child(
                     text(item.detail)

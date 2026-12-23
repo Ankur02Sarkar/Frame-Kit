@@ -27,15 +27,24 @@ pub struct SetupStatus {
 }
 
 impl SetupStatus {
-    /// Honest Phase 1 status: nothing is installed or connected yet.
+    /// Honest current status: the video engine reflects real component state; agent and voice
+    /// remain stubs until Phases 3 and 6.
     pub fn phase1_stub() -> Self {
+        Self::from_video_engine(false)
+    }
+
+    pub fn from_video_engine(video_engine_ready: bool) -> Self {
         Self {
             video_engine: SetupItem {
                 kind: SetupItemKind::VideoEngine,
                 label: "Video engine",
-                detail: "Chrome and FFmpeg arrive in Phase 2",
+                detail: if video_engine_ready {
+                    "Chrome and FFmpeg are installed — previews and exports are ready"
+                } else {
+                    "Install Chrome and FFmpeg to render previews and exports"
+                },
                 phase: 2,
-                ready: false,
+                ready: video_engine_ready,
             },
             agent: SetupItem {
                 kind: SetupItemKind::Agent,

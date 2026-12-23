@@ -59,6 +59,9 @@ impl AppState {
     }
 
     pub fn navigate(&mut self, screen: Screen) {
+        if screen != Screen::Project && self.workspace.is_some() {
+            self.leave_workspace();
+        }
         if screen == Screen::Project && self.selected.is_none() {
             self.screen = Screen::Home;
             self.settings.last_screen = Screen::Home;
@@ -74,9 +77,13 @@ impl AppState {
         if screen == Screen::Settings {
             self.settings_error = None;
             self.refresh_settings_input();
+            self.refresh_component_statuses();
         }
         self.dialog = ActiveDialog::None;
         self.persist_settings();
+        if screen == Screen::Project && self.workspace.is_none() {
+            self.enter_workspace();
+        }
     }
 
     pub fn open_project(&mut self, id: &str) {
@@ -89,6 +96,7 @@ impl AppState {
                 self.settings.last_project_id = Some(id.to_string());
                 self.dialog = ActiveDialog::None;
                 self.persist_settings();
+                self.enter_workspace();
             }
             Ok(None) => {
                 self.push_toast(
@@ -159,6 +167,7 @@ impl AppState {
                 self.dialog = ActiveDialog::None;
                 self.persist_settings();
                 self.push_toast(ToastKind::Success, "Project created", Some(name));
+                self.enter_workspace();
             }
             Err(error) => {
                 self.new_project.error = Some(error.to_string());
@@ -242,6 +251,7 @@ impl AppState {
                             self.settings.last_project_id.as_deref() == Some(id.as_str());
                         self.dialog = ActiveDialog::None;
                         if was_selected || was_last {
+                            self.leave_workspace();
                             self.selected = None;
                             self.screen = Screen::Home;
                             self.settings.last_screen = Screen::Home;
@@ -438,6 +448,29 @@ impl AppState {
             "Setup skipped",
             Some("Run setup again from Settings when you're ready.".into()),
         );
+    }
+
+    pub fn toggle_auto_preview(&mut self) {
+        self.settings.auto_preview = !self.settings.auto_preview;
+        self.persist_settings();
+    }
+
+    pub fn open_engine_onboarding(&mut self) {
+        self.dialog = ActiveDialog::None;
+        self.onboarding = Some(OnboardingState { step: 1 });
+        self.refresh_component_statuses();
+    }
+
+    pub fn cancel_preview_render(&mut self) {
+        let Some(project_id) = self
+            .workspace
+            .as_ref()
+            .map(|workspace| workspace.project_id.clone())
+        else {
+            return;
+        };
+        let actions = self.queue.cancel_preview(&project_id);
+        self.dispatch_queue_actions(actions);
     }
 
     pub fn copy_diagnostics(&mut self, tx: &mut Tx) {

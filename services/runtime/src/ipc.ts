@@ -61,4 +61,6 @@ export const ErrorCode = {
   ComponentMissing: -32010,
   NotInstalled: -32011,
   Cancelled: -32012,
+  RenderFailed: -32020,
+  InvalidProject: -32021,
 } as const;

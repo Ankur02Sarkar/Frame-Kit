@@ -1,5 +1,8 @@
 //! First-run onboarding: Welcome → setup overview → finish.
 
+use framekit_core::components::{
+    CHROMIUM_COMPONENT, ComponentStatus, FFMPEG_COMPONENT, format_bytes,
+};
 use framekit_core::setup::{SetupItem, SetupItemKind};
 use framekit_core::tokens::{font_size, radius, weight};
 use rune::{El, Icon, col, el, row, text};
@@ -45,7 +48,7 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
 
     let content = match step {
         0 => welcome_body(p),
-        1 => checklist_body(state, p),
+        1 => checklist_body(state, p, k),
         _ => finish_body(state, p),
     };
 
@@ -220,16 +223,217 @@ fn welcome_point(p: &Palette, icon_def: &'static Icon, title: &str, detail: &str
         )
 }
 
-fn checklist_body(state: &AppState, p: &Palette) -> El {
+fn checklist_body(state: &AppState, p: &Palette, k: &Kit) -> El {
     let mut list = col().key("onboarding-checklist").w_full().gap(9.0);
     for item in state.setup.items() {
-        list = list.child(checklist_item(item, p));
+        if item.kind == SetupItemKind::VideoEngine {
+            list = list.child(engine_setup_item(state, item, p, k));
+        } else {
+            list = list.child(checklist_item(item, p));
+        }
     }
     list.child(
-        text("That's expected in this build — Framekit 0.1 focuses on your project library. You can rerun this overview any time from Settings.")
+        text("Chrome and FFmpeg install into Framekit's private app-data folder and can be removed any time. Agent and voice setup arrive in Phases 3 and 6.")
             .font(caption_style())
             .color(p.text_faint)
             .wrap(),
+    )
+}
+
+fn engine_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) -> El {
+    let mut card = col()
+        .key("onboarding-engine-card")
+        .w_full()
+        .gap(9.0)
+        .padding(12.0)
+        .radius(radius::MD)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(9.0)
+                .child(
+                    el().size(30.0, 30.0)
+                        .shrink()
+                        .radius(radius::SM)
+                        .fill(p.surface_overlay)
+                        .center()
+                        .child(icons::render(&icons::FILM, 15.0, p.accent)),
+                )
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(1.0)
+                        .child(
+                            text("Video engine")
+                                .font(style(font_size::BODY, weight::SEMIBOLD, 19.0))
+                                .color(p.text),
+                        )
+                        .child(
+                            text(if item.ready {
+                                "Chrome headless shell and FFmpeg are installed."
+                            } else {
+                                "Install Chrome headless shell and FFmpeg once to render previews and exports."
+                            })
+                            .font(caption_style())
+                            .color(p.text_muted)
+                            .wrap(),
+                        ),
+                )
+                .child(if item.ready {
+                    widgets::pill(p, p.success.alpha(0.16), p.success, "Ready")
+                } else {
+                    widgets::phase_badge(p, "Phase 2")
+                }),
+        );
+    for component in [CHROMIUM_COMPONENT, FFMPEG_COMPONENT] {
+        let def = state.components.component_def(component).ok();
+        let status = state.component_status_for(component);
+        let name = def
+            .map(|def| def.name.clone())
+            .unwrap_or_else(|| component.to_string());
+        let version = def.map(|def| def.version.clone()).unwrap_or_default();
+        let bytes = match status {
+            ComponentStatus::Installed(installed) => installed.total_bytes,
+            _ => def
+                .map(|def| def.download_bytes(state.components.target()))
+                .unwrap_or(0),
+        };
+        let status_label = match status {
+            ComponentStatus::Installed(_) => "Installed",
+            ComponentStatus::RepairNeeded { .. } => "Needs repair",
+            ComponentStatus::Missing => "Not installed",
+        };
+        let mut row_el = row()
+            .key(format!("onboarding-component-{component}"))
+            .w_full()
+            .items_center()
+            .gap(8.0)
+            .padding(8.0)
+            .radius(radius::SM)
+            .fill(p.surface)
+            .border(1.0, p.border)
+            .child(
+                col()
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .gap(1.0)
+                    .child(
+                        text(format!("{name} {version}"))
+                            .font(style(font_size::LABEL, weight::SEMIBOLD, 16.0))
+                            .color(p.text)
+                            .truncate(),
+                    )
+                    .child(
+                        text(format!(
+                            "{} · {} · {}",
+                            status_label,
+                            format_bytes(bytes),
+                            def.map(|def| def.license.as_str()).unwrap_or("")
+                        ))
+                        .font(caption_style())
+                        .color(p.text_muted)
+                        .truncate(),
+                    ),
+            );
+        if let Some(install) = &state.component_install
+            && install.component == component
+        {
+            row_el = row_el.child(
+                text(match &install.progress {
+                    Some(progress) => format!("{:.0}%", progress.percent),
+                    None => "Starting…".into(),
+                })
+                .font(caption_style())
+                .color(p.accent),
+            );
+        } else if !state.engine_ready() {
+            // The single main CTA below installs both components in order.
+            row_el = row_el.child(widgets::pill(
+                p,
+                if status.is_installed() {
+                    p.success.alpha(0.16)
+                } else {
+                    p.surface_overlay
+                },
+                if status.is_installed() {
+                    p.success
+                } else {
+                    p.text_muted
+                },
+                if status.is_installed() {
+                    "Ready"
+                } else {
+                    "Pending"
+                },
+            ));
+        }
+        card = card.child(row_el);
+    }
+    if let Some(install) = &state.component_install {
+        let pct = install
+            .progress
+            .as_ref()
+            .map(|progress| progress.percent)
+            .unwrap_or(0.0);
+        card = card.child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .child(
+                    el().grow(1.0).h(4.0).radius(2.0).fill(p.border).child(
+                        el().w((pct.clamp(0.0, 100.0) / 100.0) * 300.0)
+                            .h(4.0)
+                            .radius(2.0)
+                            .fill(p.accent),
+                    ),
+                )
+                .child(
+                    widgets::secondary_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                        s.cancel_component_install()
+                    })
+                    .key("onboarding-engine-cancel"),
+                ),
+        );
+    }
+    card.child(
+        row()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .gap(8.0)
+            .child(
+                text(if item.ready {
+                    "Preview rendering and exports are ready."
+                } else if state.component_install.is_some() {
+                    "Installing the video engine…"
+                } else {
+                    "One download sets up both components."
+                })
+                .font(caption_style())
+                .color(p.text_faint)
+                .wrap(),
+            )
+            .child(if item.ready {
+                el().w(0.0)
+            } else {
+                widgets::ember_button(
+                    if state.component_install.is_some() {
+                        "Installing…"
+                    } else {
+                        "Set up video engine"
+                    },
+                    Some(&icons::DOWNLOAD),
+                    k,
+                    *p,
+                    |s: &mut AppState, _| s.start_engine_setup(),
+                )
+                .key("onboarding-engine-setup")
+            }),
     )
 }
 

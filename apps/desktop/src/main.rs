@@ -9,12 +9,14 @@ mod actions;
 #[cfg(all(test, feature = "spike"))]
 mod capabilities_spike;
 mod icons;
+mod media;
 mod menu;
 mod state;
 #[cfg(test)]
 mod tests;
 mod theme;
 mod views;
+mod workspace;
 
 use framekit_core::tokens::{FONT_MONO, FONT_SANS, layout};
 use rune::{App, AppSpec, ColorScheme};
@@ -31,6 +33,7 @@ fn main() {
         families: (FONT_SANS, FONT_MONO),
         scenes: state::scenes(),
         poll: Some(state::poll),
+        on_key: Some(views::workspace::handle_key),
         min_size: Some((layout::WINDOW_MIN_WIDTH, layout::WINDOW_MIN_HEIGHT)),
         ..AppSpec::new(
             framekit_core::APP_NAME,
