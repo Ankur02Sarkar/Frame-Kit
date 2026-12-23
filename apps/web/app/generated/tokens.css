@@ -30,7 +30,9 @@
   --fk-layout-window-default-width: 1440px;
   --fk-layout-window-default-height: 900px;
   --fk-layout-rail-width: 64px;
+  --fk-layout-rail-width-min: 176px;
   --fk-layout-rail-width-expanded: 208px;
+  --fk-layout-rail-width-max: 264px;
   --fk-layout-agent-dock-width: 360px;
   --fk-layout-transport-height: 52px;
   --fk-color-bg: #0B0D10;
@@ -73,13 +75,13 @@
   --fk-color-text-faint: #8A929C;
   --fk-color-border: #DED8CC;
   --fk-color-border-strong: #C7BFB1;
-  --fk-color-accent: #D94B26;
-  --fk-color-accent-hover: #BC3D1C;
+  --fk-color-accent: #C23E1A;
+  --fk-color-accent-hover: #A93513;
   --fk-color-on-accent: #FFF8F2;
-  --fk-color-accent-soft: #F7DDD2;
-  --fk-color-accent2: #24897C;
+  --fk-color-accent-soft: #F5D8CC;
+  --fk-color-accent2: #1F786D;
   --fk-color-success: #2C8A4B;
-  --fk-color-warning: #A86A12;
+  --fk-color-warning: #9A5F0E;
   --fk-color-danger: #C33D3D;
   --fk-color-focus: #B23C1B;
   --fk-color-selection: #F7E1D7;

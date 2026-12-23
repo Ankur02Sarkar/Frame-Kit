@@ -1,0 +1,607 @@
+//! Application state, bootstrapping, headless scenes and the poll loop.
+
+use std::env;
+use std::path::PathBuf;
+
+use framekit_core::paths::Paths;
+use framekit_core::project::Aspect;
+use framekit_core::project::{BrokenProject, ProjectMeta, ProjectSummary};
+use framekit_core::settings::{AppSettings, Screen, SettingsStore, validate_projects_dir};
+use framekit_core::setup::SetupStatus;
+use framekit_core::store::ProjectStore;
+use rune::{AppHandle, TextEdit, Tx};
+
+/// Startup inputs resolved before the Rune app is created.
+#[derive(Clone, Debug)]
+pub struct Startup {
+    pub paths: Paths,
+    pub app_resources: Option<PathBuf>,
+    pub settings: AppSettings,
+    pub warning: Option<String>,
+}
+
+impl Startup {
+    pub fn resolve() -> Self {
+        let mut warnings = Vec::new();
+        let paths = match Paths::resolve() {
+            Ok(paths) => paths,
+            Err(error) => {
+                warnings.push(format!(
+                    "{error}. Using a temporary data folder for this session."
+                ));
+                Paths::at(env::temp_dir().join("framekit-fallback"))
+            }
+        };
+        let mut startup = Self::from_paths(paths, app_resources_dir());
+        if !warnings.is_empty() {
+            let extra = warnings.join(" ");
+            startup.warning = Some(match startup.warning.take() {
+                Some(existing) => format!("{extra} {existing}"),
+                None => extra,
+            });
+        }
+        startup
+    }
+
+    /// Loads settings for an explicit data directory (tests and portable setups).
+    pub fn from_paths(paths: Paths, app_resources: Option<PathBuf>) -> Self {
+        let loaded = SettingsStore::new(paths.settings_path()).load();
+        Self {
+            paths,
+            app_resources,
+            settings: loaded.settings,
+            warning: loaded.warning,
+        }
+    }
+}
+
+/// Best-effort discovery of the app bundle resources folder.
+pub fn app_resources_dir() -> Option<PathBuf> {
+    if let Ok(raw) = env::var("FRAMEKIT_APP_RESOURCES")
+        && !raw.trim().is_empty()
+    {
+        return Some(PathBuf::from(raw));
+    }
+    let exe = env::current_exe().ok()?;
+    let macos = exe.parent()?;
+    let contents = macos.parent()?;
+    if macos.file_name().and_then(|name| name.to_str()) == Some("MacOS")
+        && contents.file_name().and_then(|name| name.to_str()) == Some("Contents")
+    {
+        let resources = contents.join("Resources");
+        if resources.is_dir() {
+            return Some(resources);
+        }
+    }
+    None
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToastKind {
+    Info,
+    Success,
+    Error,
+}
+
+#[derive(Clone, Debug)]
+pub struct ToastState {
+    pub id: u64,
+    pub kind: ToastKind,
+    pub title: String,
+    pub detail: Option<String>,
+    pub expires_at: f64,
+}
+
+pub const TOAST_SECONDS: f64 = 4.0;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ActiveDialog {
+    None,
+    NewProject,
+    RenameProject(String),
+    ConfirmDeleteProject(String),
+    ConfirmDeleteBroken(PathBuf),
+}
+
+pub struct NewProjectForm {
+    pub name: TextEdit,
+    pub aspect: Aspect,
+    pub fps: u32,
+    pub duration: TextEdit,
+    pub error: Option<String>,
+}
+
+impl NewProjectForm {
+    pub fn fresh() -> Self {
+        Self {
+            name: TextEdit::new("Untitled video"),
+            aspect: Aspect::Landscape,
+            fps: 30,
+            duration: TextEdit::new("10"),
+            error: None,
+        }
+    }
+}
+
+pub struct RenameForm {
+    pub project_id: String,
+    pub name: TextEdit,
+    pub error: Option<String>,
+}
+
+impl RenameForm {
+    pub fn empty() -> Self {
+        Self {
+            project_id: String::new(),
+            name: TextEdit::new(""),
+            error: None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OnboardingState {
+    pub step: u8,
+}
+
+impl OnboardingState {
+    pub fn new() -> Self {
+        Self { step: 0 }
+    }
+}
+
+impl Default for OnboardingState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub const ONBOARDING_STEPS: u8 = 3;
+
+pub struct AppState {
+    pub paths: Paths,
+    pub app_resources: Option<PathBuf>,
+    pub settings_store: SettingsStore,
+    pub settings: AppSettings,
+    pub projects_dir: PathBuf,
+    pub store: ProjectStore,
+    pub projects: Vec<ProjectSummary>,
+    pub broken: Vec<BrokenProject>,
+    pub screen: Screen,
+    pub selected: Option<ProjectSummary>,
+    pub onboarding: Option<OnboardingState>,
+    pub dialog: ActiveDialog,
+    pub new_project: NewProjectForm,
+    pub rename: RenameForm,
+    pub settings_input: TextEdit,
+    pub settings_error: Option<String>,
+    pub setup: SetupStatus,
+    pub toasts: Vec<ToastState>,
+    pub next_toast_id: u64,
+    pub clock: f64,
+    pub app_handle: Option<AppHandle<AppState>>,
+    pub rail_drag_start: Option<f32>,
+    pub hovered: Option<String>,
+    pub project_menu: Option<String>,
+    pub startup_projects_error: Option<String>,
+}
+
+impl AppState {
+    pub fn bootstrap(startup: Startup) -> Self {
+        let Startup {
+            paths,
+            app_resources,
+            settings,
+            warning,
+        } = startup;
+        let settings_store = SettingsStore::new(paths.settings_path());
+        let mut warnings = Vec::new();
+        if let Some(warning) = warning {
+            warnings.push(warning);
+        }
+
+        let projects_dir = if let Some(custom) = settings.projects_dir.clone() {
+            match validate_projects_dir(&custom, paths.data_dir(), app_resources.as_deref()) {
+                Ok(valid) => valid,
+                Err(error) => {
+                    warnings.push(format!(
+                        "Saved projects folder could not be used ({error}). Using the default folder."
+                    ));
+                    paths.default_projects_dir()
+                }
+            }
+        } else {
+            paths.default_projects_dir()
+        };
+
+        let store = ProjectStore::new(paths.data_dir().to_path_buf(), &projects_dir);
+        if let Err(error) = store.ensure_dirs() {
+            warnings.push(format!("Could not prepare projects folder: {error}"));
+        }
+
+        let settings_input = TextEdit::new(projects_dir.display().to_string());
+        let mut state = Self {
+            paths,
+            app_resources,
+            settings_store,
+            settings,
+            projects_dir,
+            store,
+            projects: Vec::new(),
+            broken: Vec::new(),
+            screen: Screen::Home,
+            selected: None,
+            onboarding: None,
+            dialog: ActiveDialog::None,
+            new_project: NewProjectForm::fresh(),
+            rename: RenameForm::empty(),
+            settings_input,
+            settings_error: None,
+            setup: SetupStatus::phase1_stub(),
+            toasts: Vec::new(),
+            next_toast_id: 1,
+            clock: 0.0,
+            app_handle: None,
+            rail_drag_start: None,
+            hovered: None,
+            project_menu: None,
+            startup_projects_error: None,
+        };
+
+        state.reload_projects();
+        if let Some(saved_warning) = state.startup_projects_error.take() {
+            warnings.push(saved_warning);
+        }
+
+        // Restore last screen / project.
+        let last_screen = state.settings.last_screen;
+        let last_project = state.settings.last_project_id.clone();
+        if last_screen == Screen::Project {
+            match last_project
+                .as_deref()
+                .and_then(|id| state.projects.iter().find(|summary| summary.id() == id))
+                .cloned()
+            {
+                Some(summary) => {
+                    state.selected = Some(summary);
+                    state.screen = Screen::Project;
+                }
+                None => {
+                    if last_project.is_some() {
+                        warnings.push("The last opened project is no longer available.".into());
+                    }
+                    state.screen = Screen::Home;
+                    state.settings.last_screen = Screen::Home;
+                    state.settings.last_project_id = None;
+                }
+            }
+        } else {
+            state.screen = last_screen;
+        }
+
+        if !state.settings.onboarding_complete {
+            state.onboarding = Some(OnboardingState::new());
+        }
+
+        for warning in warnings {
+            state.push_toast(ToastKind::Error, "Framekit", Some(warning));
+        }
+        state
+    }
+
+    pub fn selected_project(&self) -> Option<&ProjectSummary> {
+        self.selected.as_ref()
+    }
+
+    pub fn find_project(&self, id: &str) -> Option<&ProjectSummary> {
+        self.projects.iter().find(|summary| summary.id() == id)
+    }
+
+    pub fn display_theme(&self, system_dark: bool) -> bool {
+        crate::theme::effective_dark(self.settings.theme, system_dark)
+    }
+
+    pub fn push_toast(
+        &mut self,
+        kind: ToastKind,
+        title: impl Into<String>,
+        detail: Option<String>,
+    ) {
+        let id = self.next_toast_id;
+        self.next_toast_id += 1;
+        self.toasts.push(ToastState {
+            id,
+            kind,
+            title: title.into(),
+            detail,
+            expires_at: self.clock + TOAST_SECONDS,
+        });
+        // Keep the stack bounded.
+        if self.toasts.len() > 4 {
+            let overflow = self.toasts.len() - 4;
+            self.toasts.drain(0..overflow);
+        }
+    }
+
+    pub fn dismiss_toast(&mut self, id: u64) {
+        self.toasts.retain(|toast| toast.id != id);
+    }
+
+    pub fn refresh_settings_input(&mut self) {
+        self.settings_input = TextEdit::new(self.projects_dir.display().to_string());
+    }
+
+    /// Creates a canonical project summary for headless scenes without touching disk.
+    fn demo_summary(
+        &self,
+        id: &str,
+        name: &str,
+        aspect: Aspect,
+        fps: u32,
+        duration: f64,
+        updated_at: &str,
+    ) -> ProjectSummary {
+        let mut meta = ProjectMeta::new(id.into(), name.into(), aspect, fps, duration)
+            .expect("valid demo project");
+        meta.slug = framekit_core::project::slugify(name);
+        meta.created_at = "2026-12-18T10:00:00Z".into();
+        meta.updated_at = updated_at.into();
+        meta.last_opened_at = Some(updated_at.into());
+        let dir = self.projects_dir.join(meta.folder_name());
+        ProjectSummary::new(meta, dir)
+    }
+
+    pub fn demo_projects(&self) -> Vec<ProjectSummary> {
+        vec![
+            self.demo_summary(
+                "11111111-1111-4111-8111-111111111111",
+                "Summer Launch Film",
+                Aspect::Landscape,
+                30,
+                15.0,
+                "2026-12-23T10:42:00Z",
+            ),
+            self.demo_summary(
+                "22222222-2222-4222-8222-222222222222",
+                "Product Teaser — Vertical",
+                Aspect::Portrait,
+                24,
+                8.5,
+                "2026-12-22T16:15:00Z",
+            ),
+            self.demo_summary(
+                "33333333-3333-4333-8333-333333333333",
+                "Studio Reel 01",
+                Aspect::Square,
+                30,
+                12.0,
+                "2026-12-20T09:30:00Z",
+            ),
+        ]
+    }
+
+    /// Seeds the app state with demo projects for headless snapshots (never writes to disk).
+    pub fn seed_demo_projects(&mut self) {
+        self.projects = self.demo_projects();
+        self.broken.clear();
+        self.settings.onboarding_complete = true;
+        self.onboarding = None;
+        self.dialog = ActiveDialog::None;
+        self.toasts.clear();
+    }
+
+    pub fn seed_demo_project_selected(&mut self) {
+        self.seed_demo_projects();
+        self.selected = self.projects.first().cloned();
+        self.screen = Screen::Project;
+        self.settings.last_screen = Screen::Project;
+        self.settings.last_project_id = self.projects.first().map(|p| p.meta.id.clone());
+        self.rename = RenameForm {
+            project_id: self
+                .selected
+                .as_ref()
+                .map(|p| p.meta.id.clone())
+                .unwrap_or_default(),
+            name: TextEdit::new(
+                self.selected
+                    .as_ref()
+                    .map(|p| p.meta.name.as_str())
+                    .unwrap_or(""),
+            ),
+            error: None,
+        };
+    }
+}
+
+/// Drops toasts whose deadline has been reached at `t`.
+pub fn expire_toasts(state: &mut AppState, t: f64) -> bool {
+    let before = state.toasts.len();
+    state.toasts.retain(|toast| toast.expires_at > t);
+    state.toasts.len() != before
+}
+
+/// Poll callback: tracks the virtual clock, expires toasts and arms their wakeups.
+pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
+    state.clock = t;
+    let changed = expire_toasts(state, t);
+    if let Some(next) = state
+        .toasts
+        .iter()
+        .map(|toast| toast.expires_at)
+        .fold(None, |acc: Option<f64>, due| {
+            Some(acc.map_or(due, |current| current.min(due)))
+        })
+    {
+        tx.wake_at(next.max(t));
+    }
+    changed
+}
+
+// ---------------------------------------------------------------------------
+// Headless scenes
+// ---------------------------------------------------------------------------
+
+pub type Scene = (&'static str, fn(&mut AppState));
+
+pub fn scenes() -> &'static [Scene] {
+    &[
+        ("home-empty", scene_home_empty),
+        ("home-projects", scene_home_projects),
+        ("project", scene_project),
+        ("templates", |s| scene_placeholder(s, Screen::Templates)),
+        ("voices", |s| scene_placeholder(s, Screen::Voices)),
+        ("skills", |s| scene_placeholder(s, Screen::Skills)),
+        ("agents", |s| scene_placeholder(s, Screen::Agents)),
+        ("settings", scene_settings),
+        ("onboarding", scene_onboarding),
+        ("onboarding-step2", |s| scene_onboarding_step(s, 1)),
+        ("onboarding-step3", |s| scene_onboarding_step(s, 2)),
+        ("new-project", scene_new_project),
+        ("rename", scene_rename),
+        ("confirm-delete", scene_confirm_delete),
+        ("toast", scene_toast),
+        ("home-broken", scene_home_broken),
+    ]
+}
+
+fn scene_home_empty(state: &mut AppState) {
+    state.settings.onboarding_complete = true;
+    state.onboarding = None;
+    state.dialog = ActiveDialog::None;
+    state.projects.clear();
+    state.broken.clear();
+    state.selected = None;
+    state.screen = Screen::Home;
+    state.settings.last_screen = Screen::Home;
+    state.settings.last_project_id = None;
+    state.toasts.clear();
+}
+
+fn scene_home_projects(state: &mut AppState) {
+    state.seed_demo_projects();
+    state.screen = Screen::Home;
+    state.settings.last_screen = Screen::Home;
+    state.settings.last_project_id = None;
+    state.selected = None;
+}
+
+fn scene_project(state: &mut AppState) {
+    state.seed_demo_project_selected();
+    state.onboarding = None;
+    state.dialog = ActiveDialog::None;
+}
+
+fn scene_placeholder(state: &mut AppState, screen: Screen) {
+    state.seed_demo_projects();
+    state.screen = screen;
+    state.settings.last_screen = screen;
+    state.settings.last_project_id = None;
+    state.selected = None;
+    state.dialog = ActiveDialog::None;
+}
+
+fn scene_settings(state: &mut AppState) {
+    state.seed_demo_projects();
+    state.screen = Screen::Settings;
+    state.settings.last_screen = Screen::Settings;
+    state.settings.last_project_id = None;
+    state.selected = None;
+    state.dialog = ActiveDialog::None;
+    state.refresh_settings_input();
+}
+
+fn scene_onboarding(state: &mut AppState) {
+    state.seed_demo_projects();
+    state.settings.onboarding_complete = false;
+    state.onboarding = Some(OnboardingState::new());
+    state.screen = Screen::Home;
+    state.dialog = ActiveDialog::None;
+}
+
+fn scene_onboarding_step(state: &mut AppState, step: u8) {
+    scene_onboarding(state);
+    state.onboarding = Some(OnboardingState { step });
+}
+
+fn scene_new_project(state: &mut AppState) {
+    scene_home_empty(state);
+    state.new_project = NewProjectForm::fresh();
+    state.dialog = ActiveDialog::NewProject;
+}
+
+fn scene_rename(state: &mut AppState) {
+    state.seed_demo_project_selected();
+    let id = state
+        .selected
+        .as_ref()
+        .map(|p| p.meta.id.clone())
+        .unwrap_or_default();
+    let name = state
+        .selected
+        .as_ref()
+        .map(|p| p.meta.name.clone())
+        .unwrap_or_default();
+    state.rename = RenameForm {
+        project_id: id,
+        name: TextEdit::new(name),
+        error: None,
+    };
+    state.dialog = ActiveDialog::RenameProject(
+        state
+            .selected
+            .as_ref()
+            .map(|p| p.meta.id.clone())
+            .unwrap_or_default(),
+    );
+}
+
+fn scene_confirm_delete(state: &mut AppState) {
+    state.seed_demo_project_selected();
+    let id = state
+        .selected
+        .as_ref()
+        .map(|p| p.meta.id.clone())
+        .unwrap_or_default();
+    state.dialog = ActiveDialog::ConfirmDeleteProject(id);
+}
+
+fn scene_home_broken(state: &mut AppState) {
+    state.seed_demo_projects();
+    state.screen = Screen::Home;
+    state.settings.last_screen = Screen::Home;
+    state.selected = None;
+    state.broken = vec![BrokenProject {
+        dir: state.projects_dir.join("old-broken-12345678"),
+        folder_name: "old-broken-12345678".into(),
+        reason: "missing .framekit/project.json".into(),
+    }];
+}
+
+fn scene_toast(state: &mut AppState) {
+    state.seed_demo_projects();
+    state.screen = Screen::Home;
+    state.settings.last_screen = Screen::Home;
+    state.selected = None;
+    state.push_toast(
+        ToastKind::Success,
+        "Project created",
+        Some("Summer Launch Film is ready for Phase 2.".into()),
+    );
+}
+
+/// Helper used by tests to make a clean state in a temp data dir.
+#[cfg(test)]
+pub fn test_state(data_dir: &std::path::Path) -> AppState {
+    let paths = Paths::at(data_dir);
+    let startup = Startup {
+        paths: paths.clone(),
+        app_resources: None,
+        settings: AppSettings::default(),
+        warning: None,
+    };
+    let mut state = AppState::bootstrap(startup);
+    state.settings.onboarding_complete = true;
+    state.onboarding = None;
+    state.reload_projects();
+    state
+}

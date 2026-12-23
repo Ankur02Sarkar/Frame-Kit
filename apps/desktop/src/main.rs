@@ -1,34 +1,58 @@
-//! Framekit desktop — Phase 0 foundation window.
+//! Framekit desktop — Phase 1 shell, project library, settings and onboarding.
 //!
 //! Run with `rune dev` (or `cargo run -p framekit-desktop`). Headless checks:
-//! `cargo run -p framekit-desktop -- --snap target/foundation.png --scene dark --tree target/foundation.json`.
+//! `cargo run -p framekit-desktop -- --snap target/home.png --scene home-projects --tree target/home.json`.
 
 #![forbid(unsafe_code)]
 
+mod actions;
 #[cfg(all(test, feature = "spike"))]
 mod capabilities_spike;
+mod icons;
+mod menu;
+mod state;
+#[cfg(test)]
+mod tests;
 mod theme;
-mod view;
+mod views;
 
 use framekit_core::tokens::{FONT_MONO, FONT_SANS, layout};
-use rune::AppSpec;
+use rune::{App, AppSpec, ColorScheme};
 
 fn main() {
-    rune::run(AppSpec::<view::State> {
+    let startup = state::Startup::resolve();
+    let color_scheme = match startup.settings.theme {
+        framekit_core::settings::ThemePreference::System => ColorScheme::System,
+        framekit_core::settings::ThemePreference::Light => ColorScheme::Light,
+        framekit_core::settings::ThemePreference::Dark => ColorScheme::Dark,
+    };
+    let spec = AppSpec::<state::AppState> {
         fonts: theme::FONTS,
         families: (FONT_SANS, FONT_MONO),
-        scenes: &[
-            ("dark", |s: &mut view::State| s.theme_override = Some(true)),
-            ("light", |s: &mut view::State| {
-                s.theme_override = Some(false)
-            }),
-        ],
+        scenes: state::scenes(),
+        poll: Some(state::poll),
         min_size: Some((layout::WINDOW_MIN_WIDTH, layout::WINDOW_MIN_HEIGHT)),
         ..AppSpec::new(
             framekit_core::APP_NAME,
             (layout::WINDOW_DEFAULT_WIDTH, layout::WINDOW_DEFAULT_HEIGHT),
-            view::State::default,
-            view::view,
+            || state::AppState::bootstrap(startup_for_init()),
+            views::view,
         )
-    });
+    };
+    let base = App::new(spec)
+        .app_menu_title(framekit_core::APP_NAME)
+        .color_scheme(color_scheme);
+    let app = menu::items().into_iter().fold(base, App::menu_item);
+    let handle = app.handle();
+    let init_handle = handle.clone();
+    app.init(move || {
+        let mut app_state = state::AppState::bootstrap(state::Startup::resolve());
+        app_state.app_handle = Some(init_handle.clone());
+        app_state
+    })
+    .run();
+}
+
+fn startup_for_init() -> state::Startup {
+    state::Startup::resolve()
 }

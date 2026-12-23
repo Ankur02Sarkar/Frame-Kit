@@ -1,0 +1,139 @@
+//! Small inline SVG icon set used by the shell (all inherit `currentColor`).
+
+use rune::{Color, El, Icon, icon};
+
+macro_rules! icon_def {
+    ($name:ident, $slug:expr, $body:expr) => {
+        pub static $name: Icon = Icon {
+            name: $slug,
+            view: 16.0,
+            body: $body,
+        };
+    };
+}
+
+icon_def!(
+    PROJECTS,
+    "fk-projects",
+    r#"<rect x="2" y="2.5" width="5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="9" y="2.5" width="5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="2" y="9" width="5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.3" fill="none"/><rect x="9" y="9" width="5" height="4.5" rx="1.2" stroke="currentColor" stroke-width="1.3" fill="none"/>"#
+);
+icon_def!(
+    TEMPLATES,
+    "fk-templates",
+    r#"<rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M2.5 6.2H13.5M6.2 6.5V13" stroke="currentColor" stroke-width="1.3"/>"#
+);
+icon_def!(
+    VOICES,
+    "fk-voices",
+    r#"<path d="M2 8H3.6L5 4.5L7 11.5L9 5.5L10.5 9L11.8 8H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    SKILLS,
+    "fk-skills",
+    r#"<path d="M8 1.8L9.5 5.4L13.3 5.7L10.4 8.2L11.3 12L8 10L4.7 12L5.6 8.2L2.7 5.7L6.5 5.4Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    AGENTS,
+    "fk-agents",
+    r#"<rect x="2.5" y="3.5" width="11" height="8.5" rx="2.2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M8 1.5V3.5M5.5 7.2V8.4M10.5 7.2V8.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5.8 10.3C6.5 10.9 7.2 11.1 8 11.1C8.8 11.1 9.5 10.9 10.2 10.3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" fill="none"/>"#
+);
+icon_def!(
+    SETTINGS,
+    "fk-settings",
+    r#"<path d="M2.5 4.5H13.5M2.5 11.5H13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="4.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10.5" cy="11.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/>"#
+);
+icon_def!(
+    PLUS,
+    "fk-plus",
+    r#"<path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>"#
+);
+icon_def!(
+    COLLAPSE,
+    "fk-collapse",
+    r#"<rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M5.5 3V13" stroke="currentColor" stroke-width="1.2"/><path d="M10.8 6.2L8.8 8L10.8 9.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    EXPAND,
+    "fk-expand",
+    r#"<rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M5.5 3V13" stroke="currentColor" stroke-width="1.2"/><path d="M8.8 6.2L10.8 8L8.8 9.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    MORE,
+    "fk-more",
+    r#"<circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/>"#
+);
+icon_def!(
+    CHECK,
+    "fk-check",
+    r#"<path d="M3 8.5L6.5 12L13 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    PENCIL,
+    "fk-pencil",
+    r#"<path d="M3 13L3.6 10.2L10.8 3L13 5.2L5.8 12.4Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    COPY,
+    "fk-copy",
+    r#"<rect x="5.5" y="5.5" width="8" height="8" rx="1.6" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M10.5 5.5V4.2C10.5 3.4 9.9 2.8 9.1 2.8H4.2C3.4 2.8 2.8 3.4 2.8 4.2V9.1C2.8 9.9 3.4 10.5 4.2 10.5H5.5" stroke="currentColor" stroke-width="1.3" fill="none"/>"#
+);
+icon_def!(
+    FOLDER,
+    "fk-folder",
+    r#"<path d="M2 4.6C2 3.7 2.7 3 3.6 3H6.4L7.8 4.6H12.4C13.3 4.6 14 5.3 14 6.2V11.4C14 12.3 13.3 13 12.4 13H3.6C2.7 13 2 12.3 2 11.4Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    TRASH,
+    "fk-trash",
+    r#"<path d="M3 4.5H13M6.2 4.5V3.2C6.2 2.7 6.6 2.3 7.1 2.3H8.9C9.4 2.3 9.8 2.7 9.8 3.2V4.5M4.4 4.5L5 12.3C5.1 13 5.6 13.5 6.3 13.5H9.7C10.4 13.5 10.9 13 11 12.3L11.6 4.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    ARROW_LEFT,
+    "fk-arrow-left",
+    r#"<path d="M13 8H3M7 4L3 8L7 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    ARROW_RIGHT,
+    "fk-arrow-right",
+    r#"<path d="M3 8H13M9 4L13 8L9 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    INFO,
+    "fk-info",
+    r#"<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M8 7.2V11M8 5V5.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>"#
+);
+icon_def!(
+    WARNING,
+    "fk-warning",
+    r#"<path d="M8 2.2L14.2 13H1.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none"/><path d="M8 6.2V9.2M8 11V11.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>"#
+);
+icon_def!(
+    PLAY,
+    "fk-play",
+    r#"<path d="M4.5 2.8L13 8L4.5 13.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    FILM,
+    "fk-film",
+    r#"<rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M5 3V13M11 3V13M2.4 6.3H5M2.4 9.7H5M11 6.3H13.6M11 9.7H13.6" stroke="currentColor" stroke-width="1.1"/>"#
+);
+icon_def!(
+    MIC,
+    "fk-mic",
+    r#"<rect x="5.6" y="1.8" width="4.8" height="7.2" rx="2.4" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M3.5 7.5C3.5 10 5.5 12 8 12C10.5 12 12.5 10 12.5 7.5M8 12V14.2M5.8 14.2H10.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/>"#
+);
+icon_def!(
+    SPARKLE,
+    "fk-sparkle",
+    r#"<path d="M8 2L9.4 6.2L13.6 7.6L9.4 9L8 13.2L6.6 9L2.4 7.6L6.6 6.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    REFRESH,
+    "fk-refresh",
+    r#"<path d="M13 8C13 10.8 10.8 13 8 13C5.2 13 3 10.8 3 8C3 5.2 5.2 3 8 3C10.1 3 11.8 4.2 12.6 6M12.6 3V6H9.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+
+/// Renders an icon with a color.
+pub fn render(icon_def: &'static Icon, size: f32, color: Color) -> El {
+    icon(icon_def, size).color(color)
+}

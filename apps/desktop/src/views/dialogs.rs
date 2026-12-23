@@ -1,0 +1,457 @@
+//! New project, rename and destructive confirmation dialogs.
+
+use framekit_core::project::{Aspect, SUPPORTED_FPS, validate_duration};
+use framekit_core::tokens::{radius, weight};
+use rune::{El, Key, col, row, text};
+use rune_kit::{Dialog, Kit, TextInput};
+
+use crate::icons;
+use crate::state::{ActiveDialog, AppState};
+use crate::theme::Palette;
+use crate::views::widgets::{self, caption_style, label_style, style};
+
+pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    match &state.dialog {
+        ActiveDialog::None => {}
+        ActiveDialog::NewProject => new_project_dialog(state, k, p, layer),
+        ActiveDialog::RenameProject(_) => rename_dialog(state, k, p, layer),
+        ActiveDialog::ConfirmDeleteProject(id) => delete_project_dialog(state, id, k, p, layer),
+        ActiveDialog::ConfirmDeleteBroken(dir) => delete_broken_dialog(state, dir, k, p, layer),
+    }
+}
+
+fn field_label(p: &Palette, label: &str) -> El {
+    text(label).font(label_style()).color(p.text)
+}
+
+fn new_project_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let form = &state.new_project;
+    let invalid_name = form.error.is_some();
+
+    let name_input = TextInput::new(&form.name)
+        .label("Video name")
+        .placeholder("Untitled video")
+        .width(None)
+        .large()
+        .invalid(invalid_name)
+        .on_edit(|s: &mut AppState| &mut s.new_project.name)
+        .on_change(|s: &mut AppState, _tx| {
+            s.new_project.error = None;
+        })
+        .build(k);
+
+    let mut aspects = row().items_center().gap(6.0);
+    for aspect in Aspect::ALL {
+        let selected = form.aspect == aspect;
+        aspects = aspects.child(
+            widgets::selected_button(aspect.id(), selected, *p, move |s: &mut AppState, _| {
+                s.new_project.aspect = aspect;
+                s.new_project.error = None;
+            })
+            .key(format!("new-aspect-{}", aspect.id())),
+        );
+    }
+
+    let mut rates = row().items_center().gap(6.0);
+    for fps in SUPPORTED_FPS {
+        let selected = form.fps == fps;
+        rates = rates.child(
+            widgets::selected_button(
+                &format!("{fps} fps"),
+                selected,
+                *p,
+                move |s: &mut AppState, _| {
+                    s.new_project.fps = fps;
+                    s.new_project.error = None;
+                },
+            )
+            .key(format!("new-fps-{fps}")),
+        );
+    }
+
+    let duration_input = TextInput::new(&form.duration)
+        .label("Duration in seconds")
+        .placeholder("10")
+        .width(Some(150.0))
+        .large()
+        .invalid(form.error.is_some())
+        .on_edit(|s: &mut AppState| &mut s.new_project.duration)
+        .on_change(|s: &mut AppState, _tx| {
+            s.new_project.error = None;
+        })
+        .build(k);
+
+    let mut presets = row().items_center().gap(5.0);
+    for seconds in [5_u32, 10, 15, 30, 60] {
+        let value = form.duration.text.trim().parse::<f64>().ok();
+        let selected = value.is_some_and(|v| (v - seconds as f64).abs() < 0.01);
+        presets = presets.child(
+            widgets::selected_button(
+                &format!("{seconds}s"),
+                selected,
+                *p,
+                move |s: &mut AppState, _| {
+                    s.new_project.duration = rune::TextEdit::new(seconds.to_string());
+                    s.new_project.error = None;
+                },
+            )
+            .key(format!("new-duration-{seconds}")),
+        );
+    }
+
+    let parsed_duration = form.duration.text.trim().parse::<f64>().ok();
+    let duration = parsed_duration
+        .and_then(|value| validate_duration(value).ok())
+        .unwrap_or(0.0);
+    let (width, height) = form.aspect.resolution();
+    let frames = (duration * form.fps as f64).round().max(0.0) as u64;
+    let summary_text = if duration > 0.0 {
+        format!(
+            "{width} × {height} · {} · {} frames · {} fps",
+            form.aspect.label(),
+            frames,
+            form.fps
+        )
+    } else {
+        format!(
+            "{width} × {height} · {} · enter a duration",
+            form.aspect.label()
+        )
+    };
+    let summary = row()
+        .key("new-project-summary")
+        .w_full()
+        .items_center()
+        .gap(9.0)
+        .padding(11.0)
+        .radius(radius::MD)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .child(icons::render(&icons::FILM, 16.0, p.accent))
+        .child(
+            text(summary_text)
+                .font(style(
+                    framekit_core::tokens::font_size::LABEL,
+                    weight::MEDIUM,
+                    17.0,
+                ))
+                .color(p.text)
+                .wrap(),
+        );
+
+    let aspect_caption = format!("{} · {width} × {height}", form.aspect.label());
+
+    let mut body = col()
+        .key("new-project-body")
+        .w_full()
+        .gap(14.0)
+        .child(
+            col()
+                .w_full()
+                .gap(6.0)
+                .child(field_label(p, "Name"))
+                .child(name_input),
+        )
+        .child(
+            col()
+                .w_full()
+                .gap(6.0)
+                .child(
+                    row()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .child(field_label(p, "Aspect ratio"))
+                        .child(
+                            text(aspect_caption)
+                                .font(caption_style())
+                                .color(p.text_muted),
+                        ),
+                )
+                .child(aspects),
+        )
+        .child(
+            col()
+                .w_full()
+                .gap(6.0)
+                .child(field_label(p, "Frame rate"))
+                .child(rates),
+        )
+        .child(
+            col()
+                .w_full()
+                .gap(6.0)
+                .child(field_label(p, "Duration"))
+                .child(
+                    row()
+                        .w_full()
+                        .items_center()
+                        .gap(8.0)
+                        .child(duration_input)
+                        .child(presets),
+                )
+                .child(
+                    text("Anywhere from 1 to 600 seconds.")
+                        .font(caption_style())
+                        .color(p.text_muted),
+                ),
+        )
+        .child(summary);
+    if let Some(error) = &form.error {
+        body = body.child(widgets::field_error(error, p).key("new-project-error"));
+    }
+
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("new-project-cancel"),
+        )
+        .child(
+            widgets::ember_button(
+                "Create video",
+                Some(&icons::PLUS),
+                k,
+                *p,
+                |s: &mut AppState, _| s.submit_new_project(),
+            )
+            .key("new-project-create"),
+        );
+
+    Dialog::new("new-project-dialog", "New video")
+        .description("A blank HyperFrames project with a design brief and agent instructions.")
+        .open(true)
+        .fit()
+        .width(520.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
+        .on_key(|s: &mut AppState, ev, _tx| {
+            if matches!(ev.key, Key::Enter) {
+                s.submit_new_project();
+                true
+            } else {
+                false
+            }
+        })
+        .child(body)
+        .build(k, layer);
+}
+
+fn rename_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let invalid = state.rename.error.is_some();
+    let input = TextInput::new(&state.rename.name)
+        .label("Project name")
+        .placeholder("Untitled video")
+        .width(None)
+        .large()
+        .invalid(invalid)
+        .on_edit(|s: &mut AppState| &mut s.rename.name)
+        .on_change(|s: &mut AppState, _tx| {
+            s.rename.error = None;
+        })
+        .build(k);
+
+    let mut body = col()
+        .key("rename-body")
+        .w_full()
+        .gap(10.0)
+        .child(input)
+        .child(
+            text("The display name can contain spaces, emoji and slashes. The folder name is kept filesystem-safe.")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        );
+    if let Some(error) = &state.rename.error {
+        body = body.child(widgets::field_error(error, p).key("rename-error"));
+    }
+
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("rename-cancel"),
+        )
+        .child(
+            widgets::ember_button(
+                "Save name",
+                Some(&icons::CHECK),
+                k,
+                *p,
+                |s: &mut AppState, _| s.submit_rename(),
+            )
+            .key("rename-save"),
+        );
+
+    Dialog::new("rename-dialog", "Rename project")
+        .open(true)
+        .fit()
+        .width(440.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
+        .on_key(|s: &mut AppState, ev, _tx| {
+            if matches!(ev.key, Key::Enter) {
+                s.submit_rename();
+                true
+            } else {
+                false
+            }
+        })
+        .child(body)
+        .build(k, layer);
+}
+
+fn delete_project_dialog(state: &AppState, id: &str, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let name = state
+        .find_project(id)
+        .map(|project| project.meta.name.clone())
+        .unwrap_or_else(|| "this project".into());
+    let trash = state.store.trash_dir();
+    let body = col()
+        .key("confirm-delete-body")
+        .w_full()
+        .gap(12.0)
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(10.0)
+                .padding(12.0)
+                .radius(radius::MD)
+                .fill(p.surface_raised)
+                .border(1.0, p.border)
+                .child(icons::render(&icons::FILM, 16.0, p.accent))
+                .child(
+                    text(name)
+                        .font(style(15.0, weight::SEMIBOLD, 20.0))
+                        .color(p.text),
+                ),
+        )
+        .child(
+            text("The whole project folder moves to Framekit's trash, so nothing is lost if you change your mind. You can restore it from there.")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        )
+        .child(
+            text(trash.display().to_string())
+                .font(style(12.0, weight::REGULAR, 17.0))
+                .color(p.text_faint)
+                .wrap(),
+        );
+
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("confirm-delete-cancel"),
+        )
+        .child(
+            widgets::danger_button(
+                "Move to trash",
+                Some(&icons::TRASH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.confirm_dialog(),
+            )
+            .key("confirm-delete-confirm"),
+        );
+
+    Dialog::alert("confirm-delete-dialog", "Delete project?")
+        .description("This moves the folder to Framekit's trash.")
+        .open(true)
+        .fit()
+        .width(450.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
+        .child(body)
+        .build(k, layer);
+}
+
+fn delete_broken_dialog(
+    state: &AppState,
+    dir: &std::path::Path,
+    k: &Kit,
+    p: &Palette,
+    layer: &mut Vec<El>,
+) {
+    let broken = state.broken.iter().find(|item| item.dir == dir);
+    let folder = broken
+        .map(|item| item.folder_name.clone())
+        .unwrap_or_else(|| "this folder".into());
+    let reason = broken
+        .map(|item| item.reason.clone())
+        .unwrap_or_else(|| "the project metadata is missing or invalid".into());
+    let body = col()
+        .key("confirm-broken-body")
+        .w_full()
+        .gap(10.0)
+        .child(
+            text(folder)
+                .font(style(15.0, weight::SEMIBOLD, 20.0))
+                .color(p.text),
+        )
+        .child(text(reason).font(caption_style()).color(p.danger).wrap())
+        .child(
+            text("It will be moved to Framekit's trash so you can inspect or restore it later.")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        );
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("confirm-broken-cancel"),
+        )
+        .child(
+            widgets::danger_button(
+                "Move to trash",
+                Some(&icons::TRASH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.confirm_dialog(),
+            )
+            .key("confirm-broken-confirm"),
+        );
+    Dialog::alert("confirm-broken-dialog", "Remove broken project?")
+        .open(true)
+        .fit()
+        .width(450.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
+        .child(body)
+        .build(k, layer);
+}

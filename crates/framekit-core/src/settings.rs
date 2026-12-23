@@ -1,0 +1,529 @@
+//! Persistent app settings and projects-directory validation.
+
+use std::env;
+use std::fs::{self, OpenOptions};
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::error::{CoreError, CoreResult};
+use crate::tokens::layout;
+
+pub const SETTINGS_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemePreference {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HomeLayout {
+    #[default]
+    Grid,
+    List,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Screen {
+    #[default]
+    Home,
+    Project,
+    Templates,
+    Voices,
+    Skills,
+    Agents,
+    Settings,
+}
+
+impl Screen {
+    pub fn phase_label(self) -> Option<&'static str> {
+        match self {
+            Self::Templates => Some("Phase 5"),
+            Self::Voices => Some("Phase 6"),
+            Self::Skills => Some("Phase 4"),
+            Self::Agents => Some("Phase 3"),
+            Self::Home | Self::Project | Self::Settings => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AppSettings {
+    pub schema_version: u32,
+    pub theme: ThemePreference,
+    /// `None` means the default `<dataDir>/projects`.
+    pub projects_dir: Option<PathBuf>,
+    pub rail_expanded: bool,
+    pub rail_width: f32,
+    pub onboarding_complete: bool,
+    pub last_screen: Screen,
+    pub last_project_id: Option<String>,
+    /// Stored for Phase 2; Phase 1 shows this preference as "coming in Phase 2".
+    pub auto_preview: bool,
+    pub home_layout: HomeLayout,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            schema_version: SETTINGS_SCHEMA_VERSION,
+            theme: ThemePreference::System,
+            projects_dir: None,
+            rail_expanded: true,
+            rail_width: layout::RAIL_WIDTH_EXPANDED,
+            onboarding_complete: false,
+            last_screen: Screen::Home,
+            last_project_id: None,
+            auto_preview: true,
+            home_layout: HomeLayout::Grid,
+        }
+    }
+}
+
+impl AppSettings {
+    pub fn normalized(mut self) -> Self {
+        self.schema_version = SETTINGS_SCHEMA_VERSION;
+        if !self.rail_width.is_finite() {
+            self.rail_width = layout::RAIL_WIDTH_EXPANDED;
+        }
+        self.rail_width = self
+            .rail_width
+            .round()
+            .clamp(layout::RAIL_WIDTH_MIN, layout::RAIL_WIDTH_MAX);
+        self
+    }
+
+    pub fn effective_rail_width(&self) -> f32 {
+        if self.rail_expanded {
+            self.rail_width
+                .clamp(layout::RAIL_WIDTH_MIN, layout::RAIL_WIDTH_MAX)
+        } else {
+            layout::RAIL_WIDTH
+        }
+    }
+
+    pub fn projects_dir_or_default(&self, data_dir: &Path) -> PathBuf {
+        self.projects_dir
+            .clone()
+            .unwrap_or_else(|| data_dir.join("projects"))
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct LoadedSettings {
+    pub settings: AppSettings,
+    pub warning: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct SettingsStore {
+    path: PathBuf,
+}
+
+impl SettingsStore {
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self { path: path.into() }
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Loads settings; missing files yield defaults and corrupt files are quarantined.
+    pub fn load(&self) -> LoadedSettings {
+        let text = match fs::read_to_string(&self.path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return LoadedSettings {
+                    settings: AppSettings::default(),
+                    warning: None,
+                };
+            }
+            Err(error) => {
+                return LoadedSettings {
+                    settings: AppSettings::default(),
+                    warning: Some(format!(
+                        "Could not read settings ({}). Using defaults.",
+                        error
+                    )),
+                };
+            }
+        };
+
+        match serde_json::from_str::<AppSettings>(&text) {
+            Ok(settings) => LoadedSettings {
+                settings: settings.normalized(),
+                warning: None,
+            },
+            Err(error) => {
+                let backup = self.quarantine_path();
+                let moved = fs::rename(&self.path, &backup);
+                let warning = match moved {
+                    Ok(()) => format!(
+                        "Settings were unreadable and have been reset. Backup kept at {}.",
+                        backup.display()
+                    ),
+                    Err(move_error) => format!(
+                        "Settings were unreadable ({error}) and could not be backed up ({move_error}). Using defaults."
+                    ),
+                };
+                LoadedSettings {
+                    settings: AppSettings::default(),
+                    warning: Some(warning),
+                }
+            }
+        }
+    }
+
+    pub fn save(&self, settings: &AppSettings) -> CoreResult<()> {
+        let parent = self.path.parent().unwrap_or_else(|| Path::new("."));
+        fs::create_dir_all(parent).map_err(|error| CoreError::io(parent, error))?;
+        let bytes = serde_json::to_vec_pretty(&settings.clone().normalized())
+            .map_err(|error| CoreError::json(&self.path, error))?;
+        write_atomic(&self.path, &bytes)
+    }
+
+    fn quarantine_path(&self) -> PathBuf {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_secs())
+            .unwrap_or(0);
+        let file_name = self
+            .path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("settings.json");
+        self.path
+            .with_file_name(format!("{file_name}.corrupt-{suffix}"))
+    }
+}
+
+/// Atomically writes `bytes` to `path` via a temporary sibling file.
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> CoreResult<()> {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let file_name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("file");
+    let temp = parent.join(format!(".{file_name}.tmp-{}", std::process::id()));
+    {
+        let mut file = fs::File::create(&temp).map_err(|error| CoreError::io(&temp, error))?;
+        file.write_all(bytes)
+            .map_err(|error| CoreError::io(&temp, error))?;
+        file.sync_all()
+            .map_err(|error| CoreError::io(&temp, error))?;
+    }
+    if let Err(error) = fs::rename(&temp, path) {
+        // Windows cannot replace an existing file with rename; retry after removing it.
+        if path.exists() {
+            let _ = fs::remove_file(path);
+            fs::rename(&temp, path).map_err(|retry_error| {
+                let _ = fs::remove_file(&temp);
+                CoreError::io(path, retry_error)
+            })?;
+        } else {
+            let _ = fs::remove_file(&temp);
+            return Err(CoreError::io(path, error));
+        }
+    }
+    Ok(())
+}
+
+/// Expands a leading `~` in a path typed by the user.
+pub fn expand_user_path(raw: &str) -> CoreResult<PathBuf> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(CoreError::InvalidProjectsDir(
+            "Enter a projects folder path.".into(),
+        ));
+    }
+    if trimmed == "~" || trimmed.starts_with("~/") || trimmed.starts_with("~\\") {
+        let home = env::var("HOME")
+            .or_else(|_| env::var("USERPROFILE"))
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                CoreError::InvalidProjectsDir("Could not resolve your home folder.".into())
+            })?;
+        let rest = trimmed
+            .strip_prefix('~')
+            .unwrap_or("")
+            .trim_start_matches(['/', '\\']);
+        return Ok(if rest.is_empty() {
+            PathBuf::from(home)
+        } else {
+            PathBuf::from(home).join(rest)
+        });
+    }
+    Ok(PathBuf::from(trimmed))
+}
+
+/// Validates and prepares a candidate projects directory.
+///
+/// Rejects filesystem roots, non-directories, unwritable folders, folders inside the app's
+/// resources or data directory (except the default `<dataDir>/projects`), and folders nested
+/// inside an existing Framekit project.
+pub fn validate_projects_dir(
+    candidate: &Path,
+    data_dir: &Path,
+    app_resources: Option<&Path>,
+) -> CoreResult<PathBuf> {
+    if candidate.as_os_str().is_empty() {
+        return Err(CoreError::InvalidProjectsDir(
+            "Enter a projects folder path.".into(),
+        ));
+    }
+    let absolute = if candidate.is_absolute() {
+        candidate.to_path_buf()
+    } else {
+        env::current_dir()
+            .map_err(|error| CoreError::io(".", error))?
+            .join(candidate)
+    };
+
+    if absolute.parent().is_none() {
+        return Err(CoreError::InvalidProjectsDir(
+            "The filesystem root cannot be used as a projects folder.".into(),
+        ));
+    }
+
+    let default_dir = data_dir.join("projects");
+    let resolved = resolve_for_comparison(&absolute);
+    let data_resolved = resolve_for_comparison(data_dir);
+    let default_resolved = resolve_for_comparison(&default_dir);
+
+    if resolved == data_resolved
+        || (resolved.starts_with(&data_resolved) && resolved != default_resolved)
+    {
+        return Err(CoreError::InvalidProjectsDir(
+            "Choose a folder outside Framekit's application data directory.".into(),
+        ));
+    }
+
+    if let Some(resources) = app_resources {
+        let resources_resolved = resolve_for_comparison(resources);
+        if resolved == resources_resolved || resolved.starts_with(&resources_resolved) {
+            return Err(CoreError::InvalidProjectsDir(
+                "Choose a folder outside the Framekit application bundle.".into(),
+            ));
+        }
+    }
+
+    if absolute.exists() {
+        let metadata = fs::metadata(&absolute).map_err(|error| CoreError::io(&absolute, error))?;
+        if !metadata.is_dir() {
+            return Err(CoreError::InvalidProjectsDir(
+                "That path is a file, not a folder.".into(),
+            ));
+        }
+        if metadata.permissions().readonly() {
+            return Err(CoreError::InvalidProjectsDir(
+                "That folder is not writable.".into(),
+            ));
+        }
+    }
+
+    reject_nested_project(&resolved)?;
+
+    fs::create_dir_all(&absolute).map_err(|error| {
+        CoreError::InvalidProjectsDir(format!("Could not create that folder: {error}"))
+    })?;
+
+    // Probe writability by creating and removing a sentinel file.
+    let probe = absolute.join(format!(
+        ".framekit-write-test-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0)
+    ));
+    let created = OpenOptions::new().write(true).create_new(true).open(&probe);
+    match created {
+        Ok(mut file) => {
+            let _ = file.write_all(b"framekit");
+            if let Err(error) = fs::remove_file(&probe) {
+                return Err(CoreError::InvalidProjectsDir(format!(
+                    "The folder was created but could not be cleaned up: {error}"
+                )));
+            }
+        }
+        Err(error) => {
+            return Err(CoreError::InvalidProjectsDir(format!(
+                "That folder is not writable: {error}"
+            )));
+        }
+    }
+
+    fs::canonicalize(&absolute).map_err(|error| CoreError::io(&absolute, error))
+}
+
+fn reject_nested_project(path: &Path) -> CoreResult<()> {
+    // If the candidate already is (or lives inside) a project, reject.
+    for ancestor in path.ancestors() {
+        if ancestor.join(".framekit").join("project.json").is_file() {
+            return Err(CoreError::InvalidProjectsDir(
+                "Choose a folder outside existing Framekit projects.".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn resolve_for_comparison(path: &Path) -> PathBuf {
+    if let Ok(canonical) = fs::canonicalize(path) {
+        return canonical;
+    }
+    // For paths that do not exist yet, canonicalize the longest existing ancestor.
+    let mut tail = Vec::new();
+    let mut current = path.to_path_buf();
+    while !current.exists() {
+        match current.file_name() {
+            Some(name) => tail.push(name.to_os_string()),
+            None => break,
+        }
+        if !current.pop() {
+            break;
+        }
+    }
+    let mut base = fs::canonicalize(&current).unwrap_or(current);
+    for part in tail.iter().rev() {
+        base.push(part);
+    }
+    base
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_root(label: &str) -> PathBuf {
+        let dir = env::temp_dir().join(format!(
+            "framekit-settings-{label}-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|duration| duration.as_nanos())
+                .unwrap_or(0)
+        ));
+        fs::create_dir_all(&dir).expect("temp root");
+        dir
+    }
+
+    #[test]
+    fn settings_roundtrip_and_normalization() {
+        let root = temp_root("roundtrip");
+        let store = SettingsStore::new(root.join("settings.json"));
+        let settings = AppSettings {
+            theme: ThemePreference::Dark,
+            rail_expanded: false,
+            rail_width: 9_000.0,
+            last_project_id: Some("abc".into()),
+            ..AppSettings::default()
+        };
+        store.save(&settings).expect("save");
+        let loaded = store.load();
+        assert!(loaded.warning.is_none());
+        assert_eq!(loaded.settings.theme, ThemePreference::Dark);
+        assert!(!loaded.settings.rail_expanded);
+        assert_eq!(loaded.settings.rail_width, layout::RAIL_WIDTH_MAX);
+        assert_eq!(loaded.settings.last_project_id.as_deref(), Some("abc"));
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn corrupt_settings_are_quarantined_with_warning() {
+        let root = temp_root("corrupt");
+        let path = root.join("settings.json");
+        fs::write(&path, "{not valid json").expect("write corrupt");
+        let store = SettingsStore::new(&path);
+        let loaded = store.load();
+        assert!(loaded.warning.is_some());
+        assert_eq!(loaded.settings, AppSettings::default());
+        assert!(!path.exists());
+        let backups = fs::read_dir(&root)
+            .expect("read")
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("settings.json.corrupt-")
+            })
+            .count();
+        assert_eq!(backups, 1);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn validate_projects_dir_rejects_bad_locations_and_accepts_valid_folder() {
+        let root = temp_root("validate");
+        let data_dir = root.join("data");
+        fs::create_dir_all(&data_dir).expect("data");
+        let resources = root.join("resources");
+        fs::create_dir_all(&resources).expect("resources");
+
+        // app data dir itself and nested app data (not default projects dir) are rejected.
+        let err = validate_projects_dir(&data_dir, &data_dir, Some(&resources))
+            .expect_err("data dir must be rejected");
+        assert!(matches!(err, CoreError::InvalidProjectsDir(_)));
+        let nested_data = data_dir.join("other");
+        assert!(validate_projects_dir(&nested_data, &data_dir, Some(&resources)).is_err());
+
+        // inside app resources rejected.
+        let inside_resources = resources.join("projects");
+        assert!(validate_projects_dir(&inside_resources, &data_dir, Some(&resources)).is_err());
+
+        // default projects dir is allowed.
+        let default_dir = data_dir.join("projects");
+        assert!(validate_projects_dir(&default_dir, &data_dir, Some(&resources)).is_ok());
+
+        // a file path is rejected.
+        let file = root.join("not-a-dir");
+        fs::write(&file, "x").expect("write");
+        assert!(validate_projects_dir(&file, &data_dir, Some(&resources)).is_err());
+
+        // inside an existing project is rejected.
+        let valid = root.join("my-videos");
+        validate_projects_dir(&valid, &data_dir, Some(&resources)).expect("valid");
+        let project = valid.join("film/.framekit");
+        fs::create_dir_all(&project).expect("project dirs");
+        fs::write(project.join("project.json"), "{}").expect("meta");
+        assert!(
+            validate_projects_dir(&valid.join("film/nested"), &data_dir, Some(&resources)).is_err()
+        );
+
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn readonly_projects_dir_is_rejected() {
+        let root = temp_root("readonly");
+        let data_dir = root.join("data");
+        let readonly = root.join("readonly");
+        fs::create_dir_all(&data_dir).expect("data");
+        fs::create_dir_all(&readonly).expect("readonly");
+        let mut permissions = fs::metadata(&readonly).expect("meta").permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&readonly, permissions).expect("chmod");
+        let result = validate_projects_dir(&readonly, &data_dir, None);
+        // Root users may still write; only assert the rejection when the OS enforces it.
+        let mut permissions = fs::metadata(&readonly).expect("meta").permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        let _ = fs::set_permissions(&readonly, permissions);
+        if let Err(error) = result {
+            assert!(matches!(error, CoreError::InvalidProjectsDir(_)));
+        }
+        fs::remove_dir_all(root).ok();
+    }
+}

@@ -8,12 +8,12 @@ description = "Framekit desktop app — native video workspace powered by your c
 [features]
 default = []
 hot = ["rune/hot"]
-spike = ["dep:rune-kit"]
+spike = []
 
 [dependencies]
 framekit-core = { workspace = true }
 rune = { workspace = true, default-features = true }
-rune-kit = { workspace = true, default-features = false, features = ["markdown", "shell-layout", "timeline"], optional = true }
+rune-kit = { workspace = true, default-features = false, features = ["markdown", "shell-layout", "timeline", "menu"] }
 
 [lints]
 workspace = true

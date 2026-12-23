@@ -44,7 +44,9 @@ pub mod layout {
     pub const WINDOW_DEFAULT_WIDTH: f32 = 1440.0;
     pub const WINDOW_DEFAULT_HEIGHT: f32 = 900.0;
     pub const RAIL_WIDTH: f32 = 64.0;
+    pub const RAIL_WIDTH_MIN: f32 = 176.0;
     pub const RAIL_WIDTH_EXPANDED: f32 = 208.0;
+    pub const RAIL_WIDTH_MAX: f32 = 264.0;
     pub const AGENT_DOCK_WIDTH: f32 = 360.0;
     pub const TRANSPORT_HEIGHT: f32 = 52.0;
 }
@@ -84,13 +86,13 @@ pub mod light {
     pub const TEXT_FAINT: &str = "#8A929C";
     pub const BORDER: &str = "#DED8CC";
     pub const BORDER_STRONG: &str = "#C7BFB1";
-    pub const ACCENT: &str = "#D94B26";
-    pub const ACCENT_HOVER: &str = "#BC3D1C";
+    pub const ACCENT: &str = "#C23E1A";
+    pub const ACCENT_HOVER: &str = "#A93513";
     pub const ON_ACCENT: &str = "#FFF8F2";
-    pub const ACCENT_SOFT: &str = "#F7DDD2";
-    pub const ACCENT2: &str = "#24897C";
+    pub const ACCENT_SOFT: &str = "#F5D8CC";
+    pub const ACCENT2: &str = "#1F786D";
     pub const SUCCESS: &str = "#2C8A4B";
-    pub const WARNING: &str = "#A86A12";
+    pub const WARNING: &str = "#9A5F0E";
     pub const DANGER: &str = "#C33D3D";
     pub const FOCUS: &str = "#B23C1B";
     pub const SELECTION: &str = "#F7E1D7";
