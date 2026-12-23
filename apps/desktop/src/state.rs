@@ -20,6 +20,8 @@ use framekit_core::setup::SetupStatus;
 use framekit_core::store::ProjectStore;
 use rune::{AppHandle, TextEdit, Tx};
 
+use crate::agent::AgentBackgroundEvent;
+use crate::agent_state::AgentUiState;
 use crate::media::{BackgroundEvent, MediaClient};
 use crate::workspace::WorkspaceState;
 
@@ -113,6 +115,7 @@ pub enum ActiveDialog {
     RenameProject(String),
     ConfirmDeleteProject(String),
     ConfirmDeleteBroken(PathBuf),
+    AddReference,
 }
 
 pub struct NewProjectForm {
@@ -214,6 +217,9 @@ pub struct AppState {
     pub queue: RenderQueue,
     pub workspace: Option<WorkspaceState>,
     pub timeline_resize_start: Option<f32>,
+    pub agent_bg_tx: Sender<AgentBackgroundEvent>,
+    pub agent_bg_rx: Receiver<AgentBackgroundEvent>,
+    pub agent_ui: AgentUiState,
 }
 
 impl AppState {
@@ -259,6 +265,7 @@ impl AppState {
         let chromium_status = components.status(CHROMIUM_COMPONENT);
         let ffmpeg_status = components.status(FFMPEG_COMPONENT);
         let (bg_tx, bg_rx) = mpsc::channel();
+        let (agent_bg_tx, agent_bg_rx) = mpsc::channel();
         let mut state = Self {
             paths,
             app_resources,
@@ -297,6 +304,9 @@ impl AppState {
             queue: RenderQueue::new(),
             workspace: None,
             timeline_resize_start: None,
+            agent_bg_tx,
+            agent_bg_rx,
+            agent_ui: AgentUiState::default(),
         };
         state.refresh_setup();
 
@@ -489,6 +499,27 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         }
     }
 
+    // Agent host background events and lazy harness discovery for agent-aware screens.
+    loop {
+        match state.agent_bg_rx.try_recv() {
+            Ok(event) => {
+                if state.handle_agent_background_event(event) {
+                    changed = true;
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => break,
+            Err(mpsc::TryRecvError::Disconnected) => break,
+        }
+    }
+    let agent_screen = state.screen == Screen::Agents
+        || state.screen == Screen::Home
+        || state.onboarding.as_ref().is_some_and(|flow| flow.step == 1)
+        || (state.screen == Screen::Project && state.agent_ui.dock.is_some());
+    if agent_screen && !state.agent_ui.scan_attempted && !state.agent_ui.scanning {
+        state.agent_scan();
+        changed = true;
+    }
+
     // Project watcher events.
     let watch_events: Vec<_> = state
         .workspace
@@ -527,21 +558,35 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         Fast,
         Slow,
     }
+    let agent_fast = state.agent_ui.scanning
+        || state.agent_ui.catalog_loading
+        || state.agent_ui.dock.as_ref().is_some_and(|dock| {
+            dock.running || dock.loading || dock.stopping || dock.responding_permission.is_some()
+        });
+    let agent_slow = state.agent_ui.pending_requests > 0
+        || state.agent_ui.cards.iter().any(|card| card.sign_in_active)
+        || (state.agent_ui.catalog_loading && state.agent_ui.catalog_harness.is_some());
     let pace = if let Some(ws) = &state.workspace {
         if ws.playing
             || ws.pending_restore.is_some()
             || ws.rendering
             || ws.export.running
             || ws.strip_incomplete()
+            || agent_fast
         {
             PollPace::Fast
-        } else if ws.watcher.is_some() || ws.waveform_requested.len() > ws.waveforms.len() {
+        } else if ws.watcher.is_some()
+            || ws.waveform_requested.len() > ws.waveforms.len()
+            || agent_slow
+        {
             PollPace::Slow
         } else {
             PollPace::Idle
         }
-    } else if state.component_install.is_some() {
+    } else if state.component_install.is_some() || agent_fast {
         PollPace::Fast
+    } else if agent_slow {
+        PollPace::Slow
     } else {
         PollPace::Idle
     };
@@ -577,10 +622,63 @@ pub fn scenes() -> &'static [Scene] {
         ("templates", |s| scene_placeholder(s, Screen::Templates)),
         ("voices", |s| scene_placeholder(s, Screen::Voices)),
         ("skills", |s| scene_placeholder(s, Screen::Skills)),
-        ("agents", |s| scene_placeholder(s, Screen::Agents)),
+        ("agents", |s| crate::agent_state::scene_agents(s, "mix")),
+        ("agents-signing-in", |s| {
+            crate::agent_state::scene_agents(s, "signing-in")
+        }),
+        ("agents-diagnostics", |s| {
+            crate::agent_state::scene_agents(s, "diagnostics")
+        }),
+        ("agents-error", |s| {
+            crate::agent_state::scene_agents(s, "error")
+        }),
+        ("dock-empty", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+        }),
+        ("dock-chat", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+        }),
+        ("dock-streaming", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "streaming");
+        }),
+        ("dock-permission", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "permission");
+        }),
+        ("dock-model-picker", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "model-picker");
+        }),
+        ("dock-signed-out", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "signed-out");
+        }),
+        ("dock-missing", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "missing");
+        }),
+        ("dock-outdated", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "outdated");
+        }),
+        ("dock-error", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "error");
+        }),
+        ("dock-crash", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "crash");
+        }),
         ("settings", scene_settings),
         ("onboarding", scene_onboarding),
         ("onboarding-step2", |s| scene_onboarding_step(s, 1)),
+        ("onboarding-agent", |s| {
+            scene_onboarding_step(s, 1);
+            crate::agent_state::scene_onboarding_agent(s);
+        }),
         ("onboarding-step3", |s| scene_onboarding_step(s, 2)),
         ("new-project", scene_new_project),
         ("rename", scene_rename),
@@ -616,6 +714,10 @@ pub fn scenes() -> &'static [Scene] {
         }),
         ("export-progress", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::ExportProgress)
+        }),
+        ("settings-agents", |s| {
+            scene_settings(s);
+            crate::agent_state::scene_settings_agents(s);
         }),
         ("settings-components", |s| {
             crate::workspace::scene_workspace(

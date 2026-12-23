@@ -218,3 +218,24 @@ icon_def!(
     "fk-eye-off",
     r#"<path d="M2.5 8C4 5.2 5.9 4 8 4C10.1 4 12 5.2 13.5 8C12.7 9.4 11.8 10.4 10.8 11M5.2 11C4.3 10.4 3.4 9.4 2.5 8M2.5 2.5L13.5 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" fill="none"/>"#
 );
+
+icon_def!(
+    PAPERCLIP,
+    "fk-paperclip",
+    r#"<path d="M5.2 8.6 8.8 5a2.1 2.1 0 0 1 3 3l-4.6 4.6a3.2 3.2 0 0 1-4.5-4.5l4.7-4.7a1.2 1.2 0 0 1 1.7 1.7L5 9.2" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>"#
+);
+icon_def!(
+    LINK,
+    "fk-link",
+    r#"<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 1 0-3.7-3.7l-1 1" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 1 0 3.7 3.7l1-1" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>"#
+);
+icon_def!(
+    SEND,
+    "fk-send",
+    r#"<path d="M2.2 8 13.6 2.8 10.9 13.4 8 9.3 2.2 8Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/><path d="m8 9.3 5.6-6.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>"#
+);
+icon_def!(
+    STOP,
+    "fk-stop",
+    r#"<rect x="3.6" y="3.6" width="8.8" height="8.8" rx="1.6" fill="currentColor"/>"#
+);

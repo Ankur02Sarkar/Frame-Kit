@@ -12,6 +12,7 @@ use rune_kit::{Kit, TextInput};
 use crate::icons;
 use crate::state::AppState;
 use crate::theme::Palette;
+use crate::views::agents;
 use crate::views::widgets::{self, caption_style, label_style, style};
 use crate::views::{page_column, page_heading, scroll_page};
 
@@ -24,6 +25,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, _cx: &mut Cx<AppState>) -> E
         ))
         .child(appearance_card(state, p, k))
         .child(projects_dir_card(state, p, k))
+        .child(agents::settings_section(state, p, k))
         .child(components_card(state, p, k))
         .child(onboarding_card(p, k))
         .child(diagnostics_card(state, p, k))

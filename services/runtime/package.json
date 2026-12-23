@@ -13,6 +13,8 @@
     "spike:kokoro": "node spikes/kokoro-spike.mjs"
   },
   "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.119.2",
+    "@agentclientprotocol/codex-acp": "2.17.0",
     "@agentclientprotocol/sdk": "2.16.0",
     "@huggingface/transformers": "3.8.1",
     "hyperframes": "0.10.63",

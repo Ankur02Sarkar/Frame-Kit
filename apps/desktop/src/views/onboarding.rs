@@ -5,12 +5,15 @@ use framekit_core::components::{
 };
 use framekit_core::setup::{SetupItem, SetupItemKind};
 use framekit_core::tokens::{font_size, radius, weight};
-use rune::{El, Icon, col, el, row, text};
+use rune::{El, Icon, ScrollSpec, Tx, col, el, row, text};
 use rune_kit::{Dialog, Kit};
 
+use crate::agent::HarnessCard;
 use crate::icons;
+use crate::state::ToastKind;
 use crate::state::{AppState, ONBOARDING_STEPS};
 use crate::theme::Palette;
+use crate::views::agents as agent_views;
 use crate::views::widgets::{self, body_style, caption_style, label_style, style};
 
 fn step_title(step: u8) -> &'static str {
@@ -176,13 +179,13 @@ fn welcome_body(p: &Palette) -> El {
                     p,
                     &icons::AGENTS,
                     "No lock-in, local-first",
-                    "Bring OpenCode, Claude Code, Antigravity or Codex later in Phase 3. Credentials stay with your harness.",
+                    "Connect OpenCode, Claude Code, Antigravity or Codex over ACP. Credentials always stay with your harness.",
                 ))
                 .child(welcome_point(
                     p,
                     &icons::VOICES,
                     "Ready to grow",
-                    "Templates, skills, voiceovers and music join the studio in the next phases. Nothing needs installing today.",
+                    "Templates, skills, voiceovers and music join the studio in the next phases. Only the video engine and an agent are needed to start.",
                 )),
         )
 }
@@ -224,20 +227,359 @@ fn welcome_point(p: &Palette, icon_def: &'static Icon, title: &str, detail: &str
 }
 
 fn checklist_body(state: &AppState, p: &Palette, k: &Kit) -> El {
-    let mut list = col().key("onboarding-checklist").w_full().gap(9.0);
+    let mut list = col()
+        .key("onboarding-checklist")
+        .w_full()
+        .max_h(440.0)
+        .gap(9.0)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        });
     for item in state.setup.items() {
-        if item.kind == SetupItemKind::VideoEngine {
-            list = list.child(engine_setup_item(state, item, p, k));
-        } else {
-            list = list.child(checklist_item(item, p));
+        match item.kind {
+            SetupItemKind::VideoEngine => list = list.child(engine_setup_item(state, item, p, k)),
+            SetupItemKind::Agent => list = list.child(agent_setup_item(state, item, p, k)),
+            _ => list = list.child(checklist_item(item, p)),
         }
     }
-    list.child(
-        text("Chrome and FFmpeg install into Framekit's private app-data folder and can be removed any time. Agent and voice setup arrive in Phases 3 and 6.")
+    col()
+        .w_full()
+        .gap(9.0)
+        .child(list)
+        .child(
+            text("Chrome and FFmpeg install into Framekit's private app-data folder and can be removed any time. Agent setup is optional now and live in the Agents screen; voice setup arrives in Phase 6.")
+                .font(caption_style())
+                .color(p.text_faint)
+                .wrap(),
+        )
+}
+
+fn agent_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) -> El {
+    let selected = state.settings.agent_harness.clone();
+    let mut card = col()
+        .key("onboarding-agent-card")
+        .w_full()
+        .gap(8.0)
+        .padding(12.0)
+        .radius(radius::MD)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(9.0)
+                .child(
+                    el().size(30.0, 30.0)
+                        .shrink()
+                        .radius(radius::SM)
+                        .fill(if item.ready {
+                            p.success.alpha(0.16)
+                        } else {
+                            p.surface_overlay
+                        })
+                        .center()
+                        .child(icons::render(
+                            &icons::AGENTS,
+                            15.0,
+                            if item.ready { p.success } else { p.accent },
+                        )),
+                )
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(1.0)
+                        .child(
+                            text("Agent")
+                                .font(style(font_size::BODY, weight::SEMIBOLD, 19.0))
+                                .color(p.text),
+                        )
+                        .child(
+                            text(item.detail)
+                                .font(caption_style())
+                                .color(p.text_muted)
+                                .wrap(),
+                        ),
+                )
+                .child(if item.ready {
+                    widgets::pill(p, p.success.alpha(0.16), p.success, "Connected")
+                } else {
+                    widgets::pill(p, p.surface_overlay, p.text_muted, "Optional")
+                }),
+        );
+
+    if state.agent_ui.cards.is_empty() {
+        card = card.child(
+            text(
+                if state.agent_ui.scanning || state.agent_ui.pending_requests > 0 {
+                    "Checking installed harnesses…"
+                } else {
+                    "No harness status yet. Open Agents after setup to scan and locate harnesses."
+                },
+            )
+            .key("onboarding-agent-empty")
             .font(caption_style())
-            .color(p.text_faint)
+            .color(p.text_muted)
             .wrap(),
-    )
+        );
+        return card;
+    }
+
+    for card_state in &state.agent_ui.cards {
+        card = card.child(agent_setup_row(
+            state,
+            card_state,
+            selected.as_deref(),
+            p,
+            k,
+        ));
+    }
+
+    if let Some(harness) = selected.as_deref()
+        && state.agent_card(harness).is_some_and(HarnessCard::is_ready)
+    {
+        card = card.child(model_preview(state, harness, p));
+    }
+    card
+}
+
+fn agent_setup_row(
+    state: &AppState,
+    card: &HarnessCard,
+    selected: Option<&str>,
+    p: &Palette,
+    k: &Kit,
+) -> El {
+    let id = card.id.clone();
+    let is_selected = selected == Some(card.id.as_str());
+    let (_, state_color) = agent_views::state_colors(&card.state, p);
+    let description = card
+        .version
+        .as_ref()
+        .map(|version| format!("v{version} · {}", card.status_message))
+        .unwrap_or_else(|| card.status_message.clone());
+    let mut line = row()
+        .key(format!("onboarding-agent-{}", card.id))
+        .w_full()
+        .items_center()
+        .gap(8.0)
+        .padding(8.0)
+        .radius(radius::SM)
+        .fill(p.surface)
+        .border(
+            1.0,
+            if is_selected {
+                p.accent.alpha(0.5)
+            } else {
+                p.border
+            },
+        )
+        .child(el().size(7.0, 7.0).shrink().radius(3.5).fill(state_color))
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(1.0)
+                .child(
+                    row()
+                        .items_center()
+                        .gap(6.0)
+                        .child(
+                            text(&card.name)
+                                .font(style(font_size::LABEL, weight::SEMIBOLD, 17.0))
+                                .color(p.text),
+                        )
+                        .child(
+                            text(agent_views::state_label(&card.state))
+                                .font(caption_style())
+                                .color(state_color),
+                        ),
+                )
+                .child(
+                    text(&description)
+                        .font(caption_style())
+                        .color(p.text_muted)
+                        .truncate(),
+                ),
+        );
+
+    if card.sign_in_active {
+        line = line.child(
+            widgets::secondary_button("Cancel", None, k, *p, {
+                let id = id.clone();
+                move |s: &mut AppState, _| s.agent_cancel_sign_in(&id)
+            })
+            .key(format!("onboarding-agent-cancel-signin-{}", card.id)),
+        );
+    } else {
+        match card.state.as_str() {
+            "ready" => {
+                line = line.child(
+                    widgets::selected_button("Use", is_selected, *p, {
+                        let id = id.clone();
+                        move |s: &mut AppState, _| s.agent_choose_harness(&id)
+                    })
+                    .key(format!("onboarding-agent-use-{}", card.id)),
+                );
+                if is_selected {
+                    line = line.child(text("Selected").font(caption_style()).color(p.accent));
+                }
+            }
+            "signed_out" if card.can_sign_in => {
+                line = line.child(
+                    widgets::secondary_button("Sign in…", None, k, *p, {
+                        let id = id.clone();
+                        move |s: &mut AppState, _| s.agent_sign_in(&id)
+                    })
+                    .key(format!("onboarding-agent-signin-{}", card.id)),
+                );
+            }
+            "signed_out" => {
+                let command = card
+                    .sign_in_command
+                    .clone()
+                    .unwrap_or_else(|| "Sign in from the harness app".into());
+                line = line.child(
+                    widgets::ghost_button(
+                        "Copy sign-in",
+                        Some(&icons::COPY),
+                        k,
+                        *p,
+                        move |s: &mut AppState, tx: &mut Tx| {
+                            tx.copy(&command);
+                            s.push_toast(
+                                ToastKind::Success,
+                                "Sign-in command copied",
+                                Some(command.clone()),
+                            );
+                        },
+                    )
+                    .key(format!("onboarding-agent-copy-signin-{}", card.id)),
+                );
+            }
+            "outdated" => {
+                let command = card.update_command.clone();
+                line = line.child(
+                    widgets::ghost_button(
+                        "Copy update",
+                        Some(&icons::COPY),
+                        k,
+                        *p,
+                        move |s: &mut AppState, tx: &mut Tx| {
+                            tx.copy(&command);
+                            s.push_toast(
+                                ToastKind::Success,
+                                "Update command copied",
+                                Some(command.clone()),
+                            );
+                        },
+                    )
+                    .key(format!("onboarding-agent-copy-update-{}", card.id)),
+                );
+            }
+            "missing" => {
+                let command = card.install_command.clone();
+                line = line.child(
+                    widgets::ghost_button(
+                        "Copy install",
+                        Some(&icons::COPY),
+                        k,
+                        *p,
+                        move |s: &mut AppState, tx: &mut Tx| {
+                            tx.copy(&command);
+                            s.push_toast(
+                                ToastKind::Success,
+                                "Install command copied",
+                                Some(command.clone()),
+                            );
+                        },
+                    )
+                    .key(format!("onboarding-agent-copy-install-{}", card.id)),
+                );
+            }
+            _ => {
+                line = line.child(
+                    widgets::ghost_button(
+                        "Recheck",
+                        Some(&icons::REFRESH),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.agent_refresh_cards(),
+                    )
+                    .key(format!("onboarding-agent-recheck-{}", card.id)),
+                );
+            }
+        }
+    }
+    let _ = state;
+    line
+}
+
+fn model_preview(state: &AppState, harness: &str, p: &Palette) -> El {
+    let mut block = col()
+        .key("onboarding-agent-model")
+        .w_full()
+        .gap(3.0)
+        .padding(9.0)
+        .radius(radius::SM)
+        .fill(p.surface)
+        .border(1.0, p.border);
+    let card = state.agent_card(harness);
+    let current_model = state
+        .agent_ui
+        .catalog
+        .as_ref()
+        .filter(|catalog| catalog.harness == harness)
+        .and_then(|catalog| {
+            catalog
+                .config_options
+                .iter()
+                .find(|option| option.category.as_deref() == Some("model") || option.id == "model")
+                .map(agent_views::model_option_label)
+        })
+        .or_else(|| {
+            state
+                .settings
+                .agent_models
+                .get(harness)
+                .cloned()
+                .or_else(|| card.and_then(|card| card.current_model.clone()))
+        });
+    let summary = if state.agent_ui.catalog_loading
+        && state.agent_ui.catalog_harness.as_deref() == Some(harness)
+    {
+        "Loading models from the harness…".to_string()
+    } else if let Some(catalog) = &state.agent_ui.catalog
+        && catalog.harness == harness
+        && let Some(error) = &catalog.error
+    {
+        format!("Could not refresh models: {error}")
+    } else {
+        let count = card.map(|card| card.model_count).unwrap_or(0);
+        let model = current_model.unwrap_or_else(|| "default model".into());
+        if count > 0 {
+            format!(
+                "{count} models available · default: {model}. You can switch models in the project chat."
+            )
+        } else {
+            "This harness did not report any models. Check its sign-in in Agents.".to_string()
+        }
+    };
+    block = block
+        .child(
+            text("MODELS")
+                .font(style(font_size::CAPTION, weight::SEMIBOLD, 14.0).tracking(1.1))
+                .color(p.text_faint),
+        )
+        .child(
+            text(summary)
+                .key("onboarding-agent-model-summary")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        );
+    block
 }
 
 fn engine_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) -> El {
@@ -544,7 +886,7 @@ fn finish_body(state: &AppState, p: &Palette) -> El {
                 .items_center()
                 .child(icons::render(&icons::SPARKLE, 15.0, p.accent))
                 .child(
-                    text("Next up in Phase 2: video player, frame-strip timeline, audio and live draft preview.")
+                    text("Next: connect a coding agent in Agents, then chat with it inside any project. HyperFrames skills arrive in Phase 4.")
                         .font(label_style())
                         .color(p.text_muted)
                         .wrap(),

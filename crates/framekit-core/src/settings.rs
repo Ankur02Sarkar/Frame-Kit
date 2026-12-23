@@ -1,5 +1,6 @@
 //! Persistent app settings and projects-directory validation.
 
+use std::collections::BTreeMap;
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write as _;
@@ -11,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 2;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 3;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -49,8 +50,7 @@ impl Screen {
             Self::Templates => Some("Phase 5"),
             Self::Voices => Some("Phase 6"),
             Self::Skills => Some("Phase 4"),
-            Self::Agents => Some("Phase 3"),
-            Self::Home | Self::Project | Self::Settings => None,
+            Self::Home | Self::Project | Self::Agents | Self::Settings => None,
         }
     }
 }
@@ -75,6 +75,14 @@ pub struct AppSettings {
     pub last_export_quality: crate::exports::ExportQuality,
     pub timeline_height: f32,
     pub timeline_collapsed: bool,
+    /// Last harness chosen in the agent dock or onboarding.
+    pub agent_harness: Option<String>,
+    /// Last selected model per harness id (e.g. `{"opencode": "model-fast"}`).
+    pub agent_models: BTreeMap<String, String>,
+    /// Manual executable overrides per harness id from Agents → Locate.
+    pub harness_overrides: BTreeMap<String, String>,
+    pub agent_dock_width: f32,
+    pub agent_dock_collapsed: bool,
 }
 
 impl Default for AppSettings {
@@ -94,6 +102,11 @@ impl Default for AppSettings {
             last_export_quality: crate::exports::ExportQuality::Looks,
             timeline_height: layout::TIMELINE_DEFAULT_HEIGHT,
             timeline_collapsed: false,
+            agent_harness: None,
+            agent_models: BTreeMap::new(),
+            harness_overrides: BTreeMap::new(),
+            agent_dock_width: layout::AGENT_DOCK_WIDTH,
+            agent_dock_collapsed: false,
         }
     }
 }
@@ -115,6 +128,22 @@ impl AppSettings {
         self.timeline_height = self
             .timeline_height
             .clamp(layout::TIMELINE_MIN_HEIGHT, layout::TIMELINE_MAX_HEIGHT);
+        if !self.agent_dock_width.is_finite() {
+            self.agent_dock_width = layout::AGENT_DOCK_WIDTH;
+        }
+        self.agent_dock_width = self
+            .agent_dock_width
+            .round()
+            .clamp(layout::AGENT_DOCK_WIDTH_MIN, layout::AGENT_DOCK_WIDTH_MAX);
+        self.agent_harness = self
+            .agent_harness
+            .take()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty());
+        self.agent_models
+            .retain(|key, value| !key.trim().is_empty() && !value.trim().is_empty());
+        self.harness_overrides
+            .retain(|key, value| !key.trim().is_empty() && !value.trim().is_empty());
         self
     }
 
@@ -457,7 +486,7 @@ mod tests {
     }
 
     #[test]
-    fn version_1_settings_load_with_phase_2_defaults() {
+    fn version_1_settings_load_with_latest_defaults() {
         let root = temp_root("v1");
         let path = root.join("settings.json");
         fs::write(
@@ -480,6 +509,89 @@ mod tests {
             layout::TIMELINE_DEFAULT_HEIGHT
         );
         assert!(!loaded.settings.timeline_collapsed);
+        assert_eq!(loaded.settings.agent_harness, None);
+        assert!(loaded.settings.agent_models.is_empty());
+        assert!(loaded.settings.harness_overrides.is_empty());
+        assert_eq!(loaded.settings.agent_dock_width, layout::AGENT_DOCK_WIDTH);
+        assert!(!loaded.settings.agent_dock_collapsed);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn version_2_settings_load_with_phase_3_defaults_and_v3_clamps() {
+        let root = temp_root("v2");
+        let path = root.join("settings.json");
+        fs::write(
+            &path,
+            r#"{"schemaVersion":2,"theme":"light","railExpanded":true,"railWidth":208,"onboardingComplete":true,"lastScreen":"home","autoPreview":true,"homeLayout":"grid","previewDebounceMs":800,"lastExportQuality":"looks","timelineHeight":240,"timelineCollapsed":false}"#,
+        )
+        .expect("write v2");
+        let loaded = SettingsStore::new(&path).load();
+        assert!(loaded.warning.is_none());
+        assert_eq!(loaded.settings.schema_version, 3);
+        assert_eq!(loaded.settings.agent_harness, None);
+        assert_eq!(loaded.settings.agent_dock_width, layout::AGENT_DOCK_WIDTH);
+        assert!(!loaded.settings.agent_dock_collapsed);
+
+        let mut settings = AppSettings {
+            agent_harness: Some("  opencode ".into()),
+            agent_models: BTreeMap::from([
+                ("opencode".into(), "model-pro".into()),
+                ("".into(), "ignored".into()),
+            ]),
+            harness_overrides: BTreeMap::from([
+                ("claude".into(), "/opt/claude".into()),
+                ("codex".into(), "   ".into()),
+            ]),
+            agent_dock_width: 9_000.0,
+            ..AppSettings::default()
+        };
+        let normalized = settings.clone().normalized();
+        assert_eq!(normalized.agent_harness.as_deref(), Some("opencode"));
+        assert_eq!(
+            normalized.agent_models.get("opencode").map(String::as_str),
+            Some("model-pro")
+        );
+        assert!(!normalized.agent_models.contains_key(""));
+        assert_eq!(
+            normalized
+                .harness_overrides
+                .get("claude")
+                .map(String::as_str),
+            Some("/opt/claude")
+        );
+        assert!(!normalized.harness_overrides.contains_key("codex"));
+        assert_eq!(normalized.agent_dock_width, layout::AGENT_DOCK_WIDTH_MAX);
+        settings.agent_dock_width = 10.0;
+        assert_eq!(
+            settings.normalized().agent_dock_width,
+            layout::AGENT_DOCK_WIDTH_MIN
+        );
+
+        // Roundtrip keeps agent selections and dock layout.
+        let store = SettingsStore::new(path);
+        store
+            .save(&AppSettings {
+                agent_harness: Some("opencode".into()),
+                agent_models: BTreeMap::from([("opencode".into(), "model-pro".into())]),
+                harness_overrides: BTreeMap::from([("claude".into(), "/opt/claude".into())]),
+                agent_dock_width: 420.0,
+                agent_dock_collapsed: true,
+                ..AppSettings::default()
+            })
+            .expect("save v3");
+        let reloaded = store.load().settings;
+        assert_eq!(reloaded.agent_harness.as_deref(), Some("opencode"));
+        assert_eq!(
+            reloaded.agent_models.get("opencode").map(String::as_str),
+            Some("model-pro")
+        );
+        assert_eq!(
+            reloaded.harness_overrides.get("claude").map(String::as_str),
+            Some("/opt/claude")
+        );
+        assert_eq!(reloaded.agent_dock_width, 420.0);
+        assert!(reloaded.agent_dock_collapsed);
         fs::remove_dir_all(root).ok();
     }
 

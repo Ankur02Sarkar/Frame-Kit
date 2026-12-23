@@ -15,7 +15,6 @@ pub enum Placeholder {
     Templates,
     Voices,
     Skills,
-    Agents,
 }
 
 struct PlaceholderCopy {
@@ -93,28 +92,6 @@ fn copy(kind: Placeholder) -> PlaceholderCopy {
                 (
                     "Always in agent context",
                     "The active skill catalogue is injected into every session.",
-                ),
-            ],
-        },
-        Placeholder::Agents => PlaceholderCopy {
-            title: "Agents",
-            heading: "Bring your own coding agent",
-            eyebrow: "YOUR OWN CODING HARNESS",
-            detail: "Connect OpenCode, Claude Code, Antigravity or Codex over ACP. Sign in through the harness you already use and pick from the models it exposes.",
-            phase: "Coming in Phase 3",
-            icon: &icons::AGENTS,
-            bullets: [
-                (
-                    "ACP connections",
-                    "Detect installed harnesses and launch them in ACP mode.",
-                ),
-                (
-                    "Model picker",
-                    "Read each session's available models and options.",
-                ),
-                (
-                    "Native chat & permissions",
-                    "Review tool calls and approve edits in one place.",
                 ),
             ],
         },

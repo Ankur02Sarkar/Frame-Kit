@@ -34,6 +34,10 @@ impl SetupStatus {
     }
 
     pub fn from_video_engine(video_engine_ready: bool) -> Self {
+        Self::from_states(video_engine_ready, false)
+    }
+
+    pub fn from_states(video_engine_ready: bool, agent_ready: bool) -> Self {
         Self {
             video_engine: SetupItem {
                 kind: SetupItemKind::VideoEngine,
@@ -49,9 +53,13 @@ impl SetupStatus {
             agent: SetupItem {
                 kind: SetupItemKind::Agent,
                 label: "Agent",
-                detail: "Connect OpenCode, Claude Code, Antigravity or Codex in Phase 3",
+                detail: if agent_ready {
+                    "A coding-agent harness is connected — pick a model in a project's agent dock"
+                } else {
+                    "Connect OpenCode, Claude Code, Antigravity or Codex in Agents"
+                },
                 phase: 3,
-                ready: false,
+                ready: agent_ready,
             },
             voice: SetupItem {
                 kind: SetupItemKind::Voice,
@@ -91,5 +99,9 @@ mod tests {
         assert_eq!(status.video_engine.phase, 2);
         assert_eq!(status.agent.phase, 3);
         assert_eq!(status.voice.phase, 6);
+        let with_agent = SetupStatus::from_states(true, true);
+        assert_eq!(with_agent.ready_count(), 2);
+        assert!(with_agent.agent.ready);
+        assert!(with_agent.agent.detail.contains("connected"));
     }
 }

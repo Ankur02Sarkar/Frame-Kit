@@ -40,6 +40,8 @@
   --fk-layout-timeline-max-height: 340px;
   --fk-layout-timeline-header-width: 148px;
   --fk-layout-frame-strip-height: 44px;
+  --fk-layout-agent-dock-width-min: 300px;
+  --fk-layout-agent-dock-width-max: 520px;
   --fk-color-bg: #0B0D10;
   --fk-color-surface: #14171C;
   --fk-color-surface-raised: #1C2128;

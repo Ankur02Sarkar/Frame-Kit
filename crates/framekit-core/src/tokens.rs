@@ -54,6 +54,8 @@ pub mod layout {
     pub const TIMELINE_MAX_HEIGHT: f32 = 340.0;
     pub const TIMELINE_HEADER_WIDTH: f32 = 148.0;
     pub const FRAME_STRIP_HEIGHT: f32 = 44.0;
+    pub const AGENT_DOCK_WIDTH_MIN: f32 = 300.0;
+    pub const AGENT_DOCK_WIDTH_MAX: f32 = 520.0;
 }
 
 pub mod dark {

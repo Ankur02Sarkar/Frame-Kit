@@ -50,6 +50,11 @@ pub fn items() -> Vec<MenuItem<AppState>> {
             })
             .id("view-toggle-sidebar")
             .key_equivalent(shortcut("mod+b")),
+            MenuItem::with_action("Toggle Agent Dock", |state: &mut AppState, _tx| {
+                state.agent_toggle_dock();
+            })
+            .id("view-toggle-agent-dock")
+            .key_equivalent(shortcut("mod+j")),
         ],
     )
     .id("view-menu");
@@ -81,6 +86,7 @@ mod tests {
         assert!("mod+n".parse::<rune::Shortcut>().is_ok());
         assert!("mod+,".parse::<rune::Shortcut>().is_ok());
         assert!("mod+b".parse::<rune::Shortcut>().is_ok());
+        assert!("mod+j".parse::<rune::Shortcut>().is_ok());
         let items = items();
         assert_eq!(items.len(), 3);
     }

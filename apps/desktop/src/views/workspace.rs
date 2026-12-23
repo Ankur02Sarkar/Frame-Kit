@@ -39,13 +39,48 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &m
         layout::RAIL_WIDTH + 1.0
     };
     let content_width = (window_width - rail).max(320.0);
-    let stage = stage_area(state, ws, p, k, content_width);
-    let transport = transport_bar(ws, p, k);
-    let timeline = timeline_dock(state, ws, p, k, content_width);
+    let dock_visible = state.agent_ui.dock.is_some() && !state.settings.agent_dock_collapsed;
+    let dock_total = if dock_visible {
+        crate::views::agent_dock::frame_width(state) + 1.0
+    } else {
+        0.0
+    };
+    let main_width = (content_width - dock_total).max(320.0);
+    let main_col = col()
+        .key("workspace-main")
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .min_h(0.0)
+        .child(stage_area(state, ws, p, k, main_width))
+        .child(transport_bar(ws, p, k, main_width < 720.0))
+        .child(timeline_dock(state, ws, p, k, main_width));
+    let body = if dock_visible {
+        row()
+            .key("workspace-body")
+            .w_full()
+            .grow(1.0)
+            .shrink()
+            .min_h(0.0)
+            .items_stretch()
+            .child(main_col)
+            .child(crate::views::agent_dock::resize_handle(state, p))
+            .child(crate::views::agent_dock::view(state, p, k, layer))
+    } else {
+        row()
+            .key("workspace-body")
+            .w_full()
+            .grow(1.0)
+            .shrink()
+            .min_h(0.0)
+            .items_stretch()
+            .child(main_col)
+    };
 
     if ws.export.dialog_open {
         export_dialog(state, ws, k, p, layer);
     }
+    crate::views::agent_dock::build_overlays(state, k, p, layer);
 
     col()
         .key("workspace")
@@ -56,9 +91,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &m
         .fill(p.bg)
         .child(topbar(state, ws, p, k))
         .child(divider(p, "workspace-top-divider"))
-        .child(stage)
-        .child(transport)
-        .child(timeline)
+        .child(body)
 }
 
 fn divider(p: &Palette, key: &'static str) -> El {
@@ -252,6 +285,16 @@ fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
                 .child(meta_row),
         )
         .child(actions)
+        .child(
+            widgets::secondary_button(
+                "Agent",
+                Some(&icons::AGENTS),
+                k,
+                *p,
+                |s: &mut AppState, _| s.agent_toggle_dock(),
+            )
+            .key("workspace-agent-toggle"),
+        )
         .child(status)
         .child(right)
 }
@@ -796,7 +839,7 @@ fn truncate(value: &str, max: usize) -> String {
 // Transport
 // ---------------------------------------------------------------------------
 
-fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit) -> El {
+fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit, compact: bool) -> El {
     let enabled = ws.player.is_some();
     let play_icon = if ws.playing {
         &icons::PAUSE
@@ -918,23 +961,26 @@ fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit) -> El {
         .on_press(|_s: &mut AppState, tx: &mut Tx| tx.toggle_full_screen())
         .child(icons::render(&icons::FULLSCREEN, 15.0, p.text));
 
-    row()
+    let mut bar = row()
         .key("workspace-transport")
         .w_full()
         .h(48.0)
         .shrink()
-        .px(16.0)
+        .px(if compact { 10.0 } else { 16.0 })
         .items_center()
-        .gap(6.0)
-        .fill(p.surface)
-        .child(transport_button(
+        .gap(if compact { 4.0 } else { 6.0 })
+        .fill(p.surface);
+    if !compact {
+        bar = bar.child(transport_button(
             &icons::SKIP_START,
             "Jump to start",
             "transport-start",
             false,
             enabled,
             |s| s.jump_time(0.0),
-        ))
+        ));
+    }
+    bar = bar
         .child(transport_button(
             &icons::STEP_BACK,
             "Previous frame",
@@ -958,8 +1004,9 @@ fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit) -> El {
             false,
             enabled,
             |s| s.step_frame(1),
-        ))
-        .child(transport_button(
+        ));
+    if !compact {
+        bar = bar.child(transport_button(
             &icons::SKIP_END,
             "Jump to end",
             "transport-end",
@@ -971,31 +1018,36 @@ fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit) -> El {
                     s.jump_time(end);
                 }
             },
-        ))
-        .child(el().w(8.0))
-        .child(
-            text(format!("{} / {}", ws.timecode(), ws.duration_timecode()))
-                .key("workspace-timecode")
-                .font(
-                    TextStyle::new(font_size::LABEL, weight::MEDIUM)
-                        .lh(18.0)
-                        .mono(),
-                )
-                .color(if enabled { p.text } else { p.text_muted }),
-        )
-        .child(
+        ));
+    }
+    bar = bar.child(el().w(if compact { 4.0 } else { 8.0 })).child(
+        text(format!("{} / {}", ws.timecode(), ws.duration_timecode()))
+            .key("workspace-timecode")
+            .font(
+                TextStyle::new(font_size::LABEL, weight::MEDIUM)
+                    .lh(18.0)
+                    .mono(),
+            )
+            .color(if enabled { p.text } else { p.text_muted }),
+    );
+    if !compact {
+        bar = bar.child(
             text(format!("{} fps", ws.project_fps))
                 .key("workspace-fps-label")
                 .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
                 .color(p.text_faint),
-        )
+        );
+    }
+    bar = bar
         .child(el().grow(1.0).min_w(0.0))
         .child(speed_button)
-        .child(fit_button)
-        .child(volume)
-        .child(mute_button)
+        .child(fit_button);
+    if !compact {
+        bar = bar.child(volume);
+    }
+    bar.child(mute_button)
         .child(loop_button)
-        .child(el().w(4.0))
+        .child(el().w(if compact { 0.0 } else { 4.0 }))
         .child(fullscreen)
 }
 
@@ -2468,6 +2520,56 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
     }
     let has_player = ws.player.is_some();
     let shift = event.mods.shift;
+    if (event.mods.cmd || event.mods.ctrl)
+        && let Key::Text(value) = &event.key
+        && value.eq_ignore_ascii_case("j")
+        && !event.mods.shift
+        && !event.mods.alt
+    {
+        state.agent_toggle_dock();
+        return true;
+    }
+    if matches!(event.key, Key::Escape) {
+        let has_dock_ui = state.agent_ui.dock.as_ref().is_some_and(|dock| {
+            dock.model_picker_open
+                || dock.harness_menu_open
+                || dock.option_menu_open.is_some()
+                || dock.current_permission().is_some()
+        });
+        let editing =
+            state.dialog != crate::state::ActiveDialog::None || state.onboarding.is_some();
+        if editing {
+            return false;
+        }
+        if has_dock_ui {
+            let model_picker = state
+                .agent_ui
+                .dock
+                .as_ref()
+                .is_some_and(|dock| dock.model_picker_open);
+            let harness_menu = state
+                .agent_ui
+                .dock
+                .as_ref()
+                .is_some_and(|dock| dock.harness_menu_open);
+            let option_menu = state
+                .agent_ui
+                .dock
+                .as_ref()
+                .is_some_and(|dock| dock.option_menu_open.is_some());
+            if model_picker {
+                state.agent_close_model_picker();
+            } else if harness_menu {
+                state.agent_close_harness_menu();
+            } else if option_menu {
+                state.agent_close_option_menu();
+            } else {
+                state.agent_dismiss_permission();
+            }
+            return true;
+        }
+        return false;
+    }
     match &event.key {
         Key::Text(value) if value == " " || value.eq_ignore_ascii_case("k") => {
             if has_player {

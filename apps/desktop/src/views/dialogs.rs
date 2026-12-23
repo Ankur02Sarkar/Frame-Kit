@@ -17,7 +17,80 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         ActiveDialog::RenameProject(_) => rename_dialog(state, k, p, layer),
         ActiveDialog::ConfirmDeleteProject(id) => delete_project_dialog(state, id, k, p, layer),
         ActiveDialog::ConfirmDeleteBroken(dir) => delete_broken_dialog(state, dir, k, p, layer),
+        ActiveDialog::AddReference => add_reference_dialog(state, k, p, layer),
     }
+}
+
+fn add_reference_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let invalid = state.agent_ui.reference_error.is_some();
+    let input = TextInput::new(&state.agent_ui.reference_url)
+        .label("Reference link")
+        .placeholder("https://example.com/reference")
+        .width(None)
+        .large()
+        .invalid(invalid)
+        .on_edit(|s: &mut AppState| &mut s.agent_ui.reference_url)
+        .on_change(|s: &mut AppState, _tx| {
+            s.agent_ui.reference_error = None;
+        })
+        .on_submit(|s: &mut AppState, _tx| s.agent_submit_add_reference())
+        .build(k);
+    let mut body = col()
+        .key("add-reference-body")
+        .w_full()
+        .gap(10.0)
+        .child(
+            text("Paste an http(s) link. The agent receives the URL as reference material and can review it when helpful.")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        )
+        .child(col().key("add-reference-url").w_full().child(input));
+    if let Some(error) = &state.agent_ui.reference_error {
+        body = body.child(widgets::field_error(error, p).key("add-reference-error"));
+    }
+    let footer = row()
+        .w_full()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::secondary_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.agent_ui.reference_error = None;
+                s.dialog = ActiveDialog::None;
+            })
+            .key("add-reference-cancel"),
+        )
+        .child(
+            widgets::ember_button("Add link", None, k, *p, |s: &mut AppState, _| {
+                s.agent_submit_add_reference()
+            })
+            .key("add-reference-submit"),
+        );
+    Dialog::new("add-reference-dialog", "Add link reference")
+        .description("Links are attached to the next message, not downloaded.")
+        .open(true)
+        .fit()
+        .width(500.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| {
+            s.agent_ui.reference_error = None;
+            s.dialog = ActiveDialog::None;
+        })
+        .on_key(|s: &mut AppState, ev: &rune::KeyEvent, _tx| match ev.key {
+            Key::Escape => {
+                s.agent_ui.reference_error = None;
+                s.dialog = ActiveDialog::None;
+                true
+            }
+            Key::Enter => {
+                s.agent_submit_add_reference();
+                true
+            }
+            _ => false,
+        })
+        .child(body)
+        .build(k, layer);
 }
 
 fn field_label(p: &Palette, label: &str) -> El {

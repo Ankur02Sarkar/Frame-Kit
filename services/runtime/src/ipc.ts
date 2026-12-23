@@ -63,4 +63,8 @@ export const ErrorCode = {
   Cancelled: -32012,
   RenderFailed: -32020,
   InvalidProject: -32021,
+  AgentAuthRequired: -32030,
+  AgentSpawnFailed: -32031,
+  AgentSessionFailed: -32032,
+  AgentRejected: -32033,
 } as const;

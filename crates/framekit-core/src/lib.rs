@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod agent_prefs;
 pub mod bridge;
 pub mod components;
 pub mod diagnostics;
@@ -13,6 +14,7 @@ pub mod exports;
 pub mod paths;
 pub mod preview;
 pub mod project;
+pub mod references;
 pub mod render_queue;
 pub mod scaffold;
 pub mod settings;

@@ -252,7 +252,7 @@ fn t1_ui_nav_script_clicks_through_every_rail_destination() {
         ("nav-templates", Screen::Templates, "placeholder-title"),
         ("nav-voices", Screen::Voices, "placeholder-title"),
         ("nav-skills", Screen::Skills, "placeholder-title"),
-        ("nav-agents", Screen::Agents, "placeholder-title"),
+        ("nav-agents", Screen::Agents, "agents-auth-note"),
         ("nav-settings", Screen::Settings, "settings-diagnostics"),
         ("nav-projects", Screen::Home, "home-new-project"),
     ] {
@@ -570,6 +570,11 @@ fn t1_settings_paths_validation_and_diagnostics() {
     );
 
     // Copy diagnostics button produces a clipboard request and toast.
+    // Scroll the settings page down so the Diagnostics card is clickable.
+    rt.wheel(700.0, 500.0, -1200.0);
+    for _ in 0..3 {
+        rt.frame(0.016);
+    }
     rt.click("settings-copy-diagnostics");
     rt.frame(0.016);
     rt.frame(0.016);

@@ -9,6 +9,8 @@ use crate::icons;
 use crate::state::{AppState, ToastKind};
 use crate::theme::{Palette, kit, palette};
 
+pub mod agent_dock;
+pub mod agents;
 pub mod dialogs;
 pub mod home;
 pub mod onboarding;
@@ -33,7 +35,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>) -> El {
         }
         Screen::Voices => placeholders::view(state, placeholders::Placeholder::Voices, &p, &k),
         Screen::Skills => placeholders::view(state, placeholders::Placeholder::Skills, &p, &k),
-        Screen::Agents => placeholders::view(state, placeholders::Placeholder::Agents, &p, &k),
+        Screen::Agents => agents::view(state, &p, &k),
         Screen::Settings => settings::view(state, &p, &k, cx),
     };
 

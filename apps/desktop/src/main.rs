@@ -6,6 +6,10 @@
 #![forbid(unsafe_code)]
 
 mod actions;
+mod agent;
+mod agent_state;
+#[cfg(test)]
+mod agent_tests;
 #[cfg(all(test, feature = "spike"))]
 mod capabilities_spike;
 mod icons;

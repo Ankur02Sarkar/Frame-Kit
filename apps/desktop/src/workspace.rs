@@ -495,8 +495,9 @@ impl AppState {
     }
 
     pub fn refresh_setup(&mut self) {
-        let ready = self.engine_ready();
-        self.setup = framekit_core::setup::SetupStatus::from_video_engine(ready);
+        let engine = self.engine_ready();
+        let agent = self.agent_ready();
+        self.setup = framekit_core::setup::SetupStatus::from_states(engine, agent);
     }
 
     pub fn refresh_component_statuses(&mut self) {
@@ -742,6 +743,7 @@ impl AppState {
         ws.ensure_thumbnails();
         self.workspace = Some(ws);
         self.ensure_waveforms();
+        self.agent_enter_project();
         if let Some(warning) = self
             .workspace
             .as_ref()
@@ -762,6 +764,7 @@ impl AppState {
     }
 
     pub fn leave_workspace(&mut self) {
+        self.agent_leave_project();
         if let Some(mut ws) = self.workspace.take() {
             let host_jobs: Vec<String> = [
                 ws.active_preview
