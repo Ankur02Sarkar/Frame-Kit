@@ -1,0 +1,30 @@
+# AGENTS.md
+
+A [Hono](https://hono.dev) app on Cloudflare Workers. The Hono app is `src/index.ts` (default export); `cloudflare.config.ts` declares it as the Worker's entrypoint, and Vite (`@cloudflare/vite-plugin`) builds it.
+
+## Run
+
+This workspace uses Bun. Run commands from the repository root with Turborepo (`bun run dev`, `bun run build`, `bun run check-types`, `bun run lint`) or from `apps/api` directly:
+
+- `bun run dev` starts `cf dev` on port 8787. Do not start it just to check your work.
+- `bun run build` builds; `bun run deploy` deploys with the `cf` CLI.
+- `bun run check-types` regenerates `.cloudflare/types` and runs `tsc`.
+- `bun run lint` runs ESLint.
+
+Cloudflare:
+
+- This project uses the `cf` CLI, not Wrangler. Do not add a Wrangler config.
+- Always invoke `cf` through the project dependency (never `bunx cf`; Bun is unsupported for loading `cloudflare.config.ts`).
+- Bindings (KV, D1, R2, vars) are declared in `cloudflare.config.ts` with the `bindings` helpers from `cf/config`. After changing it, run `bun run check-types` (it regenerates `.cloudflare/types`) and use the generated `Env` type: `new Hono<{ Bindings: Env }>()`. Never write the bindings type by hand.
+- `bindings` is imported from `cf/config`: `bindings.kv()`, `bindings.d1()`, `bindings.r2()`, `bindings.text("value")`. Local bindings need no IDs or options. Do not create Cloudflare resources (KV, D1, R2) or set IDs unless the user asks.
+- A secret (a password, a signing key) is `bindings.secret()`. Put its local value in `.dev.vars` as `NAME=value`; the file is gitignored.
+
+## Hono CLI
+
+Run `bun run --filter api exec hono --help` (or `bunx` from inside this package) and prefer the Hono CLI instead of a dev server when checking routes.
+
+## Docs
+
+Fetch https://hono.dev/llms.txt to find the page, then fetch it with the `Accept: text/markdown` header, for example `curl -H "Accept: text/markdown" https://hono.dev/docs/guides/best-practices`.
+
+For Cloudflare (bindings, the `cf` CLI, Workers APIs), start from https://developers.cloudflare.com/llms.txt; its pages also serve markdown with `Accept: text/markdown`.
