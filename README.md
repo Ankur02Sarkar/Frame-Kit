@@ -1,159 +1,85 @@
-# Turborepo starter
+# Framekit
 
-This Turborepo starter is maintained by the Turborepo core team.
+Turborepo monorepo with a React Router frontend and a Hono API, both deployed as separate Cloudflare Workers with the `cf` CLI.
 
-## Using this example
+## Structure
 
-Run the following command:
-
-```sh
-npx create-turbo@latest
+```text
+apps/
+  web/   React Router 8, Tailwind CSS v4, shadcn/ui, Outfit font (worker: framekit-web, port 5173)
+  api/   Hono 5 API (worker: framekit-api, port 8787)
+packages/
+  eslint-config/   Shared ESLint flat configs (base, react-internal, worker)
 ```
 
-## What's inside?
+Each app has its own `cloudflare.config.ts` and is built with the Cloudflare Vite plugin. There are no Wrangler configuration files.
 
-This Turborepo includes the following packages/apps:
+## Requirements
 
-### Apps and Packages
+- Bun 1.4.5
+- Node.js 24+ on `PATH` for the `cf` CLI (do not run `cf` with Bun, for example `bunx cf`)
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+## Getting started
 
 ```sh
-cd my-turborepo
-turbo build
+bun install
+bun run dev
 ```
 
-Without global `turbo`, use your package manager:
+- Web: http://localhost:5173
+- API: http://localhost:8787 (`GET /api/health`)
+
+## Commands
+
+Run from the repository root:
+
+| Command               | Description                                  |
+| --------------------- | -------------------------------------------- |
+| `bun run dev`         | Start both Cloudflare dev servers            |
+| `bun run build`       | Build both Workers with `cf build`           |
+| `bun run check-types` | Generate Worker/route types and run `tsc`    |
+| `bun run lint`        | Run ESLint across apps                       |
+| `bun run format`      | Format TypeScript and Markdown with Prettier |
+
+To run a command for one app, use `--filter`:
 
 ```sh
-cd my-turborepo
-npx turbo build
-bun exec turbo build
-bun exec turbo build
+bun run --filter web dev
+bun run --filter api check-types
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Cloudflare
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Authenticate once with the Cloudflare CLI:
 
 ```sh
-turbo build --filter=docs
+cf auth login
 ```
 
-Without global `turbo`:
+Build locally and validate without deploying:
 
 ```sh
-npx turbo build --filter=docs
-bun exec turbo build --filter=docs
-bun exec turbo build --filter=docs
+bun run --filter web deploy --dry-run
+bun run --filter api deploy --dry-run
 ```
 
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Deploy each Worker:
 
 ```sh
-cd my-turborepo
-turbo dev
+bun run --filter web deploy
+bun run --filter api deploy
 ```
 
-Without global `turbo`, use your package manager:
+Bindings and Worker settings live in each app's `cloudflare.config.ts`. Generated types are written to `.cloudflare/types` and ignored by Git.
 
-```sh
-cd my-turborepo
-npx turbo dev
-bun exec turbo dev
-bun exec turbo dev
-```
+## UI
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+- shadcn/ui components live in `apps/web/app/components/ui`. Add more from the web app:
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+  ```sh
+  cd apps/web
+  bunx shadcn@latest add <component>
+  ```
 
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-bun exec turbo dev --filter=web
-bun exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-bun exec turbo login
-bun exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-bun exec turbo link
-bun exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- Theme tokens, Tailwind imports, and the global Outfit font setup live in `apps/web/app/app.css`.
+- The Outfit variable font is self-hosted through `@fontsource-variable/outfit` and applied globally via `--font-sans`.
