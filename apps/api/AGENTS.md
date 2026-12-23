@@ -4,12 +4,12 @@ A [Hono](https://hono.dev) app on Cloudflare Workers. The Hono app is `src/index
 
 ## Run
 
-This workspace uses Bun. Run commands from the repository root with Turborepo (`bun run dev`, `bun run build`, `bun run check-types`, `bun run lint`) or from `apps/api` directly:
+This workspace uses Bun. Run shared commands from the repository root (`bun run dev`, `bun run build`, `bun run check-types`, `bun run lint`, `bun run check`, `bun run format`) or run app scripts from `apps/api` directly:
 
 - `bun run dev` starts `cf dev` on port 8787. Do not start it just to check your work.
 - `bun run build` builds; `bun run deploy` deploys with the `cf` CLI.
 - `bun run check-types` regenerates `.cloudflare/types` and runs `tsc`.
-- `bun run lint` runs ESLint.
+- `bun run lint` and `bun run check` run Biome from the repository root (Biome also handles formatting and import sorting via `biome.json`).
 
 Cloudflare:
 

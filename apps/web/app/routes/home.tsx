@@ -1,4 +1,3 @@
-import type { Route } from "./+types/home";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -9,7 +8,7 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [
     { title: "Framekit" },
     {

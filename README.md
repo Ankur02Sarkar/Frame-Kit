@@ -8,8 +8,7 @@ Turborepo monorepo with a React Router frontend and a Hono API, both deployed as
 apps/
   web/   React Router 8, Tailwind CSS v4, shadcn/ui, Outfit font (worker: framekit-web, port 5173)
   api/   Hono 5 API (worker: framekit-api, port 8787)
-packages/
-  eslint-config/   Shared ESLint flat configs (base, react-internal, worker)
+biome.json   Shared lint, format, and import-sorting config
 ```
 
 Each app has its own `cloudflare.config.ts` and is built with the Cloudflare Vite plugin. There are no Wrangler configuration files.
@@ -33,13 +32,14 @@ bun run dev
 
 Run from the repository root:
 
-| Command               | Description                                  |
-| --------------------- | -------------------------------------------- |
-| `bun run dev`         | Start both Cloudflare dev servers            |
-| `bun run build`       | Build both Workers with `cf build`           |
-| `bun run check-types` | Generate Worker/route types and run `tsc`    |
-| `bun run lint`        | Run ESLint across apps                       |
-| `bun run format`      | Format TypeScript and Markdown with Prettier |
+| Command               | Description                                |
+| --------------------- | ------------------------------------------ |
+| `bun run dev`         | Start both Cloudflare dev servers          |
+| `bun run build`       | Build both Workers with `cf build`         |
+| `bun run check-types` | Generate Worker/route types and run `tsc`  |
+| `bun run lint`        | Lint all files with Biome                  |
+| `bun run check`       | Check formatting, lint, and import sorting |
+| `bun run format`      | Format all files with Biome                |
 
 To run a command for one app, use `--filter`:
 
@@ -47,6 +47,15 @@ To run a command for one app, use `--filter`:
 bun run --filter web dev
 bun run --filter api check-types
 ```
+
+## Linting and formatting
+
+Biome handles linting, formatting, and import sorting using the shared `biome.json`.
+
+- `bun run check` checks everything without writing (use this in CI).
+- `bun run lint` runs only the linter.
+- `bun run format` writes formatted files.
+- `bunx biome check --write .` applies formatting, import sorting, and safe lint fixes in one pass.
 
 ## Cloudflare
 
