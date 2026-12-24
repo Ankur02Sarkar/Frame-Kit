@@ -14,6 +14,7 @@ import {
   renderArgs,
   resolveManagedComponents,
 } from "../media/hyperframes.ts";
+import { commandAudio } from "./audio.ts";
 import { CliError, missingComponent, rejected } from "./errors.ts";
 import {
   aspectResolution,
@@ -80,7 +81,12 @@ function parseArgs(args: string[]): ParsedArgs {
       arg === "--voice" ||
       arg === "--speed" ||
       arg === "--text-file" ||
-      arg === "--metadata"
+      arg === "--metadata" ||
+      arg === "--file" ||
+      arg === "--name" ||
+      arg === "--start" ||
+      arg === "--duration" ||
+      arg === "--volume"
     ) {
       const value = args[index + 1];
       if (!value || (value.startsWith("--") && arg !== "--at")) {
@@ -579,6 +585,8 @@ Usage:
   framekit tts <text | --text-file <file>> [--voice <id|default>] [--speed 0.5-2.0]
                [--output <file.wav>] [--metadata <file.json>] [--json] [--project <dir>]
   framekit tts --list-voices [--json]
+  framekit audio add --file <path> [--name <label>] [--start <s>] [--duration <s>]
+                     [--volume 0-1] [--json] [--project <dir>]
 
 Exit codes: 0 ok · 1 validation/offline error · 2 missing component/engine · 3 skill not found/disabled
 `;
@@ -621,6 +629,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === "look") return await commandLook(parsed);
     if (command === "render") return await commandRender(parsed);
     if (command === "tts") return await commandTts(parsed);
+    if (command === "audio") return await commandAudio(parsed);
     throw rejected(`unknown command: ${command}`, "Run `framekit --help`.");
   } catch (error) {
     if (error instanceof CliError) {

@@ -1573,6 +1573,16 @@ fn timeline_dock(
     }
     dock = dock.child(timeline_toolbar(state, ws, p, k, collapsed));
     if !collapsed {
+        if let Some((clip, is_voice, media_duration)) = state.selected_audio_clip() {
+            dock = dock.child(audio_clip_inspector(
+                state,
+                &clip,
+                is_voice,
+                media_duration,
+                p,
+                k,
+            ));
+        }
         dock = dock
             .child(timeline_ruler(ws, p, lane_width, header_w))
             .child(frame_strip(state, ws, p, lane_width, header_w))
@@ -1664,6 +1674,26 @@ fn timeline_toolbar(
                 .key("timeline-summary")
                 .font(caption_style())
                 .color(p.text_faint),
+        )
+        .child(
+            widgets::secondary_button(
+                "+ Music",
+                Some(&icons::PLUS),
+                k,
+                *p,
+                |s: &mut AppState, tx: &mut Tx| s.audio_request_picker(tx, true),
+            )
+            .key("timeline-add-music"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::VOLUME,
+                "Music library",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_open_music_dialog(),
+            )
+            .key("timeline-music-library"),
         )
         .child(el().grow(1.0));
     if collapsed {
@@ -1758,6 +1788,293 @@ fn timeline_toolbar(
         .child(el().w(4.0))
         .child(follow)
         .child(snap)
+}
+
+fn audio_clip_inspector(
+    state: &AppState,
+    clip: &TimelineClip,
+    is_voice: bool,
+    media_duration: Option<f64>,
+    p: &Palette,
+    k: &Kit,
+) -> El {
+    let drafted = state
+        .workspace
+        .as_ref()
+        .and_then(|ws| ws.audio_volume_draft);
+    let volume = drafted.unwrap_or(clip.volume as f32).clamp(0.0, 1.0);
+    let width = 96.0_f32;
+    let fill = volume * width;
+    let mut slider = el()
+        .key("audio-clip-volume")
+        .w(width)
+        .h(20.0)
+        .role("slider")
+        .label("Clip volume")
+        .range_value(volume as f64, 0.0, 1.0)
+        .range_step(0.05)
+        .a11y_value(format!("{:.0}%", volume * 100.0))
+        .focusable(true)
+        .on_step(|s: &mut AppState, steps, _| {
+            let current = s
+                .workspace
+                .as_ref()
+                .and_then(|ws| ws.selected_clip())
+                .map(|clip| clip.volume as f32)
+                .unwrap_or(1.0);
+            s.audio_commit_clip_volume(current + steps as f32 * 0.05);
+        })
+        .on_set_value(|s: &mut AppState, value, _| {
+            s.audio_commit_clip_volume(value as f32);
+        })
+        .child(
+            el().w(width)
+                .h(4.0)
+                .absolute(0.0, 8.0)
+                .radius(2.0)
+                .fill(p.border),
+        )
+        .child(
+            el().w(fill.max(2.0))
+                .h(4.0)
+                .absolute(0.0, 8.0)
+                .radius(2.0)
+                .fill(p.accent),
+        )
+        .child(
+            el().size(10.0, 10.0)
+                .absolute((fill - 5.0).max(0.0), 5.0)
+                .radius(5.0)
+                .fill(p.accent),
+        )
+        .on_drag(|s: &mut AppState, drag, _| {
+            if drag.w <= 0.0 {
+                return;
+            }
+            let next = (drag.x / drag.w).clamp(0.0, 1.0);
+            match drag.phase {
+                Phase::Down | Phase::Move => s.audio_set_clip_volume_draft(next),
+                Phase::Up => s.audio_commit_clip_volume(next),
+            }
+        });
+    let _ = &mut slider;
+    let trim_in = clip.source_in.max(0.0);
+    let trim_out = trim_in + clip.duration;
+    let kind_label = if is_voice { "Voice" } else { "Music" };
+    let kind_color = if is_voice { p.accent_2 } else { p.accent };
+    let trim_hint = match media_duration {
+        Some(duration) => format!("source {:.2} s", duration),
+        None => "length unknown".into(),
+    };
+    let label = if clip.label.trim().is_empty() {
+        clip.id.clone()
+    } else {
+        clip.label.clone()
+    };
+    let mut controls = row()
+        .w_full()
+        .items_center()
+        .gap(7.0)
+        .child(widgets::pill(
+            p,
+            kind_color.alpha(0.14),
+            kind_color,
+            kind_label,
+        ))
+        .child(
+            text(label)
+                .key("audio-clip-label")
+                .max_w(170.0)
+                .font(label_style())
+                .color(if clip.muted { p.text_muted } else { p.text })
+                .truncate(),
+        )
+        .child(
+            widgets::icon_action(
+                if clip.muted {
+                    &icons::MUTE
+                } else {
+                    &icons::VOLUME
+                },
+                if clip.muted {
+                    "Unmute clip"
+                } else {
+                    "Mute clip"
+                },
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_toggle_clip_mute(),
+            )
+            .key("audio-clip-mute"),
+        )
+        .child(slider)
+        .child(
+            text(format!("{:.0}%", volume * 100.0))
+                .key("audio-clip-volume-value")
+                .w(38.0)
+                .font(style(12.0, weight::MEDIUM, 15.0).mono())
+                .color(if clip.muted { p.text_faint } else { p.text }),
+        )
+        .child(el().w(1.0).h(16.0).fill(p.border))
+        .child(text("In").font(caption_style()).color(p.text_faint))
+        .child(
+            text(format!(
+                "{} s",
+                framekit_core::audio_clip::format_seconds(trim_in)
+            ))
+            .key("audio-clip-trim-in")
+            .font(style(12.0, weight::MEDIUM, 15.0).mono())
+            .color(p.text),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::MINUS,
+                "Trim in earlier by 0.1 s",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_trim_in_step(-0.1),
+            )
+            .key("audio-clip-trim-in-dec"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::PLUS,
+                "Trim in later by 0.1 s",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_trim_in_step(0.1),
+            )
+            .key("audio-clip-trim-in-inc"),
+        )
+        .child(text("Out").font(caption_style()).color(p.text_faint))
+        .child(
+            text(format!(
+                "{} s",
+                framekit_core::audio_clip::format_seconds(trim_out)
+            ))
+            .key("audio-clip-trim-out")
+            .font(style(12.0, weight::MEDIUM, 15.0).mono())
+            .color(p.text),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::MINUS,
+                "Trim out earlier by 0.1 s",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_trim_out_step(-0.1),
+            )
+            .key("audio-clip-trim-out-dec"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::PLUS,
+                "Trim out later by 0.1 s",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_trim_out_step(0.1),
+            )
+            .key("audio-clip-trim-out-inc"),
+        )
+        .child(el().grow(1.0))
+        .child(
+            text(trim_hint)
+                .key("audio-clip-trim-source")
+                .font(caption_style())
+                .color(p.text_faint)
+                .truncate(),
+        )
+        .child(
+            widgets::ghost_button(
+                "Duplicate",
+                Some(&icons::COPY),
+                k,
+                *p,
+                |s: &mut AppState, _| s.audio_duplicate_selected_clip(),
+            )
+            .key("audio-clip-duplicate"),
+        );
+    if !is_voice {
+        controls = controls.child(
+            widgets::ghost_button(
+                "Replace…",
+                Some(&icons::REFRESH),
+                k,
+                *p,
+                |s: &mut AppState, tx: &mut Tx| s.audio_replace_request_picker(tx),
+            )
+            .key("audio-clip-replace"),
+        );
+    }
+    controls = controls.child(
+        widgets::danger_button(
+            "Remove",
+            Some(&icons::TRASH),
+            k,
+            *p,
+            |s: &mut AppState, _| s.audio_remove_selected_clip(),
+        )
+        .key("audio-clip-remove"),
+    );
+    let mut inspector = col()
+        .key("audio-inspector")
+        .w_full()
+        .shrink()
+        .px(12.0)
+        .py(5.0)
+        .gap(4.0)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .child(controls);
+    if let Some(error) = state
+        .workspace
+        .as_ref()
+        .and_then(|ws| ws.audio_inspector_error.clone())
+    {
+        inspector = inspector.child(
+            row()
+                .key("audio-inspector-error")
+                .w_full()
+                .items_center()
+                .gap(6.0)
+                .child(icons::render(&icons::WARNING, 12.0, p.danger))
+                .child(text(error).font(caption_style()).color(p.danger).wrap()),
+        );
+    } else if state
+        .audio
+        .waveform_errors
+        .contains_key(clip.src.as_deref().unwrap_or(""))
+    {
+        let message = state
+            .audio
+            .waveform_errors
+            .get(clip.src.as_deref().unwrap_or(""))
+            .cloned()
+            .unwrap_or_else(|| "Waveform unavailable".into());
+        inspector = inspector.child(
+            row()
+                .key("audio-waveform-error")
+                .w_full()
+                .items_center()
+                .gap(6.0)
+                .child(icons::render(&icons::WARNING, 12.0, p.warning))
+                .child(
+                    text(format!("Waveform unavailable — {message}"))
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .font(caption_style())
+                        .color(p.warning)
+                        .truncate(),
+                )
+                .child(
+                    widgets::ghost_button("Retry", None, k, *p, |s: &mut AppState, _| {
+                        s.audio_retry_waveforms()
+                    })
+                    .key("audio-waveform-retry"),
+                ),
+        );
+    }
+    inspector
 }
 
 fn toggle_chip(
@@ -2329,36 +2646,52 @@ fn clip_bar(
         .on_press(move |s: &mut AppState, _tx: &mut Tx| s.select_clip(Some(id.clone())));
     let waveforms = clip.src.as_ref().and_then(|src| ws.waveforms.get(src));
     let inner: El = if clip.kind == ClipKind::Audio {
-        if let Some(bins) = waveforms {
+        if let Some(wave) = waveforms {
+            let bins = &wave.bins;
             let mut bars = row().h(9.0).items_center().gap(1.0);
             let bar_count = ((width - 10.0) / 3.0).floor().clamp(4.0, 72.0) as usize;
+            let media_duration = wave.duration.max(0.0);
+            let source_start = clip.source_in.max(0.0);
+            let source_end = source_start + clip.duration.max(0.001);
             for index in 0..bar_count {
-                let bin_idx = ((index as f32 / bar_count as f32) * bins.len() as f32)
+                let fraction = if media_duration > 0.0 {
+                    let source_time = source_start
+                        + ((index as f64 + 0.5) / bar_count as f64) * (source_end - source_start);
+                    (source_time / media_duration).clamp(0.0, 1.0)
+                } else {
+                    (index as f64 + 0.5) / bar_count as f64
+                };
+                let bin_idx = (fraction * bins.len() as f64)
                     .floor()
-                    .min((bins.len().saturating_sub(1)) as f32)
+                    .min(bins.len().saturating_sub(1) as f64)
                     as usize;
-                let value = bins.get(bin_idx).copied().unwrap_or(0.0);
-                let h = 2.0 + value.clamp(0.0, 1.0) * 7.0;
+                let value = bins.get(bin_idx).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+                let h = 2.0 + value * 7.0;
                 bars = bars.child(
                     el().w(2.0)
                         .h(h)
                         .radius(1.0)
-                        .fill(p.text.alpha(0.55))
+                        .fill(p.text.alpha(if clip.muted { 0.25 } else { 0.55 }))
                         .a11y_hidden(),
                 );
             }
+            let mut label_row = row().items_center().gap(3.0);
+            if clip.muted {
+                label_row = label_row.child(icons::render(&icons::MUTE, 8.0, p.text_faint));
+            }
+            label_row = label_row.child(
+                text(&clip.label)
+                    .font(style(8.5, weight::MEDIUM, 10.0))
+                    .color(label_color)
+                    .truncate(),
+            );
             col()
                 .w_full()
                 .h_full()
                 .px(5.0)
                 .justify_center()
                 .gap(0.0)
-                .child(
-                    text(&clip.label)
-                        .font(style(8.5, weight::MEDIUM, 10.0))
-                        .color(label_color)
-                        .truncate(),
-                )
+                .child(label_row)
                 .child(bars)
         } else {
             row().w_full().h_full().px(6.0).items_center().child(
@@ -2445,6 +2778,9 @@ fn clip_readout(clip: &TimelineClip) -> String {
     );
     if clip.kind == ClipKind::Audio {
         text.push_str(&format!(" · vol {:.0}%", clip.volume * 100.0));
+        if clip.muted {
+            text.push_str(" · muted");
+        }
     }
     if clip.source_in > 0.0 {
         text.push_str(&format!(" · in {:.2} s", clip.source_in));

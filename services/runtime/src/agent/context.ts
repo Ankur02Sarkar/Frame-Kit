@@ -17,6 +17,24 @@ export interface ContextReference {
   sizeBytes: number;
 }
 
+export interface ContextAudioClip {
+  id: string;
+  start: number;
+  duration: number;
+  sourceIn: number;
+  volume: number;
+  muted: boolean;
+  trackIndex: number;
+}
+
+export interface ContextAudioFile {
+  file: string;
+  kind: string;
+  origin: string;
+  durationSeconds: number | null;
+  clips: ContextAudioClip[];
+}
+
 export interface TtsContext {
   installed: boolean;
   status: string;
@@ -51,6 +69,7 @@ export interface ContextSnapshot {
   skills: ContextSkill[];
   tts: TtsContext;
   references: ContextReference[];
+  audio: ContextAudioFile[];
   selection: string | null;
   model: string | null;
   template?: ContextTemplate | null;
@@ -147,6 +166,36 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
       values,
     };
   }
+  const audioRaw = Array.isArray(snapshotRaw.audio) ? snapshotRaw.audio : [];
+  const audio: ContextAudioFile[] = [];
+  for (const item of audioRaw) {
+    if (!isRecord(item) || typeof item.file !== "string") continue;
+    const clipsRaw = Array.isArray(item.clips) ? item.clips : [];
+    const clips: ContextAudioClip[] = [];
+    for (const clip of clipsRaw) {
+      if (!isRecord(clip) || typeof clip.id !== "string") continue;
+      clips.push({
+        id: clip.id,
+        start: numberOr(clip.start, 0),
+        duration: numberOr(clip.duration, 0),
+        sourceIn: numberOr(clip.sourceIn, 0),
+        volume: numberOr(clip.volume, 1),
+        muted: clip.muted === true,
+        trackIndex: numberOr(clip.trackIndex, 0),
+      });
+    }
+    audio.push({
+      file: item.file,
+      kind: typeof item.kind === "string" ? item.kind : "music",
+      origin: typeof item.origin === "string" ? item.origin : "",
+      durationSeconds:
+        typeof item.durationSeconds === "number" &&
+        Number.isFinite(item.durationSeconds)
+          ? item.durationSeconds
+          : null,
+      clips,
+    });
+  }
   const snapshot: ContextSnapshot = {
     projectId:
       typeof snapshotRaw.projectId === "string" ? snapshotRaw.projectId : "",
@@ -172,6 +221,7 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
           : null,
     },
     references,
+    audio,
     selection: stringOrNull(snapshotRaw.selection),
     model: stringOrNull(snapshotRaw.model),
     template,
@@ -235,6 +285,41 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
   } else {
     lines.push(
       `TTS: Not installed (${snapshot.tts.status}). Do not promise voiceovers; tell the user to install Kokoro in Voices.`,
+    );
+  }
+  if (snapshot.audio.length > 0) {
+    lines.push(
+      "Audio files (do not remove, overwrite, retime, mute or re-volume the user's music or voiceovers unless asked; add local music only from the project or `framekit audio add`):",
+    );
+    for (const file of snapshot.audio) {
+      const duration =
+        file.durationSeconds !== null
+          ? ` · ${file.durationSeconds.toFixed(1)} s`
+          : "";
+      const origin = file.origin ? `, ${file.origin}` : "";
+      let line = `- ${file.file} (${file.kind}${duration}${origin})`;
+      if (file.clips.length > 0) {
+        const clips = file.clips
+          .map((clip) => {
+            const parts = [
+              `${clip.id} start ${clip.start} s`,
+              `duration ${clip.duration} s`,
+            ];
+            if (clip.sourceIn > 0.0005)
+              parts.push(`trim in ${clip.sourceIn} s`);
+            if (Math.abs(clip.volume - 1) > 0.005)
+              parts.push(`volume ${Math.round(clip.volume * 100)}%`);
+            if (clip.muted) parts.push("muted");
+            parts.push(`lane ${clip.trackIndex}`);
+            return parts.join(", ");
+          })
+          .join("; ");
+        line += ` — clips: ${clips}`;
+      }
+      lines.push(line);
+    }
+    lines.push(
+      'Audio clips must be root-level <audio class="clip"> children of the composition root with unique ids and non-overlapping lanes.',
     );
   }
   if (snapshot.references.length === 0) {
@@ -316,6 +401,60 @@ export function contextChangeLines(
     }
     if (removedRefs.length > 0) {
       lines.push(`References removed: ${removedRefs.join(", ")}`);
+    }
+  }
+  if (JSON.stringify(previous.audio) !== JSON.stringify(next.audio)) {
+    const prevFiles = new Map(previous.audio.map((file) => [file.file, file]));
+    const nextFiles = new Map(next.audio.map((file) => [file.file, file]));
+    for (const [file, entry] of nextFiles) {
+      if (!prevFiles.has(file))
+        lines.push(`Audio added: ${file} (${entry.kind})`);
+    }
+    for (const file of prevFiles.keys()) {
+      if (!nextFiles.has(file)) lines.push(`Audio removed: ${file}`);
+    }
+    for (const [file, nextFile] of nextFiles) {
+      const prevFile = prevFiles.get(file);
+      if (!prevFile) continue;
+      if (
+        prevFile.durationSeconds !== nextFile.durationSeconds ||
+        prevFile.kind !== nextFile.kind ||
+        prevFile.origin !== nextFile.origin
+      ) {
+        lines.push(`Audio file updated: ${file} (${nextFile.kind})`);
+      }
+      const prevClips = new Map(prevFile.clips.map((clip) => [clip.id, clip]));
+      const nextClips = new Map(nextFile.clips.map((clip) => [clip.id, clip]));
+      for (const [id, clip] of nextClips) {
+        if (!prevClips.has(id))
+          lines.push(
+            `Audio clip added: ${id} (${nextFile.kind}) at ${clip.start} s`,
+          );
+      }
+      for (const id of prevClips.keys()) {
+        if (!nextClips.has(id)) lines.push(`Audio clip removed: ${id}`);
+      }
+      for (const [id, clip] of nextClips) {
+        const old = prevClips.get(id);
+        if (!old) continue;
+        const changes: string[] = [];
+        if (Math.abs(old.start - clip.start) > 0.0005)
+          changes.push(`start ${old.start} → ${clip.start} s`);
+        if (Math.abs(old.duration - clip.duration) > 0.0005)
+          changes.push(`duration ${old.duration} → ${clip.duration} s`);
+        if (Math.abs(old.sourceIn - clip.sourceIn) > 0.0005)
+          changes.push(`trim in ${old.sourceIn} → ${clip.sourceIn} s`);
+        if (Math.abs(old.volume - clip.volume) > 0.0005)
+          changes.push(
+            `volume ${Math.round(old.volume * 100)}% → ${Math.round(clip.volume * 100)}%`,
+          );
+        if (old.muted !== clip.muted)
+          changes.push(clip.muted ? "muted" : "unmuted");
+        if (old.trackIndex !== clip.trackIndex)
+          changes.push(`lane ${old.trackIndex} → ${clip.trackIndex}`);
+        if (changes.length > 0)
+          lines.push(`Audio clip updated: ${id} (${changes.join(", ")})`);
+      }
     }
   }
   if (previous.selection !== next.selection) {

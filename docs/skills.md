@@ -132,3 +132,12 @@ directory.
 
 Skills are data: adding a folder is enough to extend what agents know — no UI or prompt code
 needs to change.
+
+## Music/audio guidance in core
+
+`framekit/core` (v0.3.0) documents `framekit audio add --file <path> --start <s> --name <label>`
+(requires the video engine), root `<audio class="clip">` rules (direct child of the composition
+root, unique ids, lanes, `data-volume`, `muted`, `data-media-start` trim), and a strict policy:
+never remove, overwrite, retime, mute, trim or change the volume of the user's music or
+voiceovers unless asked; never fetch external audio. The `framekit_context` block lists audio
+files and clip summaries (trim/volume/muted/lane) with change notes when they change.

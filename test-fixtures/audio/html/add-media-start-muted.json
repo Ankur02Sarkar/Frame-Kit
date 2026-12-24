@@ -1,0 +1,15 @@
+{
+  "input": "<div data-composition-id=\"main\" data-duration=\"10\">\n  <div id=\"a\"></div>\n</div>",
+  "spec": {
+    "id": "music-trim01",
+    "src": "assets/music/trim & roll.wav",
+    "start": 0,
+    "duration": 3,
+    "mediaStart": 0.5,
+    "trackIndex": 4,
+    "volume": 1,
+    "name": null,
+    "muted": true
+  },
+  "expected": "<div data-composition-id=\"main\" data-duration=\"10\">\n  <div id=\"a\"></div>\n  <audio id=\"music-trim01\" class=\"clip\" src=\"assets/music/trim &amp; roll.wav\" data-start=\"0\" data-duration=\"3\" data-media-start=\"0.5\" data-track-index=\"4\" data-volume=\"1\" muted></audio>\n</div>"
+}

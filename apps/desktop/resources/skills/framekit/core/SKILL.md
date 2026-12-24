@@ -58,6 +58,23 @@ You are working inside a Framekit project folder with the user's own coding-agen
   voice. Music and timeline editing controls arrive in later phases; you may still place local
   audio in `assets/` following HyperFrames rules.
 
+## Music and audio files
+
+- Check the injected context `Audio files` list before touching audio. **Never remove, overwrite,
+  retime, mute, trim or change the volume of the user's music or voiceovers unless they ask.**
+  Do not fetch external music or download tracks.
+- Add a local music file to the timeline with
+  `framekit audio add --file <path> --start <seconds> --name "<label>" --volume 0-1 --json`
+  (requires the video engine installed in Settings → Components; it copies into `assets/music/`,
+  stores metadata in `.framekit/audio.json` and writes a root `<audio class="clip">` clip). You can
+  also refer to existing files under `assets/music/` or the bundled CC0 loops.
+- Root `<audio>` clips only: direct children of the element with `data-composition-id`, unique ids
+  (`music-…` / `voice-…`), `data-start`, `data-duration`, `data-track-index` (music has its own
+  lane; clips that do not overlap may share a lane), `data-volume` 0–1. Trim source audio with
+  `data-media-start` plus a shorter `data-duration`; mute with a boolean `muted` attribute (do not
+  delete `data-volume`). Never nest audio clips inside sub-compositions or animated wrappers.
+- Keep edits minimal and preserve other attributes/comments in `index.html`; re-lint after edits.
+
 ## Local TTS and voiceovers
 
 - Check the injected context `TTS:` line first. If TTS is **Not installed**, tell the user to

@@ -1,0 +1,15 @@
+{
+  "input": "<body><div id=\"root\" data-composition-id=\"main\" data-duration=\"5\"><span>hi</span></div></body>",
+  "spec": {
+    "id": "music-inline",
+    "src": "assets/music/theme.mp3",
+    "start": 2,
+    "duration": 1,
+    "mediaStart": 0,
+    "trackIndex": 2,
+    "volume": 0.5,
+    "name": null,
+    "muted": false
+  },
+  "expected": "<body><div id=\"root\" data-composition-id=\"main\" data-duration=\"5\"><span>hi</span>\n<audio id=\"music-inline\" class=\"clip\" src=\"assets/music/theme.mp3\" data-start=\"2\" data-duration=\"1\" data-track-index=\"2\" data-volume=\"0.5\"></audio>\n</div></body>"
+}

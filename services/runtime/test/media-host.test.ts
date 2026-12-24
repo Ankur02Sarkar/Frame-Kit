@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -14,6 +15,8 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { addMusicToProject, probeAudio } from "../src/audio/audio.ts";
 
 const runtimeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(runtimeRoot, "../..");
@@ -142,6 +145,11 @@ test("media-host RPC, lint and audio helpers", async () => {
     })) as Record<string, unknown>;
     assert.equal(probe.hasAudio, true);
     assert.ok(Number(probe.duration) > 0.9 && Number(probe.duration) < 1.1);
+    assert.ok(String(probe.formatName ?? "").length > 0);
+    assert.ok(Number(probe.sampleRate) > 0);
+    assert.ok(Number(probe.channels) > 0);
+    assert.ok(Number(probe.bitRate) > 0);
+    assert.ok(String(probe.codecName ?? "").length > 0);
 
     const cacheDir = mkdtempSync(join(tmpdir(), "fk-waveform-"));
     const waveform = (await client.send("audio.waveform", {
@@ -166,11 +174,44 @@ test("media-host RPC, lint and audio helpers", async () => {
       cacheDir,
     })) as { cachedPath: string };
     assert.equal(waveform2.cachedPath, waveform.cachedPath);
+    // A corrupt cache file is ignored and recomputed.
+    writeFileSync(waveform.cachedPath, "{not json");
+    const waveform3 = (await client.send("audio.waveform", {
+      file: join(fixtures, "media", "tone.wav"),
+      bins: 64,
+      cacheDir,
+    })) as { bins: number[]; cachedPath: string };
+    assert.equal(waveform3.bins.length, 64);
+    const repaired = JSON.parse(readFileSync(waveform3.cachedPath, "utf8")) as {
+      bins: number[];
+    };
+    assert.equal(repaired.bins.length, 64);
     rmSync(cacheDir, { recursive: true, force: true });
 
     await assert.rejects(
       client.send("unknown.method", {}),
       (error: Error & { code?: number }) => error.code === -32601,
+    );
+  } finally {
+    client.close();
+  }
+});
+
+test("audio.probe reports an actionable error when ffprobe is missing", async () => {
+  const client = new Client();
+  try {
+    await client.send("initialize", {
+      components: { ffprobePath: "/nonexistent/framekit-ffprobe" },
+    });
+    await assert.rejects(
+      client.send("audio.probe", {
+        file: join(fixtures, "media", "tone.wav"),
+      }),
+      (error: Error) => {
+        assert.match(error.message, /FFprobe is not installed/);
+        assert.match(error.message, /Settings → Components/);
+        return true;
+      },
     );
   } finally {
     client.close();
@@ -195,7 +236,19 @@ test("media-host real draft render, look frames and export", async () => {
         extractCacheDir: join(cacheRoot, "extract"),
       },
     });
-    const projectDir = join(fixtures, "projects", "render");
+    const sourceProject = join(fixtures, "projects", "render");
+    const projectDir = join(cacheRoot, "render-audio");
+    cpSync(sourceProject, projectDir, { recursive: true });
+    const ffprobe = findSystemBinary("ffprobe");
+    const toneWav = join(fixtures, "media", "tone.wav");
+    if (ffprobe) {
+      const toneProbe = probeAudio(ffprobe, toneWav);
+      addMusicToProject(projectDir, toneWav, toneProbe, {
+        name: "Tone Bed",
+        start: 0,
+        volume: 0.7,
+      });
+    }
 
     const lookDir = join(cacheRoot, "look");
     const look = (await client.send("look", {
@@ -224,6 +277,16 @@ test("media-host real draft render, look frames and export", async () => {
     assert.equal(preview.width, 640);
     assert.equal(preview.height, 360);
     assert.equal(preview.fps, 24);
+    if (ffprobe) {
+      const renderedProbe = (await client.send("audio.probe", {
+        file: previewOutput,
+      })) as { hasAudio: boolean };
+      assert.equal(
+        renderedProbe.hasAudio,
+        true,
+        "preview render includes the music clip audio stream",
+      );
+    }
     const progress = client.notifications.filter(
       (note) =>
         note.method === "render.progress" &&

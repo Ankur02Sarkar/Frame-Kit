@@ -167,6 +167,12 @@ impl ProjectIssues {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct WaveformData {
+    pub bins: Vec<f32>,
+    pub duration: f64,
+}
+
 pub struct WorkspaceState {
     pub project_id: String,
     pub project_slug: String,
@@ -202,8 +208,10 @@ pub struct WorkspaceState {
     pub follow_playhead: bool,
     pub snapping: bool,
     pub strip: Option<ThumbnailStrip>,
-    pub waveforms: HashMap<String, Vec<f32>>,
+    pub waveforms: HashMap<String, WaveformData>,
     pub waveform_requested: HashSet<String>,
+    pub audio_inspector_error: Option<String>,
+    pub audio_volume_draft: Option<f32>,
     pub watcher: Option<ProjectWatcher>,
     pub export: ExportUi,
     pub export_history: ExportHistory,
@@ -787,6 +795,8 @@ impl AppState {
             strip: None,
             waveforms: HashMap::new(),
             waveform_requested: HashSet::new(),
+            audio_inspector_error: None,
+            audio_volume_draft: None,
             watcher,
             export: ExportUi {
                 dialog_open: false,
@@ -811,6 +821,10 @@ impl AppState {
         ws.sync_player();
         ws.ensure_thumbnails();
         self.workspace = Some(ws);
+        self.audio.pending_add = None;
+        self.audio.pending_replace = None;
+        self.audio.import_error = None;
+        self.refresh_audio_library();
         self.ensure_waveforms();
         self.agent_enter_project();
         self.request_lint();
@@ -835,6 +849,9 @@ impl AppState {
 
     pub fn leave_workspace(&mut self) {
         self.agent_leave_project();
+        self.audio_stop_preview();
+        self.audio.pending_add = None;
+        self.audio.pending_replace = None;
         if let Some(mut ws) = self.workspace.take() {
             let host_jobs: Vec<String> = [
                 ws.active_preview
@@ -899,7 +916,11 @@ impl AppState {
         let old_key = ws.cache_key.clone();
         ws.cache_key = new_key.clone();
         ws.waveform_requested.clear();
+        ws.audio_inspector_error = None;
+        ws.audio_volume_draft = None;
+        ws.selected_clip = None;
         self.workspace = Some(ws);
+        self.refresh_audio_library();
         self.ensure_waveforms();
         let auto = self.settings.auto_preview;
         let engine_ready = self.engine_ready();
@@ -1210,18 +1231,41 @@ impl AppState {
                         .parse::<u64>()
                         .unwrap_or(0);
                     self.handle_export_result(job_id, result);
-                } else if let Some(src) = tag.strip_prefix("waveform:")
-                    && let Ok(value) = result
-                    && let Some(bins) = value.get("bins").and_then(Value::as_array)
-                {
-                    let values: Vec<f32> = bins
-                        .iter()
-                        .filter_map(Value::as_f64)
-                        .map(|value| value as f32)
-                        .collect();
-                    if let Some(ws) = &mut self.workspace {
-                        ws.waveforms.insert(src.to_string(), values);
+                } else if let Some(src) = tag.strip_prefix("waveform:") {
+                    match result {
+                        Ok(value) => {
+                            if let Some(bins) = value.get("bins").and_then(Value::as_array) {
+                                let values: Vec<f32> = bins
+                                    .iter()
+                                    .filter_map(Value::as_f64)
+                                    .map(|value| value as f32)
+                                    .collect();
+                                let duration =
+                                    value.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
+                                if let Some(ws) = &mut self.workspace {
+                                    ws.waveforms.insert(
+                                        src.to_string(),
+                                        crate::workspace::WaveformData {
+                                            bins: values,
+                                            duration,
+                                        },
+                                    );
+                                }
+                                self.audio.waveform_errors.remove(src);
+                            }
+                        }
+                        Err(error) => {
+                            self.audio
+                                .waveform_errors
+                                .insert(src.to_string(), error.message.clone());
+                        }
                     }
+                } else if let Some(file) = tag.strip_prefix("audio-probe:") {
+                    let mapped = match result {
+                        Ok(value) => Ok(value),
+                        Err(error) => Err(error.message),
+                    };
+                    self.handle_audio_probe_result(file, mapped);
                 }
                 true
             }
@@ -1920,6 +1964,7 @@ impl AppState {
                 if clip.kind == framekit_core::timeline::ClipKind::Audio
                     && let Some(src) = &clip.src
                     && !ws.waveform_requested.contains(src)
+                    && !self.audio.waveform_errors.contains_key(src)
                     && !needed.contains(src)
                 {
                     let path = ws.project_dir.join(src);
@@ -2094,6 +2139,8 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
         strip: None,
         waveforms: HashMap::new(),
         waveform_requested: HashSet::new(),
+        audio_inspector_error: None,
+        audio_volume_draft: None,
         watcher: None,
         export: ExportUi {
             dialog_open: false,
@@ -2131,7 +2178,20 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
                 (0.18 + 0.55 * (t * 42.0).sin().abs() * (1.0 - t * 0.35)).clamp(0.0, 1.0)
             })
             .collect();
-        ws.waveforms.insert("assets/voice.wav".into(), bins);
+        ws.waveforms.insert(
+            "assets/voice.wav".into(),
+            WaveformData {
+                bins: bins.clone(),
+                duration: 2.0,
+            },
+        );
+        ws.waveforms.insert(
+            "assets/music.wav".into(),
+            WaveformData {
+                bins,
+                duration: 2.0,
+            },
+        );
     }
     ws
 }

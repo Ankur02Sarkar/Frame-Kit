@@ -2,7 +2,7 @@
 //! rendered as a deterministic `<framekit_context>` block plus a fingerprint/snapshot used by
 //! agent-host to send change notes only when something actually changed.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -47,6 +47,32 @@ pub struct TtsContext {
     pub voice_name: Option<String>,
     #[serde(default)]
     pub voices_count: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextAudioClip {
+    pub id: String,
+    pub start: f64,
+    pub duration: f64,
+    #[serde(default)]
+    pub source_in: f64,
+    pub volume: f64,
+    pub muted: bool,
+    pub track_index: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextAudioFile {
+    pub file: String,
+    pub kind: String,
+    #[serde(default)]
+    pub origin: String,
+    #[serde(default)]
+    pub duration_seconds: Option<f64>,
+    #[serde(default)]
+    pub clips: Vec<ContextAudioClip>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,6 +121,8 @@ pub struct ContextSnapshot {
     pub skills: Vec<ContextSkill>,
     pub tts: TtsContext,
     pub references: Vec<ContextReference>,
+    #[serde(default)]
+    pub audio: Vec<ContextAudioFile>,
     pub selection: Option<String>,
     pub model: Option<String>,
     #[serde(default)]
@@ -182,6 +210,63 @@ pub fn fingerprint(snapshot: &ContextSnapshot) -> String {
     out
 }
 
+fn collect_audio(project_dir: &Path) -> Vec<ContextAudioFile> {
+    let clips = crate::audio::project_audio_clips(project_dir);
+    let mut files: Vec<ContextAudioFile> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    for (file, kind, duration, origin) in crate::audio::audio_context_entries(project_dir) {
+        let matching: Vec<ContextAudioClip> = clips
+            .iter()
+            .filter(|clip| clip.src == file)
+            .map(|clip| ContextAudioClip {
+                id: clip.id.clone(),
+                start: clip.start,
+                duration: clip.duration,
+                source_in: clip.media_start,
+                volume: clip.volume as f64,
+                muted: clip.muted,
+                track_index: clip.track_index,
+            })
+            .collect();
+        seen.insert(file.clone());
+        files.push(ContextAudioFile {
+            file,
+            kind,
+            origin,
+            duration_seconds: duration,
+            clips: matching,
+        });
+    }
+    for clip in &clips {
+        if seen.contains(&clip.src) {
+            continue;
+        }
+        seen.insert(clip.src.clone());
+        let kind = crate::audio::audio_clip_kind(clip).to_string();
+        files.push(ContextAudioFile {
+            file: clip.src.clone(),
+            kind,
+            origin: "project".into(),
+            duration_seconds: None,
+            clips: clips
+                .iter()
+                .filter(|other| other.src == clip.src)
+                .map(|other| ContextAudioClip {
+                    id: other.id.clone(),
+                    start: other.start,
+                    duration: other.duration,
+                    source_in: other.media_start,
+                    volume: other.volume as f64,
+                    muted: other.muted,
+                    track_index: other.track_index,
+                })
+                .collect(),
+        });
+    }
+    files.sort_by(|left, right| left.file.cmp(&right.file));
+    files
+}
+
 pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
     let mut out = String::new();
     out.push_str("<framekit_context>\n");
@@ -248,6 +333,63 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
             "TTS: Not installed ({}). Do not promise voiceovers; tell the user to install Kokoro in Voices.\n",
             snapshot.tts.status
         ));
+    }
+    if !snapshot.audio.is_empty() {
+        out.push_str(
+            "Audio files (do not remove, overwrite, retime, mute or re-volume the user's music or voiceovers unless asked; add local music only from the project or `framekit audio add`):\n",
+        );
+        for file in &snapshot.audio {
+            let duration = file
+                .duration_seconds
+                .map(|value| format!(" · {value:.1} s"))
+                .unwrap_or_default();
+            let origin = if file.origin.is_empty() {
+                String::new()
+            } else {
+                format!(", {}", file.origin)
+            };
+            let mut line = format!("- {} ({}{}{})", file.file, file.kind, duration, origin);
+            if !file.clips.is_empty() {
+                let clips = file
+                    .clips
+                    .iter()
+                    .map(|clip| {
+                        let mut parts = vec![
+                            format!(
+                                "{} start {} s",
+                                clip.id,
+                                crate::audio_clip::format_seconds(clip.start)
+                            ),
+                            format!(
+                                "duration {} s",
+                                crate::audio_clip::format_seconds(clip.duration)
+                            ),
+                        ];
+                        if clip.source_in > 0.0005 {
+                            parts.push(format!(
+                                "trim in {} s",
+                                crate::audio_clip::format_seconds(clip.source_in)
+                            ));
+                        }
+                        if (clip.volume - 1.0).abs() > 0.005 {
+                            parts.push(format!("volume {:.0}%", clip.volume * 100.0));
+                        }
+                        if clip.muted {
+                            parts.push("muted".into());
+                        }
+                        parts.push(format!("lane {}", clip.track_index));
+                        parts.join(", ")
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                line.push_str(&format!(" — clips: {clips}"));
+            }
+            out.push_str(&line);
+            out.push('\n');
+        }
+        out.push_str(
+            "Audio clips must be root-level <audio class=\"clip\"> children of the composition root with unique ids and non-overlapping lanes.\n",
+        );
     }
     if snapshot.references.is_empty() {
         out.push_str("References: none\n");
@@ -347,6 +489,7 @@ pub fn build_agent_context(
             },
         }
     };
+    let audio = collect_audio(project_dir);
     let snapshot = ContextSnapshot {
         project_id: meta.id.clone(),
         name: meta.name.clone(),
@@ -358,6 +501,7 @@ pub fn build_agent_context(
         skills,
         tts: tts_context,
         references,
+        audio,
         selection: selection.map(str::to_string),
         model: model.map(str::to_string),
         template,
@@ -501,6 +645,110 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
         }
         if !removed.is_empty() {
             lines.push(format!("References removed: {}", removed.join(", ")));
+        }
+    }
+    if previous.audio != next.audio {
+        let prev_files: BTreeMap<&str, &ContextAudioFile> = previous
+            .audio
+            .iter()
+            .map(|file| (file.file.as_str(), file))
+            .collect();
+        let next_files: BTreeMap<&str, &ContextAudioFile> = next
+            .audio
+            .iter()
+            .map(|file| (file.file.as_str(), file))
+            .collect();
+        for (file, entry) in &next_files {
+            if !prev_files.contains_key(file) {
+                lines.push(format!("Audio added: {file} ({})", entry.kind));
+            }
+        }
+        for file in prev_files.keys() {
+            if !next_files.contains_key(*file) {
+                lines.push(format!("Audio removed: {file}"));
+            }
+        }
+        for (file, next_file) in &next_files {
+            let Some(prev_file) = prev_files.get(file) else {
+                continue;
+            };
+            if prev_file.duration_seconds != next_file.duration_seconds
+                || prev_file.kind != next_file.kind
+                || prev_file.origin != next_file.origin
+            {
+                lines.push(format!("Audio file updated: {file} ({})", next_file.kind));
+            }
+            let prev_clips: BTreeMap<&str, &ContextAudioClip> = prev_file
+                .clips
+                .iter()
+                .map(|clip| (clip.id.as_str(), clip))
+                .collect();
+            let next_clips: BTreeMap<&str, &ContextAudioClip> = next_file
+                .clips
+                .iter()
+                .map(|clip| (clip.id.as_str(), clip))
+                .collect();
+            for (id, clip) in &next_clips {
+                if !prev_clips.contains_key(id) {
+                    lines.push(format!(
+                        "Audio clip added: {id} ({}) at {} s",
+                        next_file.kind,
+                        crate::audio_clip::format_seconds(clip.start)
+                    ));
+                }
+            }
+            for id in prev_clips.keys() {
+                if !next_clips.contains_key(*id) {
+                    lines.push(format!("Audio clip removed: {id}"));
+                }
+            }
+            for (id, clip) in &next_clips {
+                let Some(old) = prev_clips.get(id) else {
+                    continue;
+                };
+                let mut changes = Vec::new();
+                if (old.start - clip.start).abs() > 0.0005 {
+                    changes.push(format!(
+                        "start {} → {} s",
+                        crate::audio_clip::format_seconds(old.start),
+                        crate::audio_clip::format_seconds(clip.start)
+                    ));
+                }
+                if (old.duration - clip.duration).abs() > 0.0005 {
+                    changes.push(format!(
+                        "duration {} → {} s",
+                        crate::audio_clip::format_seconds(old.duration),
+                        crate::audio_clip::format_seconds(clip.duration)
+                    ));
+                }
+                if (old.source_in - clip.source_in).abs() > 0.0005 {
+                    changes.push(format!(
+                        "trim in {} → {} s",
+                        crate::audio_clip::format_seconds(old.source_in),
+                        crate::audio_clip::format_seconds(clip.source_in)
+                    ));
+                }
+                if (old.volume - clip.volume).abs() > 0.0005 {
+                    changes.push(format!(
+                        "volume {:.0}% → {:.0}%",
+                        old.volume * 100.0,
+                        clip.volume * 100.0
+                    ));
+                }
+                if old.muted != clip.muted {
+                    changes.push(if clip.muted {
+                        "muted".into()
+                    } else {
+                        "unmuted".into()
+                    });
+                }
+                if old.track_index != clip.track_index {
+                    changes.push(format!("lane {} → {}", old.track_index, clip.track_index));
+                }
+                if !changes.is_empty() {
+                    lines.push(format!("Audio clip updated: {id} ({})", changes.join(", ")));
+                }
+            }
         }
     }
     if previous.selection != next.selection {

@@ -23,6 +23,10 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         }
         ActiveDialog::ConfirmRemoveKokoro => confirm_remove_kokoro_dialog(state, k, p, layer),
         ActiveDialog::Voiceover => crate::views::voices::build_voiceover_dialog(state, k, p, layer),
+        ActiveDialog::MusicLibrary => crate::views::music::build_dialog(state, k, p, layer),
+        ActiveDialog::ConfirmRemoveAudio(file) => {
+            crate::views::music::confirm_remove_dialog(state, file, k, p, layer)
+        }
     }
 }
 

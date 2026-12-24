@@ -8,6 +8,7 @@
 mod actions;
 mod agent;
 mod agent_state;
+mod audio_state;
 mod skills_state;
 mod templates_state;
 mod tts;
@@ -26,6 +27,8 @@ mod phase4_tests;
 mod phase5_tests;
 #[cfg(test)]
 mod phase6_tests;
+#[cfg(test)]
+mod phase7_tests;
 mod state;
 #[cfg(test)]
 mod tests;

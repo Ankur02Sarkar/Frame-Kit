@@ -24,6 +24,8 @@ pub enum CoreError {
     ProjectExists(String),
     Template(String),
     Voice(String),
+    Audio(String),
+    Conflict(String),
 }
 
 impl CoreError {
@@ -66,6 +68,8 @@ impl fmt::Display for CoreError {
             Self::ProjectExists(path) => write!(f, "project folder already exists: {path}"),
             Self::Template(message) => write!(f, "{message}"),
             Self::Voice(message) => write!(f, "{message}"),
+            Self::Audio(message) => write!(f, "{message}"),
+            Self::Conflict(message) => write!(f, "{message}"),
         }
     }
 }

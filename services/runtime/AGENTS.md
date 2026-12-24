@@ -25,7 +25,7 @@
 
 ## CLI, skills sync and templates (Phase 4/5)
 
-- `bin/framekit.mjs` → `src/cli/main.ts`: `skill list/get/path`, `project info`, `template info`, `hf <args>`, `look --at`, `render`, `tts` (in `src/cli/tts.ts`); exits 0 ok, 1 validation/offline error, 2 component missing, 3 skill not found/disabled; `--json` errors are `{ok:false,error:{code,message,hint}}`. Paths/JSON parsing in `src/cli/paths.ts`, CLI errors in `src/cli/errors.ts`, catalogue mirror in `src/cli/skills.ts`, shims in `src/cli/shims.ts`.
+- `bin/framekit.mjs` → `src/cli/main.ts`: `skill list/get/path`, `project info`, `template info`, `hf <args>`, `look --at`, `render`, `tts` (in `src/cli/tts.ts`), `audio add` (in `src/cli/audio.ts`); exits 0 ok, 1 validation/offline error, 2 component missing, 3 skill not found/disabled; `--json` errors are `{ok:false,error:{code,message,hint}}`. Paths/JSON parsing in `src/cli/paths.ts`, CLI errors in `src/cli/errors.ts`, catalogue mirror in `src/cli/skills.ts`, shims in `src/cli/shims.ts`.
 - Network-oriented `hf` subcommands are blocked (`cloud`, `lambda`, `cloudrun`, `share`, `publish`, `upgrade`, `update`, `usage`, `events`, `feedback`, `skills`, `open`, `catch-up`, `login`, `auth`, `browser install`); browser/media commands fail exit 2 when the managed component is missing.
 - `framekit look` defaults to `<project>/preview/looks`; `render` writes temp `.part` then renames to `--output` or unique `renders/<slug>_<UTC>.mp4` and does not touch preview cache/export history.
 - `template info [--json]` reads `.framekit/template.json` (`templateId`, `templateName`, `templateVersion`, `prompt`, `appliedAt`, `variables:[{id,label,kind,value}]`); blank projects exit 1 `validation_error`.
@@ -37,3 +37,10 @@
 - `patches/kokoro-js@1.2.1.patch` is registered in root `package.json` `patchedDependencies`; it makes `kokoro-js` read `FRAMEKIT_KOKORO_VOICES_DIR` before its package voices. Rerun `bun install` after touching it; the `tts-host.test.ts` real test asserts the patch marker.
 - `resolveKokoroComponent(dataDir)` in `src/media/hyperframes.ts` reads the receipt files; `preflightHfArgs` blocks `tts` with the `framekit tts` hint.
 - Vendored HyperFrames markdown is patched for TTS in `scripts/sync-hyperframes-skills.mjs` (`framekit-tts-override-v1`); never hand-edit the vendored files — run `node scripts/sync-hyperframes-skills.mjs --sync`.
+
+## Music/audio (Phase 7)
+
+- `src/audio/audio.ts`: `probeAudio` (normalized ffprobe metadata + `ProbeUnavailableError` with Settings -> Components hint), `importMusicFile` (magic sniffing, 50 MB cap, sanitize/dedupe/SHA reuse, `.framekit/audio.json`, `assets/music`), `listRootAudioClips`/`chooseMusicLane`/`insertAudioClip`/`addMusicToProject` (add-only, minimal root `<audio>` markup). Shared HTML goldens: `test-fixtures/audio/html/*.json` — change Rust `audio_clip.rs` and TS `audio.ts` together and keep both test suites green.
+- `src/cli/audio.ts`: `framekit audio add` resolves project via cwd/`--project`, requires the managed ffprobe component (`resolveManagedComponents`, exit 2 with Settings hint), validates flags, prints JSON `{ok, clipId, file, title, start, duration, trackIndex, volume, metadataPath, extendedDuration, projectDir}`.
+- `media-host.ts` `audio.probe` returns `{duration, bytes, hasAudio, hasVideo, streams, formatName, codecName, sampleRate, channels, bitRate}`; `probeMedia`/waveform check `checkExecutable` for absolute missing binaries. Real media-host render test adds a music clip and asserts preview `hasAudio: true`.
+- Agent context TS (`src/agent/context.ts`) parses `snapshot.audio` and renders `Audio files` block + audio change lines mirroring Rust.

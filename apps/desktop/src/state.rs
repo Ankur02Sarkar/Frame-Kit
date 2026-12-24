@@ -119,6 +119,8 @@ pub enum ActiveDialog {
     UseTemplate(String),
     ConfirmRemoveKokoro,
     Voiceover,
+    MusicLibrary,
+    ConfirmRemoveAudio(String),
 }
 
 pub struct NewProjectForm {
@@ -226,6 +228,7 @@ pub struct AppState {
     pub tts_bg_tx: Sender<crate::tts::TtsBackgroundEvent>,
     pub tts_bg_rx: Receiver<crate::tts::TtsBackgroundEvent>,
     pub tts: crate::tts_state::TtsUi,
+    pub audio: crate::audio_state::AudioUi,
     pub agent_ui: AgentUiState,
     pub skills: crate::skills_state::SkillsUi,
     pub templates: crate::templates_state::TemplatesUi,
@@ -282,6 +285,7 @@ impl AppState {
         let mut tts = crate::tts_state::TtsUi::from_resources(app_resources.as_deref());
         tts.selected_voice = settings.default_voice.clone();
         tts.speed = settings.tts_speed;
+        let audio = crate::audio_state::AudioUi::from_resources(app_resources.as_deref());
         let mut state = Self {
             paths,
             app_resources,
@@ -326,6 +330,7 @@ impl AppState {
             tts_bg_tx,
             tts_bg_rx,
             tts,
+            audio,
             agent_ui: AgentUiState::default(),
             skills: crate::skills_state::SkillsUi::default(),
             templates,
@@ -553,6 +558,9 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
     if state.poll_tts() {
         changed = true;
     }
+    if state.poll_audio() {
+        changed = true;
+    }
     let agent_screen = state.screen == Screen::Agents
         || state.screen == Screen::Home
         || state.onboarding.as_ref().is_some_and(|flow| flow.step == 1)
@@ -613,7 +621,12 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         || (state.agent_ui.catalog_loading && state.agent_ui.catalog_harness.is_some());
     let template_preview = state.screen == Screen::Templates && state.templates.preview_active();
     let tts_fast = state.tts_busy() || state.tts.preview_loading;
-    let pace = if template_preview || tts_fast {
+    let audio_fast = state
+        .audio
+        .preview
+        .as_ref()
+        .is_some_and(|preview| preview.playing);
+    let pace = if template_preview || tts_fast || audio_fast {
         PollPace::Fast
     } else if let Some(ws) = &state.workspace {
         if ws.playing
@@ -708,6 +721,25 @@ pub fn scenes() -> &'static [Scene] {
             s.voice_scene_fixture("voiceover-unavailable")
         }),
         ("home-setup-voice", |s| s.voice_scene_fixture("home-setup")),
+        ("music-library", |s| s.music_scene_fixture("library")),
+        ("music-library-empty", |s| s.music_scene_fixture("empty")),
+        ("music-library-no-engine", |s| {
+            s.music_scene_fixture("no-engine")
+        }),
+        ("music-import-error", |s| {
+            s.music_scene_fixture("import-error")
+        }),
+        ("music-remove-confirm", |s| {
+            s.music_scene_fixture("remove-confirm")
+        }),
+        ("timeline-music", |s| s.music_scene_fixture("timeline")),
+        ("timeline-music-muted", |s| s.music_scene_fixture("muted")),
+        ("timeline-music-trimmed", |s| {
+            s.music_scene_fixture("trimmed")
+        }),
+        ("timeline-voice-inspector", |s| {
+            s.music_scene_fixture("voice-inspector")
+        }),
         ("skills", scene_skills),
         ("skills-hyperframes", |s| {
             scene_skills(s);

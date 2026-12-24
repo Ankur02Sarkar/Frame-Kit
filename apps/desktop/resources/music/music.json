@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "tracks": [
+    {
+      "id": "ember-pulse",
+      "title": "Ember Pulse",
+      "description": "Warm 120 bpm synth pulse — good for product beats and launches.",
+      "file": "ember-pulse.wav",
+      "durationSeconds": 8,
+      "license": "CC0-1.0",
+      "source": "Original Framekit synthesized loop"
+    },
+    {
+      "id": "paper-horizon",
+      "title": "Paper Horizon",
+      "description": "Airy plucked arpeggio with a soft pad — good for explainers and titles.",
+      "file": "paper-horizon.wav",
+      "durationSeconds": 10,
+      "license": "CC0-1.0",
+      "source": "Original Framekit synthesized loop"
+    }
+  ]
+}

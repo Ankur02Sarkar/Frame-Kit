@@ -91,6 +91,7 @@ impl AppState {
         if screen == Screen::Templates {
             self.open_templates_screen();
         }
+        self.audio_stop_preview();
         if screen == Screen::Voices {
             self.open_voices_screen();
         } else if self.screen != Screen::Voices {

@@ -7,10 +7,17 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::audio_clip::AudioClipSpec as SharedClipSpec;
+pub use crate::audio_clip::{
+    AudioClipChanges, AudioClipInfo, AudioClipSpec, AudioLaneKind, choose_audio_track_index,
+    choose_music_track_index, choose_voice_track_index, find_audio_clip, find_composition_root,
+    format_seconds, insert_audio_clip, list_root_audio_clips, root_duration, set_root_duration,
+    update_audio_clip_element,
+};
 use crate::error::{CoreError, CoreResult};
 use crate::project::{ProjectMeta, now_iso, short_id};
 use crate::settings::write_atomic;
-use crate::timeline::{ClipKind, TimelineDoc, parse_timeline_html};
+use crate::timeline::parse_timeline_html;
 use crate::tts::{KOKORO_SAMPLE_RATE, MAX_SCRIPT_CHARS, VoiceCatalog};
 
 pub const VOICEOVER_SCHEMA_VERSION: u32 = 1;
@@ -157,333 +164,6 @@ pub struct VoiceoverDraft {
     pub source: String,
 }
 
-#[derive(Clone, Debug)]
-pub struct AudioClipSpec {
-    pub id: String,
-    pub src: String,
-    pub start: f64,
-    pub duration: f64,
-    pub track_index: i32,
-    pub volume: f32,
-}
-
-// ---------------------------------------------------------------------------
-// HTML tag scanning
-// ---------------------------------------------------------------------------
-
-fn find_tag_end(html: &str, start: usize) -> Option<usize> {
-    let bytes = html.as_bytes();
-    let mut index = start;
-    let mut quote: Option<u8> = None;
-    while index < bytes.len() {
-        let byte = bytes[index];
-        if let Some(active) = quote {
-            if byte == active {
-                quote = None;
-            }
-        } else if byte == b'"' || byte == b'\'' {
-            quote = Some(byte);
-        } else if byte == b'>' {
-            return Some(index + 1);
-        }
-        index += 1;
-    }
-    None
-}
-
-fn skip_raw_content(html: &str, tag: &str, tag_end: usize) -> Option<usize> {
-    let lower = tag.to_ascii_lowercase();
-    if lower != "script" && lower != "style" && lower != "template" {
-        return None;
-    }
-    let close = format!("</{lower}");
-    html[tag_end..]
-        .find(&close)
-        .map(|offset| tag_end + offset + close.len())
-}
-
-/// Returns the byte span `(open_start, open_end, close_start, close_end, tag_name)` of the element
-/// whose opening tag contains `data-composition-id`.
-fn find_composition_root(html: &str) -> Result<(usize, usize, usize, usize, String), CoreError> {
-    let mut cursor = 0usize;
-    while let Some(relative) = html[cursor..].find('<') {
-        let tag_start = cursor + relative;
-        if html[tag_start..].starts_with("<!--") {
-            if let Some(end) = html[tag_start..].find("-->") {
-                cursor = tag_start + end + 3;
-                continue;
-            }
-            break;
-        }
-        if html[tag_start..].starts_with("<!") || html[tag_start..].starts_with("<?") {
-            cursor = find_tag_end(html, tag_start).unwrap_or(html.len());
-            continue;
-        }
-        if html[tag_start..].starts_with("</") {
-            cursor = find_tag_end(html, tag_start).unwrap_or(html.len());
-            continue;
-        }
-        let Some(tag_end) = find_tag_end(html, tag_start) else {
-            break;
-        };
-        let tag = &html[tag_start..tag_end];
-        let name: String = tag[1..]
-            .trim_start()
-            .chars()
-            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '-')
-            .collect::<String>()
-            .to_ascii_lowercase();
-        if name.is_empty() {
-            cursor = tag_end;
-            continue;
-        }
-        if let Some(skip_to) = skip_raw_content(html, &name, tag_end) {
-            cursor = skip_to;
-            continue;
-        }
-        let lower_tag = tag.to_ascii_lowercase();
-        if lower_tag.contains("data-composition-id")
-            && let Some(close_start) = find_matching_close(html, &name, tag_end)
-        {
-            let close_end = find_tag_end(html, close_start).unwrap_or(html.len());
-            return Ok((tag_start, tag_end, close_start, close_end, name));
-        }
-        cursor = tag_end;
-    }
-    Err(CoreError::Voice(
-        "index.html has no element with data-composition-id".into(),
-    ))
-}
-
-fn find_matching_close(html: &str, name: &str, mut cursor: usize) -> Option<usize> {
-    let mut depth = 1usize;
-    let open_prefix = format!("<{name}");
-    let close_prefix = format!("</{name}");
-    while cursor < html.len() {
-        let next = html[cursor..].find('<')?;
-        let tag_start = cursor + next;
-        if html[tag_start..].starts_with("<!--") {
-            cursor = tag_start + html[tag_start..].find("-->")? + 3;
-            continue;
-        }
-        if html[tag_start..].starts_with("</") {
-            let lower: String = html[tag_start..]
-                .chars()
-                .take(close_prefix.len() + 8)
-                .collect::<String>()
-                .to_ascii_lowercase();
-            let tag_end = find_tag_end(html, tag_start)?;
-            if lower.starts_with(&close_prefix) {
-                // Ensure the closing tag name matches exactly (e.g. `</div>` vs `</divx>`).
-                let after = html[tag_start + close_prefix.len()..].chars().next();
-                if after.is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '-') {
-                    cursor = tag_end;
-                    continue;
-                }
-                depth -= 1;
-                if depth == 0 {
-                    return Some(tag_start);
-                }
-            }
-            cursor = tag_end;
-            continue;
-        }
-        let tag_end = find_tag_end(html, tag_start)?;
-        let lower: String = html[tag_start..tag_end].to_ascii_lowercase();
-        if lower.starts_with(&open_prefix) {
-            let next_char = html[tag_start + open_prefix.len()..].chars().next();
-            if !next_char.is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '-') {
-                let self_closing = lower.trim_end().ends_with("/>");
-                if !self_closing {
-                    depth += 1;
-                }
-            }
-        }
-        cursor = tag_end;
-    }
-    None
-}
-
-fn attr_value_span(tag: &str, name: &str) -> Option<(usize, usize)> {
-    let lower = tag.to_ascii_lowercase();
-    let bytes = lower.as_bytes();
-    let needle = name.to_ascii_lowercase();
-    let mut index = 0usize;
-    while let Some(found) = lower[index..].find(&needle) {
-        let start = index + found;
-        index = start + needle.len();
-        let before_ok =
-            start == 0 || bytes[start - 1].is_ascii_whitespace() || bytes[start - 1] == b'<';
-        if !before_ok {
-            continue;
-        }
-        let mut cursor = index;
-        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-            cursor += 1;
-        }
-        if cursor >= bytes.len() || bytes[cursor] != b'=' {
-            continue;
-        }
-        cursor += 1;
-        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-            cursor += 1;
-        }
-        if cursor >= bytes.len() {
-            return None;
-        }
-        let quote = bytes[cursor];
-        if quote == b'"' || quote == b'\'' {
-            let value_start = cursor + 1;
-            let value_end = tag[value_start..].find(quote as char)? + value_start;
-            return Some((value_start, value_end));
-        }
-        let value_start = cursor;
-        let mut value_end = value_start;
-        while value_end < bytes.len()
-            && !bytes[value_end].is_ascii_whitespace()
-            && bytes[value_end] != b'>'
-        {
-            value_end += 1;
-        }
-        return Some((value_start, value_end));
-    }
-    None
-}
-
-fn set_root_duration(html: &str, duration: f64) -> String {
-    let Ok((open_start, open_end, _, _, _)) = find_composition_root(html) else {
-        return html.to_string();
-    };
-    let tag = &html[open_start..open_end];
-    let Some((start, end)) = attr_value_span(tag, "data-duration") else {
-        return html.to_string();
-    };
-    let mut out = String::with_capacity(html.len() + 8);
-    out.push_str(&html[..open_start + start]);
-    out.push_str(&format_seconds(duration));
-    out.push_str(&html[open_start + end..]);
-    out
-}
-
-fn attr_escape(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for ch in value.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(ch),
-        }
-    }
-    out
-}
-
-/// Formats a positive seconds value with up to millisecond precision and no trailing zeros.
-pub fn format_seconds(value: f64) -> String {
-    let rounded = (value.max(0.0) * 1000.0).round() / 1000.0;
-    if (rounded - rounded.round()).abs() < 1e-9 {
-        format!("{}", rounded.round() as i64)
-    } else {
-        let text = format!("{rounded:.3}");
-        text.trim_end_matches('0').trim_end_matches('.').to_string()
-    }
-}
-
-/// Inserts a root-level `<audio class="clip">` element before the composition root's closing tag.
-/// Existing bytes outside the inserted element are preserved.
-pub fn insert_audio_clip(html: &str, spec: &AudioClipSpec) -> CoreResult<String> {
-    if spec.id.trim().is_empty() {
-        return Err(CoreError::Voice("audio clip id is empty".into()));
-    }
-    let (_, _, close_start, _, _) = find_composition_root(html)?;
-    // Unique id check against existing id="<spec.id>" attributes.
-    let needle = format!("id=\"{}\"", spec.id);
-    let needle_single = format!("id='{}'", spec.id);
-    if html.contains(&needle) || html.contains(&needle_single) {
-        return Err(CoreError::Voice(format!(
-            "a clip with id '{}' already exists in index.html",
-            spec.id
-        )));
-    }
-    let element = format!(
-        "<audio id=\"{}\" class=\"clip\" src=\"{}\" data-start=\"{}\" data-duration=\"{}\" data-track-index=\"{}\" data-volume=\"{}\"></audio>",
-        attr_escape(&spec.id),
-        attr_escape(&spec.src),
-        format_seconds(spec.start),
-        format_seconds(spec.duration.max(0.001)),
-        spec.track_index,
-        format_seconds(spec.volume.clamp(0.0, 1.0) as f64)
-    );
-    // Determine indentation from the line containing the closing tag.
-    let line_start = html[..close_start].rfind('\n').map_or(0, |index| index + 1);
-    let prefix = &html[line_start..close_start];
-    let (insert_at, insert_text) = if prefix.chars().all(char::is_whitespace) {
-        let close_indent = prefix.to_string();
-        let child_indent = format!("{close_indent}  ");
-        (line_start, format!("{child_indent}{element}\n"))
-    } else {
-        (close_start, format!("\n{element}\n"))
-    };
-    let mut out = String::with_capacity(html.len() + insert_text.len());
-    out.push_str(&html[..insert_at]);
-    out.push_str(&insert_text);
-    out.push_str(&html[insert_at..]);
-    Ok(out)
-}
-
-fn is_voice_clip(id: &str, src: Option<&str>) -> bool {
-    id.to_ascii_lowercase().contains("voice")
-        || src
-            .map(|value| value.to_ascii_lowercase().contains("voice"))
-            .unwrap_or(false)
-}
-
-/// Picks a voice lane: an existing voice-only lane that has no overlap, else the lowest lane not
-/// used by any clip, else one past the highest used index.
-pub fn choose_voice_track_index(doc: &TimelineDoc, start: f64, end: f64) -> i32 {
-    let mut voice_lanes: Vec<i32> = Vec::new();
-    let mut used_lanes: Vec<i32> = Vec::new();
-    let overlaps =
-        |clip_start: f64, clip_end: f64| start < clip_end - 0.0005 && end > clip_start + 0.0005;
-    let mut blocked_voice_lanes: Vec<i32> = Vec::new();
-    for track in &doc.tracks {
-        let mut only_audio = true;
-        let mut has_voice = false;
-        let mut lane_overlap = false;
-        for clip in &track.clips {
-            used_lanes.push(track.index);
-            if clip.kind != ClipKind::Audio {
-                only_audio = false;
-            } else if is_voice_clip(&clip.id, clip.src.as_deref()) {
-                has_voice = true;
-            }
-            if overlaps(clip.start, clip.end()) {
-                lane_overlap = true;
-            }
-        }
-        if only_audio && has_voice && !track.clips.is_empty() {
-            voice_lanes.push(track.index);
-            if lane_overlap {
-                blocked_voice_lanes.push(track.index);
-            }
-        }
-    }
-    voice_lanes.sort_unstable();
-    for lane in &voice_lanes {
-        if !blocked_voice_lanes.contains(lane) {
-            return *lane;
-        }
-    }
-    used_lanes.sort_unstable();
-    used_lanes.dedup();
-    let mut candidate = 0i32;
-    while used_lanes.contains(&candidate) {
-        candidate += 1;
-    }
-    candidate
-}
-
 fn slug_from_text(text: &str) -> String {
     let mut words = Vec::new();
     for word in text
@@ -601,13 +281,16 @@ pub fn save_project_voiceover(
     } else {
         meta.duration
     };
-    let spec = AudioClipSpec {
+    let spec = SharedClipSpec {
         id: clip_id.clone(),
         src: relative_file.clone(),
         start: draft.start,
         duration,
+        media_start: 0.0,
         track_index,
         volume: 1.0,
+        name: None,
+        muted: false,
     };
     let mut patched = insert_audio_clip(&html, &spec)?;
     if new_duration > meta.duration {
@@ -733,8 +416,11 @@ mod tests {
                 src: "assets/voice/test-abc.wav".into(),
                 start: 1.5,
                 duration: 2.25,
+                media_start: 0.0,
                 track_index: 1,
                 volume: 1.0,
+                name: None,
+                muted: false,
             },
         )
         .expect("insert");
@@ -751,8 +437,11 @@ mod tests {
                     src: "x.wav".into(),
                     start: 0.0,
                     duration: 1.0,
+                    media_start: 0.0,
                     track_index: 2,
-                    volume: 1.0
+                    volume: 1.0,
+                    name: None,
+                    muted: false
                 }
             )
             .is_err()

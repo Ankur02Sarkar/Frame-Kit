@@ -18,6 +18,8 @@ framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--
 framekit tts <text | --text-file <file>> [--voice <id|default>] [--speed 0.5-2.0]
              [--output <file.wav>] [--metadata <file.json>] [--json] [--project <dir>]
 framekit tts --list-voices [--json]
+framekit audio add --file <path> [--name <label>] [--start <s>] [--duration <s>]
+                   [--volume 0-1] [--json] [--project <dir>]
 ```
 
 - Project commands resolve the nearest parent folder containing `.framekit/project.json`, or
@@ -63,6 +65,15 @@ framekit tts --list-voices [--json]
   languageLabel, gender, overallGrade, recommended, sampleText, file, sizeBytes, installed,
   isDefault }] }`.
 - `hf tts` is blocked with an offline hint to use `framekit tts` instead.
+- `audio add` imports a local music file (`mp3, m4a, aac, wav, flac, ogg`, max 50 MB) into
+  `<project>/assets/music` with metadata in `.framekit/audio.json`, probes it with managed
+  FFprobe, inserts a root-level `<audio class="clip">` clip at `--start` (default 0, full media
+  duration unless `--duration`, volume 0-1 default 1, `data-name` from `--name` or title) on a
+  free music lane, and extends root/project duration if the clip overruns. It never edits
+  existing clips. `--json` returns `{ ok, clipId, file, title, start, duration, trackIndex,
+  volume, metadataPath, extendedDuration, projectDir }`. Exit 1 for validation (duration >
+  media, bad volume/start/format, no project, conflict) and 2 when FFmpeg/FFprobe is not
+  installed (install in Settings -> Components). Same-file imports reuse the library entry.
 
 ## Exit codes and errors
 
@@ -110,4 +121,5 @@ framekit render --quality draft --json
 framekit tts --list-voices --json
 framekit tts "Welcome to Framekit" --voice default --json
 framekit tts --text-file script.txt --output narration.wav --metadata narration.json
+framekit audio add --file music.mp3 --name "Launch Theme" --start 1.5 --volume 0.6 --json
 ```

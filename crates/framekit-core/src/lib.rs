@@ -7,6 +7,8 @@
 
 pub mod agent_context;
 pub mod agent_prefs;
+pub mod audio;
+pub mod audio_clip;
 pub mod bridge;
 pub mod components;
 pub mod diagnostics;

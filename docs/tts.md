@@ -177,3 +177,12 @@ waveform requests through `media-host`.
 - `apps/desktop/src/phase6_tests.rs` — Voices screen states/actions, voiceover insert into a
   workspace project, dialog prefill/Escape/unavailable, and a real `tts-host` roundtrip
   (generate → preview cache → insert) when the cached model is available.
+
+## Voiceover clip editing (Phase 7)
+
+Existing voiceover clips can be selected on the timeline and adjusted with the shared audio clip
+inspector: mute toggle, volume, trim in/out (+/-0.1 s, backed by `data-media-start` and
+`data-duration`), duplicate and remove. Replace is offered only for music clips; voice clips
+show the Voice badge. Voiceover assets remain listed in the Music & audio dialog
+(`music-voices`) with preview, reveal and add-at-playhead actions, and `.framekit/audio.json`
+only tracks music files while `.wav`/`.json` sidecars under `assets/voice/` remain authoritative.

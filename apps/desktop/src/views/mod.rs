@@ -13,6 +13,7 @@ pub mod agent_dock;
 pub mod agents;
 pub mod dialogs;
 pub mod home;
+pub mod music;
 pub mod onboarding;
 pub mod settings;
 pub mod skills;

@@ -15,7 +15,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   BRIDGE_PROTOCOL_VERSION,
@@ -466,6 +466,15 @@ export class MediaHost {
     }
   }
 
+  private checkExecutable(path: string, label: string): void {
+    if (isAbsolute(path) && !existsSync(path)) {
+      throw new MediaHostError(
+        ErrorCode.RenderFailed,
+        `${label} is not installed (${path}). Install the video engine in Framekit → Settings → Components.`,
+      );
+    }
+  }
+
   private async probeMedia(file: string): Promise<{
     duration: number;
     bytes: number;
@@ -476,12 +485,18 @@ export class MediaHost {
     hasAudio: boolean;
     hasVideo: boolean;
     streams: unknown[];
+    formatName: string;
+    bitRate: number;
+    audioSampleRate: number;
+    audioChannels: number;
+    audioCodec: string;
   }> {
+    this.checkExecutable(this.ffprobe(), "FFprobe");
     const probe = await this.runCommand(this.ffprobe(), [
       "-v",
       "error",
       "-show_entries",
-      "format=duration,size:stream=index,codec_type,codec_name,width,height,avg_frame_rate,sample_rate,channels",
+      "format=duration,size,format_name,bit_rate:stream=index,codec_type,codec_name,width,height,avg_frame_rate,sample_rate,channels,channel_layout,bit_rate",
       "-of",
       "json",
       file,
@@ -489,12 +504,17 @@ export class MediaHost {
     if (probe.code !== 0) {
       throw new MediaHostError(
         ErrorCode.RenderFailed,
-        `ffprobe failed: ${tail(probe.stderr, 2000)}`,
+        `ffprobe failed (${this.ffprobe()}): ${tail(probe.stderr, 2000)}. Install the video engine in Framekit → Settings → Components.`,
         { stderrTail: tail(probe.stderr) },
       );
     }
     let parsed: {
-      format?: { duration?: string; size?: string };
+      format?: {
+        duration?: string;
+        size?: string;
+        format_name?: string;
+        bit_rate?: string;
+      };
       streams?: Array<Record<string, unknown>>;
     };
     try {
@@ -508,6 +528,10 @@ export class MediaHost {
     const streams = parsed.streams ?? [];
     const video = streams.find((stream) => stream.codec_type === "video");
     const audio = streams.find((stream) => stream.codec_type === "audio");
+    const sampleRate = Number(audio?.sample_rate ?? 0);
+    const channels = Number(audio?.channels ?? 0);
+    const audioBitRate = Number(audio?.bit_rate ?? 0);
+    const formatBitRate = Number(parsed.format?.bit_rate ?? 0);
     let fps = 0;
     if (video && typeof video.avg_frame_rate === "string") {
       const [num, den] = video.avg_frame_rate.split("/").map(Number);
@@ -529,6 +553,19 @@ export class MediaHost {
       hasAudio: Boolean(audio),
       hasVideo: Boolean(video),
       streams,
+      formatName:
+        typeof parsed.format?.format_name === "string"
+          ? parsed.format.format_name
+          : "",
+      bitRate:
+        Number.isFinite(audioBitRate) && audioBitRate > 0
+          ? audioBitRate
+          : Number.isFinite(formatBitRate) && formatBitRate > 0
+            ? formatBitRate
+            : 0,
+      audioSampleRate: Number.isFinite(sampleRate) ? sampleRate : 0,
+      audioChannels: Number.isFinite(channels) ? channels : 0,
+      audioCodec: typeof audio?.codec_name === "string" ? audio.codec_name : "",
     };
   }
 
@@ -764,6 +801,11 @@ export class MediaHost {
           hasAudio: probe.hasAudio,
           hasVideo: probe.hasVideo,
           streams: probe.streams,
+          formatName: probe.formatName,
+          codecName: probe.audioCodec || probe.codec,
+          sampleRate: probe.audioSampleRate,
+          channels: probe.audioChannels,
+          bitRate: probe.bitRate,
         };
       }
       case "audio.waveform": {
@@ -801,6 +843,7 @@ export class MediaHost {
           }
         }
         const sampleRate = 8000;
+        this.checkExecutable(this.ffmpeg(), "FFmpeg");
         const decode = await this.runBuffer(
           this.ffmpeg(),
           [

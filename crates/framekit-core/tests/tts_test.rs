@@ -655,8 +655,11 @@ fn wav_and_html_helpers_validate_and_escape() {
             src: "assets/voice/x.wav".into(),
             start: 0.25,
             duration: 1.5,
+            media_start: 0.0,
             track_index: 3,
             volume: 0.5,
+            name: None,
+            muted: false,
         },
     )
     .unwrap();
@@ -672,8 +675,11 @@ fn wav_and_html_helpers_validate_and_escape() {
                 src: "assets/voice/y.wav".into(),
                 start: 2.0,
                 duration: 1.0,
+                media_start: 0.0,
                 track_index: 4,
                 volume: 1.0,
+                name: None,
+                muted: false,
             },
         )
         .is_err()
@@ -687,8 +693,11 @@ fn wav_and_html_helpers_validate_and_escape() {
                 src: "x.wav".into(),
                 start: 0.0,
                 duration: 1.0,
+                media_start: 0.0,
                 track_index: 1,
                 volume: 1.0,
+                name: None,
+                muted: false,
             }
         )
         .is_err()

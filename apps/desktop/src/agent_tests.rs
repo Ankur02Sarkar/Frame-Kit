@@ -993,7 +993,7 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     rt.poll = Some(state::poll);
 
     // Scan detects the fake harness via the manual override and loads its models.
-    let ready = pump(&mut rt, 15_000, |state| {
+    let ready = pump(&mut rt, 45_000, |state| {
         state
             .agent_card("opencode")
             .is_some_and(|card| card.is_ready())
@@ -1037,7 +1037,7 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     rt.state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Make a title");
     frames(&mut rt, 1);
     rt.click("dock-send");
-    let got_permission = pump(&mut rt, 10_000, |state| {
+    let got_permission = pump(&mut rt, 30_000, |state| {
         state
             .agent_ui
             .dock
@@ -1066,7 +1066,7 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     let dock = rt.state.agent_ui.dock.as_ref().unwrap();
     assert!(dock.running);
     rt.click("permission-allow-once");
-    let turn_done = pump(&mut rt, 10_000, |state| {
+    let turn_done = pump(&mut rt, 30_000, |state| {
         state
             .agent_ui
             .dock

@@ -4,7 +4,7 @@ Framekit is a native desktop studio for agent-made video, built with [Rune](http
 
 The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
 
-**Status:** Phase 6 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates with covers/previews, gallery, typed use-template form, value baking, template-aware context, `framekit template info`) and **Local TTS**: one-click Kokoro-82M q8 ONNX install (32 SHA-256-pinned files, verify/repair/remove), 28 English voices with `af_heart` default, native audio previews, a script composer with speed control and generated-result playback, `framekit tts` CLI, template-aware context and `framekit tts` guidance, agent context/change notes for TTS, and voiceover insertion into projects as root `<audio class="clip">` clips with `assets/voice/*.wav` + `.json` metadata and timeline voice tracks. Music and timeline editing arrive in their planned phases. See [docs/adr](docs/adr), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
+**Status:** Phase 7 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates with covers/previews, gallery, typed use-template form, value baking, template-aware context, `framekit template info`), **Local TTS** (one-click Kokoro-82M q8 ONNX install, 28 English voices with `af_heart` default, native previews, composer/speed/result playback, `framekit tts` CLI, context/guidance and voiceover insertion as root `<audio class="clip">` clips) and **Music & audio**: a project music library (`.framekit/audio.json`) with MP3/M4A/AAC/WAV/FLAC/OGG import up to 50 MB, dedupe/reuse, two bundled original CC0 loops, native preview playback, add-at-playhead, voiceover asset reuse, a Music & audio dialog, a timeline audio clip inspector (volume, mute, trim in/out, duplicate, replace, remove), trim-aware waveforms, safe minimal HTML editing with SHA-256 conflict detection, `framekit audio add`, and agent audio context/policy notes. Timeline editing/live scrub and web changes arrive in their planned phases. See [docs/adr](docs/adr), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
@@ -14,9 +14,9 @@ apps/
   web/       React Router 8 + Tailwind v4 + shadcn/ui + Outfit site (worker framekit-web)
   api/       Hono 5 API (worker framekit-api)
 crates/
-  framekit-core/  Pure Rust domain crate: paths, settings v4, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, templates, tts, voiceover, agent context, agent prefs, setup, diagnostics, tokens
+  framekit-core/  Pure Rust domain crate: paths, settings v4, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, templates, tts, voiceover, audio, audio clip editor, agent context, agent prefs, setup, diagnostics, tokens
 services/
-  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts), tts-host (offline Kokoro-82M q8 synthesis, preview cache, chunking, PCM16 WAV), `framekit` CLI (skill/hf/look/render/project/template/tts + shims), IPC, Phase 0 spikes
+  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, normalized audio probe/waveform), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts incl. audio), tts-host (offline Kokoro-82M q8 synthesis, preview cache, chunking, PCM16 WAV), `framekit` CLI (skill/hf/look/render/project/template/tts/audio + shims), IPC, Phase 0 spikes
 design/      tokens.json — single source for Rust and CSS design tokens
 scripts/     design token generator, HyperFrames skills sync/lock verifier, template preview renderer, future license helpers
 docs/adr/    Architecture decision records
@@ -27,6 +27,7 @@ docs/snapshots/phase-4/  Reviewed Skills/dock-skills/issues-dialog snapshots
 docs/snapshots/phase-5/  Reviewed Templates gallery/detail/form/empty/error snapshots
 docs/templates.md         Template authoring, variable schema, clone semantics and previews
 docs/tts.md               Local Kokoro TTS component, voice catalog, tts-host, CLI, voiceovers
+docs/audio.md             Music library, bundled loops, root audio clips, inspector, conflict policy and audio context
 docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
 docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
@@ -113,6 +114,8 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - `apps/desktop/src/phase4_tests.rs` — Phase 4 tests (`p4_*`): bundled catalogue/lock, folder install/enable/remove, Skills screen clicks, context payload, issues lint/check events, watcher timeline refresh, dock skills panel/notice, layout fit.
 - `apps/desktop/src/phase5_tests.rs` — Phase 5 tests (`p5_*`): gallery/filter/detail/empty/error, form validation/media copy/clone → workspace with pre-filled agent prompt, Escape/Enter, large-form scroll, scene fit.
 - `apps/desktop/src/phase6_tests.rs` — Phase 6 tests (`p6_*`): Voices screen states/search/default/speed/remove/setup/onboarding/settings wiring, voiceover insertion into a workspace project (clip, lanes, duration extension, rollback), dialog prefill/Escape/unavailable, and a real tts-host roundtrip (generate → preview cache → insert) when the cached Kokoro model is available.
+- `apps/desktop/src/phase7_tests.rs` — Phase 7 tests (`p7_*`): Music & audio dialog states/engine action, WAV/compressed import rules, add at playhead, reference-protected removal, preview playback, bundled CC0 loop import, timeline audio inspector volume/mute/trim/duplicate/replace/remove, project duration extension, probe error/retry and voiceover section, agent audio context + core skill policy, and 1120×720 fit.
+- `apps/desktop/src/phase7_tests.rs` — Phase 7 tests (`p7_*`): Music & audio dialog states/engine action, WAV/compressed import rules, add at playhead, reference-protected removal, preview playback, bundled CC0 loop import, timeline audio inspector volume/mute/trim/duplicate/replace/remove, project duration extension, probe error/retry and voiceover section, agent audio context + core skill policy, and 1120×720 fit.
 
 ### Data and project folders
 
@@ -164,6 +167,38 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - **Clone:** values are baked into root `data-composition-variables` and safe fallbacks (HTML/JSON escaped), written to `.framekit/template.json`, and listed in AGENTS.md; source templates are never modified. Project metadata carries `template: {id, name, version}`.
 - **Agent loop:** `<framekit_context>` lists template values and change notes report template value changes; after cloning the workspace opens with the agent dock expanded and the template prompt pre-filled in the composer (not sent). `framekit template info [--json]` reads the record.
 
+### Music and audio (Phase 7)
+
+- **Library:** `assets/music` imports (50 MB cap, SHA-256 dedupe, sanitized names) recorded in
+  `.framekit/audio.json`; bundled CC0 loops `ember-pulse.wav` and `paper-horizon.wav` from
+  `apps/desktop/resources/music/` generated by `scripts/generate-audio-samples.mjs`.
+- **Editing:** shared `crates/framekit-core/src/audio_clip.rs` minimal-diff root `<audio>`
+  inserter/updater/remover/duplicator and lane chooser; `audio.rs` transactional project edits
+  with SHA-256 conflict detection; shared HTML goldens under `test-fixtures/audio/html/` asserted
+  by Rust and Node tests.
+- **UI:** **Music & audio** dialog (`music-dialog`) for library, preview, add-at-playhead,
+  bundled loops, voiceover assets and engine/error states; timeline toolbar **+ Music** and
+  library buttons; inline audio clip inspector (`audio-inspector`) for volume/mute/trim/
+  duplicate/replace/remove; trim-aware waveform slices and waveform errors with retry.
+- **Agent/CLI:** `framekit audio add`, audio context block/change notes (music and voiceover files
+  with clip trim/volume/muted/lane summaries) and `framekit/core` music policy/no-touch rules.
+
+### Music and audio (Phase 7)
+
+- **Library:** `assets/music` imports (50 MB cap, SHA-256 dedupe, sanitized names) recorded in
+  `.framekit/audio.json`; bundled CC0 loops `ember-pulse.wav` and `paper-horizon.wav` from
+  `apps/desktop/resources/music/` generated by `scripts/generate-audio-samples.mjs`.
+- **Editing:** shared `crates/framekit-core/src/audio_clip.rs` minimal-diff root `<audio>`
+  inserter/updater/remover/duplicator and lane chooser; `audio.rs` transactional project edits
+  with SHA-256 conflict detection; shared HTML goldens under `test-fixtures/audio/html/` asserted
+  by Rust and Node tests.
+- **UI:** **Music & audio** dialog (`music-dialog`) for library, preview, add-at-playhead,
+  bundled loops, voiceover assets and engine/error states; timeline toolbar **+ Music** and
+  library buttons; inline audio clip inspector (`audio-inspector`) for volume/mute/trim/
+  duplicate/replace/remove; trim-aware waveform slices and waveform errors with retry.
+- **Agent/CLI:** `framekit audio add`, audio context block/change notes (music and voiceover files
+  with clip trim/volume/muted/lane summaries) and `framekit/core` music policy/no-touch rules.
+
 ### Local TTS and voiceovers (Phase 6)
 
 - **Component:** managed `kokoro` component (Kokoro-82M q8 ONNX, pinned HF revision, 32 files: 4 model/tokenizer + 28 voice `.bin`s) at `<dataDir>/runtime/components/kokoro/1.0.0/` with per-file SHA-256, progress/cancel, verify/repair/remove. Manifest adds multi-file component support and `.hf.co`/`huggingface.co` hosts. See [docs/tts.md](docs/tts.md).
@@ -208,6 +243,7 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/snapshots/phase-5](docs/snapshots/phase-5) — reviewed Templates gallery/detail/form/empty/error snapshots
 - [docs/templates.md](docs/templates.md) — template authoring, variable schema, cloning and previews
 - [docs/tts.md](docs/tts.md) — local Kokoro TTS component/voices, tts-host, CLI and voiceover insertion
+- [docs/audio.md](docs/audio.md) — music library, bundled CC0 loops, root audio editing, inspector, `framekit audio add` and agent audio context
 - [docs/skills.md](docs/skills.md) — skills system and authoring guide
 - [docs/cli.md](docs/cli.md) — agent-facing CLI reference
 - [docs/adr/0001-desktop-rune.md](docs/adr/0001-desktop-rune.md)
@@ -222,3 +258,4 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0010-skills-context-loop.md](docs/adr/0010-skills-context-loop.md)
 - [docs/adr/0011-templates.md](docs/adr/0011-templates.md)
 - [docs/adr/0012-tts-host.md](docs/adr/0012-tts-host.md)
+- [docs/adr/0013-music-audio.md](docs/adr/0013-music-audio.md)
