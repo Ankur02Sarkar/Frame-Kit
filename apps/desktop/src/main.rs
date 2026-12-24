@@ -9,6 +9,7 @@ mod actions;
 mod agent;
 mod agent_state;
 mod skills_state;
+mod templates_state;
 
 #[cfg(test)]
 mod agent_tests;
@@ -19,6 +20,8 @@ mod media;
 mod menu;
 #[cfg(test)]
 mod phase4_tests;
+#[cfg(test)]
+mod phase5_tests;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -42,6 +45,9 @@ fn main() {
         scenes: state::scenes(),
         poll: Some(state::poll),
         on_key: Some(views::workspace::handle_key),
+        setup: Some(|state: &mut state::AppState, waker: rune::Waker| {
+            state.set_templates_waker(waker);
+        }),
         min_size: Some((layout::WINDOW_MIN_WIDTH, layout::WINDOW_MIN_HEIGHT)),
         ..AppSpec::new(
             framekit_core::APP_NAME,

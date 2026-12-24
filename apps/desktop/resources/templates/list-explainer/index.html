@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"title","type":"string","label":"Title","default":"How to launch a video in five steps","placeholder":"How to launch a video in five steps","maxLength":56},{"id":"intro","type":"string","label":"Intro","default":"A clear framework for turning a rough idea into a published film.","maxLength":180},{"id":"item_1_title","type":"string","label":"Point 1 title","default":"Start with the outcome","maxLength":36},{"id":"item_1_body","type":"string","label":"Point 1 body","default":"Write the single sentence your viewer should remember.","maxLength":140},{"id":"item_2_title","type":"string","label":"Point 2 title","default":"Collect the ingredients","maxLength":36},{"id":"item_2_body","type":"string","label":"Point 2 body","default":"Gather references, screenshots, music and voice notes in one folder.","maxLength":140},{"id":"item_3_title","type":"string","label":"Point 3 title","default":"Draft in seconds","maxLength":36},{"id":"item_3_body","type":"string","label":"Point 3 body","default":"Let your agent build a first cut and watch it render.","maxLength":140},{"id":"item_4_title","type":"string","label":"Point 4 title","default":"Polish and publish","maxLength":36},{"id":"item_4_body","type":"string","label":"Point 4 body","default":"Fix the issues panel, export the final file and share it.","maxLength":140},{"id":"outro","type":"string","label":"Outro","default":"Ready to make your next video?","maxLength":56},{"id":"brand_color","type":"color","label":"Brand color","default":"#F2633A"},{"id":"ink_color","type":"color","label":"Ink color","default":"#F6F3EC"},{"id":"background_color","type":"color","label":"Background color","default":"#0B0D10"},{"id":"voiceover_script","type":"string","label":"Voiceover script","default":"","placeholder":"Paste a voiceover script for your explainer\u2026","maxLength":2000}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <title>List Explainer</title>
+    <style>
+      @font-face { font-family: "Outfit"; src: url("assets/fonts/Outfit-Variable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; font-display: block; }
+      @font-face { font-family: "IBM Plex Mono"; src: url("assets/fonts/IBMPlexMono-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: block; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--background_color, #0B0D10); color: var(--ink_color, #F6F3EC); font-family: "Outfit", "Helvetica Neue", Arial, sans-serif; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--background_color, #0B0D10); }
+      section { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
+      .eyebrow { font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 24px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--brand_color, #F2633A); }
+      #scene-intro { background: radial-gradient(circle at 82% 22%, color-mix(in srgb, var(--brand_color, #F2633A) 30%, transparent), transparent 48%), var(--background_color, #0B0D10); }
+      #intro-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(246,243,236,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246,243,236,0.05) 1px, transparent 1px); background-size: 120px 120px; mask-image: linear-gradient(180deg, rgba(0,0,0,0.85), rgba(0,0,0,0.15)); }
+      #intro-copy { position: absolute; left: 120px; right: 260px; top: 270px; }
+      #intro-title { margin: 28px 0 0; font-size: 116px; line-height: 0.98; font-weight: 840; letter-spacing: -0.05em; color: var(--ink_color, #F6F3EC); text-wrap: balance; }
+      #intro-text { margin: 40px 0 0; max-width: 1080px; font-size: 36px; line-height: 1.4; color: #9AA4B2; }
+      #intro-rule { width: 300px; height: 16px; margin-top: 52px; border-radius: 8px; background: var(--brand_color, #F2633A); transform-origin: left center; }
+      #intro-mark { position: absolute; right: 120px; top: 120px; font-family: "IBM Plex Mono", monospace; font-size: 24px; letter-spacing: 0.14em; color: var(--ink_color, #F6F3EC); opacity: 0.55; }
+      #scene-items { background: var(--background_color, #0B0D10); }
+      #items-head { position: absolute; left: 120px; right: 120px; top: 88px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #26303C; padding-bottom: 26px; }
+      #items-head-title { font-size: 30px; font-weight: 650; letter-spacing: -0.01em; color: #9AA4B2; max-width: 1300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .item { position: absolute; left: 120px; right: 120px; top: 230px; bottom: 190px; display: flex; align-items: center; gap: 86px; opacity: 0; }
+      .item-num { width: 360px; flex: none; font-family: "IBM Plex Mono", monospace; font-size: 250px; line-height: 1; color: var(--brand_color, #F2633A); letter-spacing: -0.04em; }
+      .item-copy { flex: 1; min-width: 0; }
+      .item-title { font-size: 88px; line-height: 1.03; font-weight: 800; letter-spacing: -0.045em; color: var(--ink_color, #F6F3EC); text-wrap: balance; }
+      .item-body { margin-top: 32px; max-width: 1040px; font-size: 38px; line-height: 1.38; color: #9AA4B2; }
+      #items-progress { position: absolute; left: 120px; bottom: 92px; display: flex; align-items: center; gap: 18px; }
+      .dot { width: 52px; height: 8px; border-radius: 4px; background: #26303C; }
+      #items-progress-label { margin-left: 18px; font-family: "IBM Plex Mono", monospace; font-size: 22px; letter-spacing: 0.14em; color: #9AA4B2; }
+      #items-sticker-note { position: absolute; right: 120px; bottom: 84px; }
+      #scene-outro { background: linear-gradient(135deg, var(--brand_color, #F2633A), #A93412 62%, #0B0D10 140%); }
+      #outro-inner { position: absolute; inset: 0; padding: 120px; display: flex; flex-direction: column; justify-content: space-between; }
+      #outro-title { max-width: 1480px; font-size: 142px; line-height: 0.95; font-weight: 860; letter-spacing: -0.06em; color: #0B0D10; text-wrap: balance; }
+      #outro-foot { display: flex; justify-content: space-between; align-items: center; font-family: "IBM Plex Mono", monospace; font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(11,13,16,0.72); }
+      #outro-pill { padding: 18px 38px; border-radius: 999px; background: #0B0D10; color: #F6F3EC; }
+
+      #intro-copy { opacity: 0; transform: translateY(60px); }
+      #intro-rule { transform: scaleX(0); }
+      #items-head { opacity: 0; transform: translateY(-24px); }
+      #outro-inner { opacity: 0; transform: translateY(50px); }
+      #outro-title { opacity: 0; transform: scale(0.94); }
+      #outro-pill { opacity: 0; transform: scale(0.8); }
+      #dot-1, #dot-2, #dot-3, #dot-4 { transform-origin: left center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-width="1920" data-height="1080" data-fps="30" data-duration="30">
+      <section id="scene-intro">
+        <div id="intro-grid"></div>
+        <div id="intro-mark">FRAMEKIT · LIST EXPLAINER</div>
+        <div id="intro-copy">
+          <div class="eyebrow">Four things to know</div>
+          <h1 id="intro-title" data-var-text="title">How to launch a video in five steps</h1>
+          <p id="intro-text" data-var-text="intro">A clear framework for turning a rough idea into a published film.</p>
+          <div id="intro-rule"></div>
+        </div>
+      </section>
+      <section id="scene-items">
+        <div id="items-head">
+          <div id="items-head-title" data-var-text="title">How to launch a video in five steps</div>
+          <div class="eyebrow">List Explainer</div>
+        </div>
+        <div id="item-1" class="item">
+          <div class="item-num">01</div>
+          <div class="item-copy">
+            <div class="item-title" data-var-text="item_1_title">Start with the outcome</div>
+            <div class="item-body" data-var-text="item_1_body">Write the single sentence your viewer should remember.</div>
+          </div>
+        </div>
+        <div id="item-2" class="item">
+          <div class="item-num">02</div>
+          <div class="item-copy">
+            <div class="item-title" data-var-text="item_2_title">Collect the ingredients</div>
+            <div class="item-body" data-var-text="item_2_body">Gather references, screenshots, music and voice notes in one folder.</div>
+          </div>
+        </div>
+        <div id="item-3" class="item">
+          <div class="item-num">03</div>
+          <div class="item-copy">
+            <div class="item-title" data-var-text="item_3_title">Draft in seconds</div>
+            <div class="item-body" data-var-text="item_3_body">Let your agent build a first cut and watch it render.</div>
+          </div>
+        </div>
+        <div id="item-4" class="item">
+          <div class="item-num">04</div>
+          <div class="item-copy">
+            <div class="item-title" data-var-text="item_4_title">Polish and publish</div>
+            <div class="item-body" data-var-text="item_4_body">Fix the issues panel, export the final file and share it.</div>
+          </div>
+        </div>
+        <div id="items-progress">
+          <div id="dot-1" class="dot"></div>
+          <div id="dot-2" class="dot"></div>
+          <div id="dot-3" class="dot"></div>
+          <div id="dot-4" class="dot"></div>
+          <div id="items-progress-label">01 / 04</div>
+        </div>
+        <div id="items-sticker-note" class="eyebrow" style="color:#9AA4B2">5.2s per point</div>
+      </section>
+      <section id="scene-outro">
+        <div id="outro-inner">
+          <div class="eyebrow" style="color:#0B0D10">Framekit · List Explainer</div>
+          <div id="outro-title" data-var-text="outro">Ready to make your next video?</div>
+          <div id="outro-foot">
+            <span>From idea to launch</span>
+            <span id="outro-pill">Make yours</span>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const vars = (() => {
+        try {
+          if (window.__hyperframes && typeof window.__hyperframes.getVariables === "function") {
+            return window.__hyperframes.getVariables() || {};
+          }
+        } catch (e) {}
+        return {};
+      })();
+      const brandColor = vars.brand_color || "#F2633A";
+      const tl = gsap.timeline({ paused: true });
+      const plan = [
+        ["#scene-intro", { opacity: 1, duration: 0.45, ease: "power2.out" }, 0.0],
+        ["#intro-copy", { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" }, 0.25],
+        ["#intro-rule", { scaleX: 1, duration: 0.7, ease: "power3.out" }, 0.9],
+        ["#scene-intro", { opacity: 0, duration: 0.45, ease: "power2.in" }, 4.55],
+        ["#scene-items", { opacity: 1, duration: 0.4, ease: "power2.out" }, 4.8],
+        ["#items-head", { y: 0, opacity: 1, duration: 0.55, ease: "power3.out" }, 4.9],
+        ["#item-1", { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 5.2],
+        ["#dot-1", { scaleX: 2.4, backgroundColor: brandColor, duration: 0.3 }, 5.2],
+        ["#item-1", { opacity: 0, y: -40, duration: 0.35, ease: "power2.in" }, 9.55],
+        ["#item-2", { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 10.15],
+        ["#dot-2", { scaleX: 2.4, backgroundColor: brandColor, duration: 0.3 }, 10.15],
+        ["#item-2", { opacity: 0, y: -40, duration: 0.35, ease: "power2.in" }, 14.55],
+        ["#item-3", { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 15.15],
+        ["#dot-3", { scaleX: 2.4, backgroundColor: brandColor, duration: 0.3 }, 15.15],
+        ["#item-3", { opacity: 0, y: -40, duration: 0.35, ease: "power2.in" }, 19.55],
+        ["#item-4", { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 20.15],
+        ["#dot-4", { scaleX: 2.4, backgroundColor: brandColor, duration: 0.3 }, 20.15],
+        ["#item-4", { opacity: 0, y: -40, duration: 0.35, ease: "power2.in" }, 24.55],
+        ["#scene-items", { opacity: 0, duration: 0.4, ease: "power2.in" }, 24.8],
+        ["#scene-outro", { opacity: 1, duration: 0.5, ease: "power2.out" }, 24.8],
+        ["#outro-inner", { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" }, 25.0],
+        ["#outro-title", { scale: 1, opacity: 1, duration: 0.75, ease: "power4.out" }, 25.25],
+        ["#outro-pill", { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }, 26.0],
+      ];
+      for (const [target, vars, at] of plan) {
+        tl.to(target, vars, at);
+      }
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

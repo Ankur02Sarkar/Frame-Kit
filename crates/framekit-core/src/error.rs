@@ -22,6 +22,7 @@ pub enum CoreError {
     NotFound(String),
     InvalidProjectsDir(String),
     ProjectExists(String),
+    Template(String),
 }
 
 impl CoreError {
@@ -62,6 +63,7 @@ impl fmt::Display for CoreError {
             Self::NotFound(id) => write!(f, "project not found: {id}"),
             Self::InvalidProjectsDir(message) => write!(f, "{message}"),
             Self::ProjectExists(path) => write!(f, "project folder already exists: {path}"),
+            Self::Template(message) => write!(f, "{message}"),
         }
     }
 }

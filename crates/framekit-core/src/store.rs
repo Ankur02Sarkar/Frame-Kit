@@ -75,7 +75,7 @@ impl ProjectStore {
         Ok(ProjectSummary::new(meta, dir))
     }
 
-    fn reserve_project_dir(&self, slug: &str) -> CoreResult<PathBuf> {
+    pub(crate) fn reserve_project_dir(&self, slug: &str) -> CoreResult<PathBuf> {
         for _ in 0..8 {
             let candidate_id = Uuid::new_v4().to_string();
             let folder = format!("{slug}-{}", short_id(&candidate_id));

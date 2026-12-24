@@ -23,6 +23,20 @@ export interface TtsContext {
   defaultVoice?: string | null;
 }
 
+export interface ContextTemplateValue {
+  id: string;
+  label: string;
+  kind: string;
+  value: string;
+}
+
+export interface ContextTemplate {
+  id: string;
+  name: string;
+  version: string;
+  values: ContextTemplateValue[];
+}
+
 export interface ContextSnapshot {
   projectId: string;
   name: string;
@@ -36,6 +50,7 @@ export interface ContextSnapshot {
   references: ContextReference[];
   selection: string | null;
   model: string | null;
+  template?: ContextTemplate | null;
 }
 
 export interface AgentContextPayload {
@@ -95,6 +110,40 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
     });
   }
   const ttsRaw = isRecord(snapshotRaw.tts) ? snapshotRaw.tts : {};
+  let template: ContextTemplate | null = null;
+  if (isRecord(snapshotRaw.template)) {
+    const valuesRaw = Array.isArray(snapshotRaw.template.values)
+      ? snapshotRaw.template.values
+      : [];
+    const values: ContextTemplateValue[] = [];
+    for (const item of valuesRaw) {
+      if (!isRecord(item) || typeof item.id !== "string") continue;
+      values.push({
+        id: item.id,
+        label: typeof item.label === "string" ? item.label : item.id,
+        kind: typeof item.kind === "string" ? item.kind : "text",
+        value:
+          typeof item.value === "string"
+            ? item.value
+            : String(item.value ?? ""),
+      });
+    }
+    template = {
+      id:
+        typeof snapshotRaw.template.id === "string"
+          ? snapshotRaw.template.id
+          : "",
+      name:
+        typeof snapshotRaw.template.name === "string"
+          ? snapshotRaw.template.name
+          : "",
+      version:
+        typeof snapshotRaw.template.version === "string"
+          ? snapshotRaw.template.version
+          : "",
+      values,
+    };
+  }
   const snapshot: ContextSnapshot = {
     projectId:
       typeof snapshotRaw.projectId === "string" ? snapshotRaw.projectId : "",
@@ -115,6 +164,7 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
     references,
     selection: stringOrNull(snapshotRaw.selection),
     model: stringOrNull(snapshotRaw.model),
+    template,
   };
   const block =
     typeof raw.block === "string" && raw.block.includes("<framekit_context>")
@@ -139,6 +189,14 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
   lines.push(
     "Files: AGENTS.md (project brief), design.md (style brief), index.html (root composition)",
   );
+  if (snapshot.template) {
+    lines.push(
+      `Template: ${snapshot.template.name} (${snapshot.template.id} v${snapshot.template.version}) — preserve these values unless the user asks to change them:`,
+    );
+    for (const value of snapshot.template.values) {
+      lines.push(`- ${value.label} (${value.id}): ${value.value}`);
+    }
+  }
   lines.push(
     "Active skills (call `framekit skill get <uid>` for the full instructions):",
   );
@@ -238,6 +296,46 @@ export function contextChangeLines(
     lines.push(
       `Timeline selection: ${previous.selection ?? "none"} → ${next.selection ?? "none"}`,
     );
+  }
+  const prevTemplate = previous.template ?? null;
+  const nextTemplate = next.template ?? null;
+  if (JSON.stringify(prevTemplate) !== JSON.stringify(nextTemplate)) {
+    if (prevTemplate && nextTemplate) {
+      if (
+        prevTemplate.id !== nextTemplate.id ||
+        prevTemplate.name !== nextTemplate.name ||
+        prevTemplate.version !== nextTemplate.version
+      ) {
+        lines.push(
+          `Template: ${prevTemplate.name} (${prevTemplate.id}) → ${nextTemplate.name} (${nextTemplate.id})`,
+        );
+      }
+      for (const value of nextTemplate.values) {
+        const oldValue = prevTemplate.values.find(
+          (item) => item.id === value.id,
+        );
+        if (!oldValue) {
+          lines.push(
+            `Template value added ${value.label} (${value.id}): ${value.value}`,
+          );
+        } else if (oldValue.value !== value.value) {
+          lines.push(
+            `Template value ${value.label} (${value.id}): ${oldValue.value} → ${value.value}`,
+          );
+        }
+      }
+      for (const oldValue of prevTemplate.values) {
+        if (!nextTemplate.values.some((item) => item.id === oldValue.id)) {
+          lines.push(
+            `Template value removed ${oldValue.label} (${oldValue.id})`,
+          );
+        }
+      }
+    } else if (!prevTemplate && nextTemplate) {
+      lines.push(`Template: ${nextTemplate.name} (${nextTemplate.id})`);
+    } else if (prevTemplate && !nextTemplate) {
+      lines.push(`Template removed: ${prevTemplate.name} (${prevTemplate.id})`);
+    }
   }
   return lines;
 }

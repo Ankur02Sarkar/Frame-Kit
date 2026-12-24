@@ -95,3 +95,60 @@ export function aspectResolution(aspect: string): [number, number] {
       return [1920, 1080];
   }
 }
+
+export interface TemplateRecordVariable {
+  id: string;
+  label: string;
+  kind: string;
+  value: unknown;
+}
+
+export interface TemplateRecord {
+  templateId: string;
+  templateName: string;
+  templateVersion: string;
+  prompt: string;
+  appliedAt: string;
+  variables: TemplateRecordVariable[];
+}
+
+export function readTemplateRecord(projectDir: string): TemplateRecord | null {
+  try {
+    const path = join(projectDir, ".framekit", "template.json");
+    if (!existsSync(path)) return null;
+    const parsed = JSON.parse(readFileSync(path, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    const variablesRaw = Array.isArray(parsed.variables)
+      ? parsed.variables
+      : [];
+    const variables: TemplateRecordVariable[] = [];
+    for (const item of variablesRaw) {
+      if (!item || typeof item !== "object") continue;
+      const record = item as Record<string, unknown>;
+      if (typeof record.id !== "string") continue;
+      variables.push({
+        id: record.id,
+        label: typeof record.label === "string" ? record.label : record.id,
+        kind: typeof record.kind === "string" ? record.kind : "text",
+        value: record.value ?? null,
+      });
+    }
+    return {
+      templateId:
+        typeof parsed.templateId === "string" ? parsed.templateId : "",
+      templateName:
+        typeof parsed.templateName === "string" ? parsed.templateName : "",
+      templateVersion:
+        typeof parsed.templateVersion === "string"
+          ? parsed.templateVersion
+          : "",
+      prompt: typeof parsed.prompt === "string" ? parsed.prompt : "",
+      appliedAt: typeof parsed.appliedAt === "string" ? parsed.appliedAt : "",
+      variables,
+    };
+  } catch {
+    return null;
+  }
+}

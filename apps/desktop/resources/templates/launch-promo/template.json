@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "id": "launch-promo",
+  "name": "Launch Promo",
+  "tagline": "A polished product launch film in 20 seconds.",
+  "description": "A 16:9 product launch promo with an animated brand intro, headline, three feature cards over a screenshot slot and a call-to-action finale. Swap colors, copy, logo and screenshot without touching timing.",
+  "version": "1.0.0",
+  "aspect": "16:9",
+  "fps": 30,
+  "duration": 20,
+  "tags": [
+    "promo",
+    "product",
+    "launch",
+    "16:9"
+  ],
+  "cover": "cover.png",
+  "preview": "preview.mp4",
+  "prompt": "Customize this Launch Promo template with my product content. Keep the scene structure, typography and motion system unless I ask for a restyle. Read AGENTS.md for the template values, update the composition and validate with framekit hf lint and framekit look.",
+  "requiredSkills": [
+    "framekit/core",
+    "framekit/hyperframes",
+    "framekit/hyperframes-cli"
+  ],
+  "capabilities": [],
+  "license": "Original work (Framekit); fonts under SIL OFL",
+  "source": "bundled:framekit",
+  "variables": [
+    {
+      "id": "product_name",
+      "type": "text",
+      "label": "Product name",
+      "description": "Short brand label shown in the intro and finale.",
+      "required": true,
+      "default": "Aurora",
+      "placeholder": "Aurora",
+      "maxLength": 24,
+      "group": "Brand"
+    },
+    {
+      "id": "logo",
+      "type": "media",
+      "label": "Logo",
+      "description": "Square or transparent logo image.",
+      "required": false,
+      "default": "assets/template/logo-default.svg",
+      "mediaKind": "image",
+      "accept": [
+        "svg",
+        "png",
+        "jpg",
+        "jpeg",
+        "webp"
+      ],
+      "group": "Brand"
+    },
+    {
+      "id": "brand_color",
+      "type": "color",
+      "label": "Brand color",
+      "description": "Primary accent.",
+      "required": true,
+      "default": "#F2633A",
+      "group": "Brand"
+    },
+    {
+      "id": "accent_color",
+      "type": "color",
+      "label": "Accent color",
+      "description": "Secondary highlight.",
+      "required": true,
+      "default": "#5FD4C4",
+      "group": "Brand"
+    },
+    {
+      "id": "headline",
+      "type": "text",
+      "label": "Headline",
+      "description": "Main value proposition on the headline scene.",
+      "required": true,
+      "default": "Ship your next idea faster",
+      "placeholder": "Ship your next idea faster",
+      "maxLength": 56,
+      "group": "Copy"
+    },
+    {
+      "id": "subhead",
+      "type": "longtext",
+      "label": "Subheadline",
+      "description": "Supporting sentence under the headline.",
+      "required": false,
+      "default": "A calmer workspace for planning, building and launching your product.",
+      "maxLength": 160,
+      "group": "Copy"
+    },
+    {
+      "id": "feature_1",
+      "type": "text",
+      "label": "Feature 1",
+      "description": "Short feature title.",
+      "required": true,
+      "default": "One shared plan",
+      "maxLength": 36,
+      "group": "Features"
+    },
+    {
+      "id": "feature_2",
+      "type": "text",
+      "label": "Feature 2",
+      "description": "Short feature title.",
+      "required": true,
+      "default": "Live progress, no status meetings",
+      "maxLength": 36,
+      "group": "Features"
+    },
+    {
+      "id": "feature_3",
+      "type": "text",
+      "label": "Feature 3",
+      "description": "Short feature title.",
+      "required": true,
+      "default": "Launch-ready in one click",
+      "maxLength": 36,
+      "group": "Features"
+    },
+    {
+      "id": "cta",
+      "type": "text",
+      "label": "Call to action",
+      "description": "Closing line with the action or URL.",
+      "required": true,
+      "default": "Start free at aurora.app",
+      "placeholder": "Start free at aurora.app",
+      "maxLength": 56,
+      "group": "Copy"
+    },
+    {
+      "id": "screenshot",
+      "type": "media",
+      "label": "Product screenshot",
+      "description": "Landscape screenshot shown behind the headline and features.",
+      "required": false,
+      "default": "assets/template/screenshot-default.svg",
+      "mediaKind": "image",
+      "accept": [
+        "png",
+        "jpg",
+        "jpeg",
+        "webp",
+        "svg"
+      ],
+      "group": "Media"
+    }
+  ]
+}

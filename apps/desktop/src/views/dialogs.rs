@@ -18,6 +18,9 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         ActiveDialog::ConfirmDeleteProject(id) => delete_project_dialog(state, id, k, p, layer),
         ActiveDialog::ConfirmDeleteBroken(dir) => delete_broken_dialog(state, dir, k, p, layer),
         ActiveDialog::AddReference => add_reference_dialog(state, k, p, layer),
+        ActiveDialog::UseTemplate(_) => {
+            crate::views::templates::build_use_dialog(state, k, p, layer)
+        }
     }
 }
 

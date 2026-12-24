@@ -12,7 +12,6 @@ use crate::views::{page_column, page_heading, scroll_page};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Placeholder {
-    Templates,
     Voices,
 }
 
@@ -28,28 +27,6 @@ struct PlaceholderCopy {
 
 fn copy(kind: Placeholder) -> PlaceholderCopy {
     match kind {
-        Placeholder::Templates => PlaceholderCopy {
-            title: "Templates",
-            heading: "Start from a finished film",
-            eyebrow: "START FROM A FINISHED IDEA",
-            detail: "Pre-built HyperFrames videos you can replicate with your own content. Pick a template, fill in its variables and let your connected agent produce the first cut.",
-            phase: "Coming in Phase 5",
-            icon: &icons::TEMPLATES,
-            bullets: [
-                (
-                    "Bundled starter films",
-                    "Title cards, product reveals and social cuts that render offline.",
-                ),
-                (
-                    "Editable variables",
-                    "Swap headline, media and voiceover without touching timing code.",
-                ),
-                (
-                    "Clone into Projects",
-                    "One click creates a ready HyperFrames project you own.",
-                ),
-            ],
-        },
         Placeholder::Voices => PlaceholderCopy {
             title: "Voices",
             heading: "Local voice, one click away",

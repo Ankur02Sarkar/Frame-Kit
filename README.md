@@ -4,26 +4,28 @@ Framekit is a native desktop studio for agent-made video, built with [Rune](http
 
 The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
 
-**Status:** Phase 4 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, and the **Skills system**: bundled Framekit Core + official HyperFrames `0.10.63` skills (locked, offline-patched), user skills installed from folders, an agent-facing `framekit` CLI (`skill`, `hf`, `look`, `render`, `project`, with session/project shims), system guidance + `<framekit_context>` injection with change notes/compaction resend, live watcher timeline refresh, and a workspace **Project issues** lint/check panel. Templates, TTS and music arrive in their planned phases. See [docs/adr](docs/adr), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
+**Status:** Phase 5 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), and **Templates**: four original HyperFrames templates (Launch Promo, Social Reel, Kinetic Title, List Explainer) with real covers/playable previews, a searchable/filterable gallery, looping detail preview, typed use-template form with media pickers, safe value baking into cloned projects, template-aware agent context and `framekit template info`. TTS and music arrive in their planned phases. See [docs/adr](docs/adr), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
 ```text
 apps/
-  desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock/Project issues, Skills + Agents screens, export, settings, onboarding, media + agent supervisors; resources include fonts, system prompt and bundled skills
+  desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock/Project issues, Templates + Skills + Agents screens, export, settings, onboarding, media + agent supervisors; resources include fonts, system prompt, bundled skills and four templates
   web/       React Router 8 + Tailwind v4 + shadcn/ui + Outfit site (worker framekit-web)
   api/       Hono 5 API (worker framekit-api)
 crates/
-  framekit-core/  Pure Rust domain crate: paths, settings v3, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, agent context, agent prefs, setup, diagnostics, tokens
+  framekit-core/  Pure Rust domain crate: paths, settings v3, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, templates, agent context, agent prefs, setup, diagnostics, tokens
 services/
-  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts), `framekit` CLI (skill/hf/look/render/project + shims), IPC, Phase 0 spikes
+  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts), `framekit` CLI (skill/hf/look/render/project/template + shims), IPC, Phase 0 spikes
 design/      tokens.json — single source for Rust and CSS design tokens
-scripts/     design token generator, HyperFrames skills sync/lock verifier, future license helpers
+scripts/     design token generator, HyperFrames skills sync/lock verifier, template preview renderer, future license helpers
 docs/adr/    Architecture decision records
 docs/snapshots/phase-1/  Reviewed dark/light headless reference snapshots (shell)
 docs/snapshots/phase-2/  Reviewed workspace/player/timeline/export/engine snapshots
 docs/snapshots/phase-3/  Reviewed Agents/dock/chat/permission/model-picker snapshots
 docs/snapshots/phase-4/  Reviewed Skills/dock-skills/issues-dialog snapshots
+docs/snapshots/phase-5/  Reviewed Templates gallery/detail/form/empty/error snapshots
+docs/templates.md         Template authoring, variable schema, clone semantics and previews
 docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
 docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
@@ -71,7 +73,7 @@ Run from the repository root unless noted:
 
 ### Desktop scenes and reference snapshots
 
-Headless scenes (`--list-scenes` prints them): Phase 1 shell scenes (`home-empty`, `home-projects`, `home-broken`, `project`, `templates`, `voices`, `skills`, `agents`, `settings`, `onboarding`, `onboarding-step2`, `onboarding-step3`, `new-project`, `rename`, `confirm-delete`, `toast`) plus Phase 2 (`workspace-no-engine`, `workspace-installing`, `workspace-no-preview`, `workspace-preview`, `workspace-playing`, `workspace-rendering`, `workspace-stale`, `workspace-error`, `export-dialog`, `export-progress`, `settings-components`, `settings-components-installed`, `onboarding-engine`) and Phase 3 (`agents-signing-in`, `agents-diagnostics`, `agents-error`, `onboarding-agent`, `settings-agents`, `dock-empty`, `dock-chat`, `dock-streaming`, `dock-permission`, `dock-model-picker`, `dock-signed-out`, `dock-missing`, `dock-outdated`, `dock-error`, `dock-crash`). The bare `agents` scene now renders the real Agents screen.
+Headless scenes (`--list-scenes` prints them): Phase 1 shell scenes (`home-empty`, `home-projects`, `home-broken`, `project`, `templates`, `voices`, `skills`, `agents`, `settings`, `onboarding`, `onboarding-step2`, `onboarding-step3`, `new-project`, `rename`, `confirm-delete`, `toast`) plus Phase 2 (`workspace-no-engine`, `workspace-installing`, `workspace-no-preview`, `workspace-preview`, `workspace-playing`, `workspace-rendering`, `workspace-stale`, `workspace-error`, `export-dialog`, `export-progress`, `settings-components`, `settings-components-installed`, `onboarding-engine`) and Phase 3 (`agents-signing-in`, `agents-diagnostics`, `agents-error`, `onboarding-agent`, `settings-agents`, `dock-empty`, `dock-chat`, `dock-streaming`, `dock-permission`, `dock-model-picker`, `dock-signed-out`, `dock-missing`, `dock-outdated`, `dock-error`, `dock-crash`), Phase 4 (`skills-hyperframes`, `skills-extras`, `skills-disabled`, `skills-empty-extras`, `dock-skills-popover`, `dock-project-updated`, `issues-dialog`, `issues-unavailable`) and Phase 5 (`templates-detail`, `templates-social`, `templates-list-detail`, `templates-filter`, `templates-form`, `templates-form-errors`, `templates-form-media`, `templates-form-large`, `templates-empty`, `templates-error`). The bare `agents`, `skills` and `templates` scenes render the real Agents, Skills and Templates screens.
 
 Use an isolated data folder for snapshots so they never touch your real library:
 
@@ -80,9 +82,9 @@ FRAMEKIT_HOME=/tmp/framekit-snap cargo run -p framekit-desktop -- \
   --snap target/snaps/home-dark.png --scene home-projects --size 1440x900 --scale 1 --theme dark --chrome
 ```
 
-Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/phase-1/), [`docs/snapshots/phase-2/`](docs/snapshots/phase-2/), [`docs/snapshots/phase-3/`](docs/snapshots/phase-3/) and [`docs/snapshots/phase-4/`](docs/snapshots/phase-4/).
+Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/phase-1/), [`docs/snapshots/phase-2/`](docs/snapshots/phase-2/), [`docs/snapshots/phase-3/`](docs/snapshots/phase-3/), [`docs/snapshots/phase-4/`](docs/snapshots/phase-4/) and [`docs/snapshots/phase-5/`](docs/snapshots/phase-5/).
 
-### Desktop app architecture (Phase 4)
+### Desktop app architecture (Phase 5)
 
 - `apps/desktop/src/main.rs` — `AppSpec`, scenes, native menu wiring, fonts and color scheme.
 - `apps/desktop/src/state.rs` — `AppState`, `Startup`, headless scenes, toast expiry and poll loop.
@@ -98,6 +100,9 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - `crates/framekit-core/src/agent_context.rs` — deterministic `<framekit_context>` block, fingerprint, change diff.
 - `services/runtime/src/cli/` + `bin/framekit.mjs` — agent-facing CLI and shims; `src/media/hyperframes.ts` shares managed env/args with media-host.
 - `scripts/sync-hyperframes-skills.mjs` + `scripts/hyperframes-skills.lock.json` — pinned HyperFrames skill sync and drift check.
+- `crates/framekit-core/src/templates.rs` — template manifest/HTML contract validation, typed variable validation, safe value application, clone + `.framekit/template.json`, AGENTS/design generation.
+- `apps/desktop/src/templates_state.rs` + `apps/desktop/src/views/templates.rs` — Templates catalogue/covers/filters/preview player, use-template form, clone flow and dialog.
+- `apps/desktop/resources/templates/` — Launch Promo, Social Reel, Kinetic Title, List Explainer with local fonts/GSAP, covers and previews; `scripts/render-template-previews.mjs` regenerates covers/previews.
 - `apps/desktop/src/views/workspace.rs` — topbar (project actions, Agent toggle, preview status, Export…), Stage (player/error/no-preview/rendering/engine setup), compact-aware transport bar, timeline dock, export dialog, workspace keyboard shortcuts (incl. `Cmd/Ctrl+J` and Escape for dock popups/permissions).
 - `apps/desktop/src/views/agent_dock.rs` — workspace agent dock (harness menu, model picker trigger + searchable model dialog, dependent option menus, chat timeline, permission cards, composer/attachments) and its resize handle.
 - `apps/desktop/src/views/agents.rs` — Agents screen cards/actions/diagnostics and Settings Agents section.
@@ -105,6 +110,7 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - `apps/desktop/src/tests.rs` — Phase 1 headless UI tests (`T1-*`) and Phase 2 video pipeline tests (`T2-*`, incl. opt-in real desktop→media-host preview+export).
 - `apps/desktop/src/agent_tests.rs` — Phase 3 tests (`p3_*`): Agents/onboarding/settings wiring, dock layout/resize/collapse/shortcut, model picker, chat/tool/plan/permission/crash views, transcript restore, and a real desktop→agent-host roundtrip against the fake ACP harness.
 - `apps/desktop/src/phase4_tests.rs` — Phase 4 tests (`p4_*`): bundled catalogue/lock, folder install/enable/remove, Skills screen clicks, context payload, issues lint/check events, watcher timeline refresh, dock skills panel/notice, layout fit.
+- `apps/desktop/src/phase5_tests.rs` — Phase 5 tests (`p5_*`): gallery/filter/detail/empty/error, form validation/media copy/clone → workspace with pre-filled agent prompt, Escape/Enter, large-form scroll, scene fit.
 
 ### Data and project folders
 
@@ -148,6 +154,14 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - **Guidance and context:** `apps/desktop/resources/prompts/system.md` is sent natively when the harness advertises `sessionCapabilities.systemPrompt`, else as a first-message `<framekit_instructions>` block. `<framekit_context>` (project facts, active skills + mandatory HyperFrames policy, TTS not installed, references, selection) is sent on the first prompt; `<framekit_context_note>` only when it changes; the full block is resent after ACP compaction. Told state persists in `.framekit/agent.json`.
 - **Workspace loop:** watcher events refresh the timeline and mark preview stale, feed a “Project updated” dock notice, and trigger `project.lint` when the engine is installed. The topbar **Issues** pill opens a dialog with findings (severity, code, message, hint, relative file:line, snippet), **Recheck lint**, and a manual **Run full check** (`project.check`). The dock header shows a **Skills N** chip with an inline active-skills panel and link to the Skills screen.
 
+### Templates (Phase 5)
+
+- **Four bundled templates** under `apps/desktop/resources/templates/` (`launch-promo`, `social-reel`, `kinetic-title`, `list-explainer`) are complete offline HyperFrames projects with local Outfit/IBM Plex Mono `@font-face`, vendored GSAP, original placeholder media, a 640 px `cover.png` and a muted H.264 `preview.mp4`. All lint 0/0 and draft-render cleanly. See [docs/templates.md](docs/templates.md).
+- **Gallery/detail:** search, aspect and length filters, cover cards, and a 340 px detail panel with a muted looping native `Player` preview (cover fallback), description, required skills, optional TTS note (List Explainer) and variable summary. Leaving the screen stops the preview.
+- **Use-template dialog:** dynamic typed fields (text/longtext/color with swatches/number/boolean switch/enum chips/url/media pickers), inline field errors, scrollable body (450 px), Escape cancels/Enter creates. Media pickers filter by allowlist; chosen files are copied to `assets/template/<var>-<stem>-<hash>.<ext>`.
+- **Clone:** values are baked into root `data-composition-variables` and safe fallbacks (HTML/JSON escaped), written to `.framekit/template.json`, and listed in AGENTS.md; source templates are never modified. Project metadata carries `template: {id, name, version}`.
+- **Agent loop:** `<framekit_context>` lists template values and change notes report template value changes; after cloning the workspace opens with the agent dock expanded and the template prompt pre-filled in the composer (not sent). `framekit template info [--json]` reads the record.
+
 ### Phase 0 spikes
 
 Spikes live under `services/runtime/spikes/` and are documented in `docs/adr/`:
@@ -181,6 +195,8 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/snapshots/phase-2](docs/snapshots/phase-2) — reviewed workspace/player/timeline/export/engine snapshots
 - [docs/snapshots/phase-3](docs/snapshots/phase-3) — reviewed Agents/dock/chat/permission/model-picker snapshots
 - [docs/snapshots/phase-4](docs/snapshots/phase-4) — reviewed Skills/issues/dock snapshots
+- [docs/snapshots/phase-5](docs/snapshots/phase-5) — reviewed Templates gallery/detail/form/empty/error snapshots
+- [docs/templates.md](docs/templates.md) — template authoring, variable schema, cloning and previews
 - [docs/skills.md](docs/skills.md) — skills system and authoring guide
 - [docs/cli.md](docs/cli.md) — agent-facing CLI reference
 - [docs/adr/0001-desktop-rune.md](docs/adr/0001-desktop-rune.md)
@@ -193,3 +209,4 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0008-video-pipeline.md](docs/adr/0008-video-pipeline.md)
 - [docs/adr/0009-agent-host.md](docs/adr/0009-agent-host.md)
 - [docs/adr/0010-skills-context-loop.md](docs/adr/0010-skills-context-loop.md)
+- [docs/adr/0011-templates.md](docs/adr/0011-templates.md)

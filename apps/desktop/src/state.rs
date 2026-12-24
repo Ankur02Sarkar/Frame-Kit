@@ -116,6 +116,7 @@ pub enum ActiveDialog {
     ConfirmDeleteProject(String),
     ConfirmDeleteBroken(PathBuf),
     AddReference,
+    UseTemplate(String),
 }
 
 pub struct NewProjectForm {
@@ -221,6 +222,7 @@ pub struct AppState {
     pub agent_bg_rx: Receiver<AgentBackgroundEvent>,
     pub agent_ui: AgentUiState,
     pub skills: crate::skills_state::SkillsUi,
+    pub templates: crate::templates_state::TemplatesUi,
 }
 
 impl AppState {
@@ -267,6 +269,8 @@ impl AppState {
         let ffmpeg_status = components.status(FFMPEG_COMPONENT);
         let (bg_tx, bg_rx) = mpsc::channel();
         let (agent_bg_tx, agent_bg_rx) = mpsc::channel();
+        let templates =
+            crate::templates_state::TemplatesUi::from_resources(app_resources.as_deref());
         let mut state = Self {
             paths,
             app_resources,
@@ -309,6 +313,7 @@ impl AppState {
             agent_bg_rx,
             agent_ui: AgentUiState::default(),
             skills: crate::skills_state::SkillsUi::default(),
+            templates,
         };
         state.refresh_setup();
 
@@ -351,6 +356,9 @@ impl AppState {
             state.push_toast(ToastKind::Error, "Framekit", Some(warning));
         }
         state.refresh_skills();
+        if state.screen == Screen::Templates {
+            state.open_templates_screen();
+        }
         if state.screen == Screen::Project && state.selected.is_some() {
             crate::workspace::enter_workspace_public(&mut state);
         }
@@ -554,6 +562,9 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
     {
         changed = true;
     }
+    if state.poll_templates() {
+        changed = true;
+    }
 
     // Wake while playback, rendering, installs, thumbnails, waveforms or file watching need it.
     enum PollPace {
@@ -569,7 +580,10 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
     let agent_slow = state.agent_ui.pending_requests > 0
         || state.agent_ui.cards.iter().any(|card| card.sign_in_active)
         || (state.agent_ui.catalog_loading && state.agent_ui.catalog_harness.is_some());
-    let pace = if let Some(ws) = &state.workspace {
+    let template_preview = state.screen == Screen::Templates && state.templates.preview_active();
+    let pace = if template_preview {
+        PollPace::Fast
+    } else if let Some(ws) = &state.workspace {
         if ws.playing
             || ws.pending_restore.is_some()
             || ws.rendering
@@ -622,7 +636,25 @@ pub fn scenes() -> &'static [Scene] {
         ("home-empty", scene_home_empty),
         ("home-projects", scene_home_projects),
         ("project", scene_project),
-        ("templates", |s| scene_placeholder(s, Screen::Templates)),
+        ("templates", |s| s.template_scene_fixture("gallery")),
+        ("templates-detail", |s| s.template_scene_fixture("detail")),
+        ("templates-social", |s| s.template_scene_fixture("social")),
+        ("templates-filter", |s| s.template_scene_fixture("filter")),
+        ("templates-list-detail", |s| {
+            s.template_scene_fixture("list-detail")
+        }),
+        ("templates-form", |s| s.template_scene_fixture("form")),
+        ("templates-form-errors", |s| {
+            s.template_scene_fixture("form-errors")
+        }),
+        ("templates-form-media", |s| {
+            s.template_scene_fixture("form-media")
+        }),
+        ("templates-form-large", |s| {
+            s.template_scene_fixture("form-large")
+        }),
+        ("templates-empty", |s| s.template_scene_fixture("empty")),
+        ("templates-error", |s| s.template_scene_fixture("error")),
         ("voices", |s| scene_placeholder(s, Screen::Voices)),
         ("skills", scene_skills),
         ("skills-hyperframes", |s| {

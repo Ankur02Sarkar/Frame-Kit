@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "list-explainer",
+  "name": "List Explainer",
+  "tagline": "Turn four ideas into a clear, paced explainer.",
+  "description": "A 16:9 list explainer with a titled intro, four numbered points that animate one at a time, a closing outro and an optional voiceover script slot. Best for tutorials, frameworks and feature walkthroughs.",
+  "version": "1.0.0",
+  "aspect": "16:9",
+  "fps": 30,
+  "duration": 30,
+  "tags": [
+    "explainer",
+    "list",
+    "tutorial",
+    "16:9"
+  ],
+  "cover": "cover.png",
+  "preview": "preview.mp4",
+  "prompt": "Customize this List Explainer template with my content. Keep the four-point pacing, numbered layout and motion system unless I ask for a restyle. Read AGENTS.md for the template values, update the composition and validate with framekit hf lint and framekit look.",
+  "requiredSkills": [
+    "framekit/core",
+    "framekit/hyperframes",
+    "framekit/hyperframes-cli"
+  ],
+  "capabilities": [
+    {
+      "id": "tts",
+      "required": false,
+      "description": "Optional voiceover generation when local Kokoro TTS is installed (arrives in Phase 6)."
+    }
+  ],
+  "license": "Original work (Framekit); fonts under SIL OFL",
+  "source": "bundled:framekit",
+  "variables": [
+    {
+      "id": "title",
+      "type": "text",
+      "label": "Title",
+      "description": "Explainer title on the intro scene.",
+      "required": true,
+      "default": "How to launch a video in five steps",
+      "placeholder": "How to launch a video in five steps",
+      "maxLength": 56,
+      "group": "Intro"
+    },
+    {
+      "id": "intro",
+      "type": "longtext",
+      "label": "Intro",
+      "description": "One or two sentences setting up the list.",
+      "required": false,
+      "default": "A clear framework for turning a rough idea into a published film.",
+      "maxLength": 180,
+      "group": "Intro"
+    },
+    {
+      "id": "item_1_title",
+      "type": "text",
+      "label": "Point 1 title",
+      "required": true,
+      "default": "Start with the outcome",
+      "maxLength": 36,
+      "group": "Point 1"
+    },
+    {
+      "id": "item_1_body",
+      "type": "longtext",
+      "label": "Point 1 body",
+      "required": false,
+      "default": "Write the single sentence your viewer should remember.",
+      "maxLength": 140,
+      "group": "Point 1"
+    },
+    {
+      "id": "item_2_title",
+      "type": "text",
+      "label": "Point 2 title",
+      "required": true,
+      "default": "Collect the ingredients",
+      "maxLength": 36,
+      "group": "Point 2"
+    },
+    {
+      "id": "item_2_body",
+      "type": "longtext",
+      "label": "Point 2 body",
+      "required": false,
+      "default": "Gather references, screenshots, music and voice notes in one folder.",
+      "maxLength": 140,
+      "group": "Point 2"
+    },
+    {
+      "id": "item_3_title",
+      "type": "text",
+      "label": "Point 3 title",
+      "required": true,
+      "default": "Draft in seconds",
+      "maxLength": 36,
+      "group": "Point 3"
+    },
+    {
+      "id": "item_3_body",
+      "type": "longtext",
+      "label": "Point 3 body",
+      "required": false,
+      "default": "Let your agent build a first cut and watch it render.",
+      "maxLength": 140,
+      "group": "Point 3"
+    },
+    {
+      "id": "item_4_title",
+      "type": "text",
+      "label": "Point 4 title",
+      "required": true,
+      "default": "Polish and publish",
+      "maxLength": 36,
+      "group": "Point 4"
+    },
+    {
+      "id": "item_4_body",
+      "type": "longtext",
+      "label": "Point 4 body",
+      "required": false,
+      "default": "Fix the issues panel, export the final file and share it.",
+      "maxLength": 140,
+      "group": "Point 4"
+    },
+    {
+      "id": "outro",
+      "type": "text",
+      "label": "Outro",
+      "description": "Closing line shown on the final card.",
+      "required": true,
+      "default": "Ready to make your next video?",
+      "maxLength": 56,
+      "group": "Outro"
+    },
+    {
+      "id": "brand_color",
+      "type": "color",
+      "label": "Brand color",
+      "required": true,
+      "default": "#F2633A",
+      "group": "Style"
+    },
+    {
+      "id": "ink_color",
+      "type": "color",
+      "label": "Ink color",
+      "required": true,
+      "default": "#F6F3EC",
+      "group": "Style"
+    },
+    {
+      "id": "background_color",
+      "type": "color",
+      "label": "Background color",
+      "required": true,
+      "default": "#0B0D10",
+      "group": "Style"
+    },
+    {
+      "id": "voiceover_script",
+      "type": "longtext",
+      "label": "Voiceover script",
+      "description": "Optional narration script kept for the agent or a future TTS pass. It is not rendered into the video by this template.",
+      "required": false,
+      "default": "",
+      "placeholder": "Paste a voiceover script for your explainer\u2026",
+      "maxLength": 2000,
+      "group": "Optional"
+    }
+  ]
+}

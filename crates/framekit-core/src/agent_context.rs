@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 
 use crate::project::ProjectMeta;
 use crate::skills::{SkillCatalogue, SkillEntry, load_catalogue};
+use crate::templates::{TemplateVariableType, format_value_for_context, load_template_record};
 
 pub const CONTEXT_VERSION: u32 = 1;
 
@@ -42,6 +43,39 @@ pub struct TtsContext {
     pub default_voice: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextTemplateValue {
+    pub id: String,
+    pub label: String,
+    pub kind: TemplateVariableType,
+    pub value: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextTemplate {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub values: Vec<ContextTemplateValue>,
+}
+
+fn format_record_value(kind: TemplateVariableType, value: &serde_json::Value) -> String {
+    match kind {
+        TemplateVariableType::Boolean => match value.as_bool() {
+            Some(true) => "Yes".into(),
+            Some(false) => "No".into(),
+            None => value.to_string(),
+        },
+        TemplateVariableType::Media => value.as_str().unwrap_or_default().to_string(),
+        _ => match value {
+            serde_json::Value::String(text) => text.clone(),
+            other => other.to_string(),
+        },
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextSnapshot {
@@ -57,6 +91,8 @@ pub struct ContextSnapshot {
     pub references: Vec<ContextReference>,
     pub selection: Option<String>,
     pub model: Option<String>,
+    #[serde(default)]
+    pub template: Option<ContextTemplate>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -153,6 +189,18 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
         crate::scaffold::format_duration(snapshot.duration)
     ));
     out.push_str("Files: AGENTS.md (project brief), design.md (style brief), index.html (root composition)\n");
+    if let Some(template) = &snapshot.template {
+        out.push_str(&format!(
+            "Template: {} ({} v{}) — preserve these values unless the user asks to change them:\n",
+            template.name, template.id, template.version
+        ));
+        for value in &template.values {
+            out.push_str(&format!(
+                "- {} ({}): {}\n",
+                value.label, value.id, value.value
+            ));
+        }
+    }
     out.push_str("Active skills (call `framekit skill get <uid>` for the full instructions):\n");
     for skill in &snapshot.skills {
         let version = skill
@@ -219,6 +267,24 @@ pub fn build_agent_context(
         .map(context_skill)
         .collect();
     let references = collect_references(project_dir);
+    let template = load_template_record(project_dir).map(|record| ContextTemplate {
+        id: record.template_id,
+        name: record.template_name,
+        version: record.template_version,
+        values: record
+            .variables
+            .into_iter()
+            .map(|variable| ContextTemplateValue {
+                id: variable.id,
+                label: variable.label,
+                kind: variable.kind,
+                value: format_value_for_context(&format_record_value(
+                    variable.kind,
+                    &variable.value,
+                )),
+            })
+            .collect(),
+    });
     let snapshot = ContextSnapshot {
         project_id: meta.id.clone(),
         name: meta.name.clone(),
@@ -236,6 +302,7 @@ pub fn build_agent_context(
         references,
         selection: selection.map(str::to_string),
         model: model.map(str::to_string),
+        template,
     };
     let fingerprint = fingerprint(&snapshot);
     let block = render_context_block(&snapshot);
@@ -371,6 +438,47 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
             previous.selection.as_deref().unwrap_or("none"),
             next.selection.as_deref().unwrap_or("none")
         ));
+    }
+    if previous.template != next.template {
+        match (&previous.template, &next.template) {
+            (Some(old), Some(new)) => {
+                if old.id != new.id || old.name != new.name || old.version != new.version {
+                    lines.push(format!(
+                        "Template: {} ({}) → {} ({})",
+                        old.name, old.id, new.name, new.id
+                    ));
+                }
+                for value in &new.values {
+                    let old_value = old.values.iter().find(|item| item.id == value.id);
+                    match old_value {
+                        Some(old_value) if old_value.value != value.value => lines.push(format!(
+                            "Template value {} ({}): {} → {}",
+                            value.label, value.id, old_value.value, value.value
+                        )),
+                        None => lines.push(format!(
+                            "Template value added {} ({}): {}",
+                            value.label, value.id, value.value
+                        )),
+                        _ => {}
+                    }
+                }
+                for old_value in &old.values {
+                    if !new.values.iter().any(|item| item.id == old_value.id) {
+                        lines.push(format!(
+                            "Template value removed {} ({})",
+                            old_value.label, old_value.id
+                        ));
+                    }
+                }
+            }
+            (None, Some(new)) => {
+                lines.push(format!("Template: {} ({})", new.name, new.id));
+            }
+            (Some(old), None) => {
+                lines.push(format!("Template removed: {} ({})", old.name, old.id));
+            }
+            _ => {}
+        }
     }
     ContextDiff {
         changed: !lines.is_empty(),

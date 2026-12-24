@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "id": "social-reel",
+  "name": "Social Reel",
+  "tagline": "A punchy vertical reel with a hook, three points and a CTA.",
+  "description": "A 9:16 vertical social reel built for fast scrolling: animated hook over a b-roll slot, three punchy points and a bold call-to-action finish. Colors, copy and media are all variables.",
+  "version": "1.0.0",
+  "aspect": "9:16",
+  "fps": 30,
+  "duration": 14,
+  "tags": [
+    "social",
+    "reel",
+    "vertical",
+    "9:16"
+  ],
+  "cover": "cover.png",
+  "preview": "preview.mp4",
+  "prompt": "Customize this Social Reel template with my content. Keep the vertical pacing, large type and three-point structure unless I ask for a restyle. Read AGENTS.md for the template values, update the composition and validate with framekit hf lint and framekit look.",
+  "requiredSkills": [
+    "framekit/core",
+    "framekit/hyperframes",
+    "framekit/hyperframes-cli"
+  ],
+  "capabilities": [],
+  "license": "Original work (Framekit); fonts under SIL OFL",
+  "source": "bundled:framekit",
+  "variables": [
+    {
+      "id": "hook",
+      "type": "text",
+      "label": "Hook",
+      "description": "Opening line that stops the scroll.",
+      "required": true,
+      "default": "STOP SCROLLING",
+      "placeholder": "STOP SCROLLING",
+      "maxLength": 28,
+      "group": "Copy"
+    },
+    {
+      "id": "point_1",
+      "type": "text",
+      "label": "Point 1",
+      "description": "First punchy point.",
+      "required": true,
+      "default": "Show the idea in 3 seconds",
+      "maxLength": 48,
+      "group": "Points"
+    },
+    {
+      "id": "point_2",
+      "type": "text",
+      "label": "Point 2",
+      "description": "Second punchy point.",
+      "required": true,
+      "default": "Make every frame earn its place",
+      "maxLength": 48,
+      "group": "Points"
+    },
+    {
+      "id": "point_3",
+      "type": "text",
+      "label": "Point 3",
+      "description": "Third punchy point.",
+      "required": true,
+      "default": "End with one clear next step",
+      "maxLength": 48,
+      "group": "Points"
+    },
+    {
+      "id": "cta",
+      "type": "text",
+      "label": "Call to action",
+      "description": "Closing action line.",
+      "required": true,
+      "default": "Follow for more",
+      "placeholder": "Follow for more",
+      "maxLength": 32,
+      "group": "Copy"
+    },
+    {
+      "id": "brand_color",
+      "type": "color",
+      "label": "Brand color",
+      "description": "Primary accent and CTA background.",
+      "required": true,
+      "default": "#F2633A",
+      "group": "Style"
+    },
+    {
+      "id": "background_color",
+      "type": "color",
+      "label": "Background color",
+      "description": "Canvas color for the points scene.",
+      "required": true,
+      "default": "#0B0D10",
+      "group": "Style"
+    },
+    {
+      "id": "ink_color",
+      "type": "color",
+      "label": "Ink color",
+      "description": "Text color on dark scenes.",
+      "required": true,
+      "default": "#F6F3EC",
+      "group": "Style"
+    },
+    {
+      "id": "broll",
+      "type": "media",
+      "label": "B-roll video",
+      "description": "Short vertical background clip for the hook scene.",
+      "required": false,
+      "default": "assets/template/broll-default.mp4",
+      "mediaKind": "video",
+      "accept": [
+        "mp4",
+        "webm",
+        "mov"
+      ],
+      "group": "Media"
+    },
+    {
+      "id": "sticker",
+      "type": "media",
+      "label": "Sticker image",
+      "description": "Square accent sticker shown in the hook and finale.",
+      "required": false,
+      "default": "assets/template/sticker-default.svg",
+      "mediaKind": "image",
+      "accept": [
+        "svg",
+        "png",
+        "webp"
+      ],
+      "group": "Media"
+    }
+  ]
+}

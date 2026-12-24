@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "kinetic-title",
+  "name": "Kinetic Title",
+  "tagline": "A bold typographic opener that lands in seconds.",
+  "description": "A square kinetic typography title card with three motion variants (rise, sweep, zoom), a local Outfit display face and an IBM Plex Mono subtitle. Ideal for series openers, chapter cards and social title bumps.",
+  "version": "1.0.0",
+  "aspect": "1:1",
+  "fps": 30,
+  "duration": 7,
+  "tags": ["title", "kinetic", "opener", "square"],
+  "cover": "cover.png",
+  "preview": "preview.mp4",
+  "prompt": "Customize this Kinetic Title template with my content. Keep the kinetic typography system, timing and motion variant unless I ask for a restyle. Read AGENTS.md for the template values, then check the result with framekit hf lint and framekit look.",
+  "requiredSkills": ["framekit/core", "framekit/hyperframes", "framekit/hyperframes-cli"],
+  "capabilities": [],
+  "license": "Original work (Framekit); fonts under SIL OFL",
+  "source": "bundled:framekit",
+  "variables": [
+    {
+      "id": "title",
+      "type": "text",
+      "label": "Title",
+      "description": "The big kinetic headline.",
+      "required": true,
+      "default": "BOLD IDEAS",
+      "placeholder": "BOLD IDEAS",
+      "maxLength": 28,
+      "group": "Copy"
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "label": "Subtitle",
+      "description": "Small supporting line under the title.",
+      "required": false,
+      "default": "FRAMEKIT MOTION STUDY",
+      "placeholder": "Framekit motion study",
+      "maxLength": 48,
+      "group": "Copy"
+    },
+    {
+      "id": "brand_color",
+      "type": "color",
+      "label": "Brand color",
+      "description": "Accent used for the underline bar and corner marks.",
+      "required": true,
+      "default": "#F2633A",
+      "group": "Style"
+    },
+    {
+      "id": "background_color",
+      "type": "color",
+      "label": "Background color",
+      "description": "Full-frame canvas color.",
+      "required": true,
+      "default": "#0B0D10",
+      "group": "Style"
+    },
+    {
+      "id": "ink_color",
+      "type": "color",
+      "label": "Ink color",
+      "description": "Title and subtitle text color.",
+      "required": true,
+      "default": "#F6F3EC",
+      "group": "Style"
+    },
+    {
+      "id": "motion_variant",
+      "type": "enum",
+      "label": "Motion variant",
+      "description": "Entrance choreography for the headline.",
+      "required": true,
+      "default": "sweep",
+      "options": [
+        { "value": "rise", "label": "Rise" },
+        { "value": "sweep", "label": "Sweep" },
+        { "value": "zoom", "label": "Zoom" }
+      ],
+      "group": "Motion"
+    }
+  ]
+}

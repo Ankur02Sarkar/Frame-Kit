@@ -62,6 +62,9 @@ impl AppState {
         if screen != Screen::Project && self.workspace.is_some() {
             self.leave_workspace();
         }
+        if screen != Screen::Templates {
+            self.leave_templates_preview();
+        }
         if screen == Screen::Project && self.selected.is_none() {
             self.screen = Screen::Home;
             self.settings.last_screen = Screen::Home;
@@ -84,6 +87,10 @@ impl AppState {
             self.refresh_skills();
         }
         self.dialog = ActiveDialog::None;
+        self.templates.form = None;
+        if screen == Screen::Templates {
+            self.open_templates_screen();
+        }
         self.persist_settings();
         if screen == Screen::Project && self.workspace.is_none() {
             self.enter_workspace();

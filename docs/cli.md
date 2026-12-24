@@ -11,6 +11,7 @@ framekit skill list [--json] [--project <dir>]
 framekit skill get <uid|name> [--json]
 framekit skill path <uid|name>
 framekit project info [--json] [--project <dir>]
+framekit template info [--json] [--project <dir>]
 framekit hf <hyperframes args…>
 framekit look --at <seconds[,seconds…]> [--out <dir>] [--json] [--project <dir>]
 framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--json] [--project <dir>]
@@ -28,6 +29,10 @@ framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--
 - `skill path` prints the skill folder.
 - `project info --json` returns `{ id, name, projectDir, aspect, width, height, fps, duration,
   engine: { chromium, ffmpeg }, skills }`.
+- `template info` reads `.framekit/template.json` from a project cloned from a bundled template
+  and returns `{ templateId, templateName, templateVersion, prompt, appliedAt, projectDir,
+  variables: [{ id, label, kind, value }] }`. Projects without a template record fail with
+  exit code 1 (`validation_error`).
 - `hf` passes args to the bundled HyperFrames CLI (`node_modules/hyperframes/bin/hyperframes.mjs`)
   with managed Chrome/FFmpeg paths and private caches. Network-oriented subcommands are blocked
   (`cloud`, `lambda`, `cloudrun`, `share`, `publish`, `upgrade`, `update`, `usage`, `events`,
@@ -74,6 +79,7 @@ only when missing or carrying the `# framekit-managed-shim` marker, so an existi
 framekit skill list --json
 framekit skill get framekit/hyperframes
 framekit project info --json
+framekit template info --json
 framekit hf lint --json
 framekit hf check --json
 framekit look --at 0,1.5 --out preview/looks --json

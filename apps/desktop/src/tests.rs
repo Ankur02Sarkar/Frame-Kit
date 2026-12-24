@@ -249,7 +249,7 @@ fn t1_ui_nav_script_clicks_through_every_rail_destination() {
     assert_eq!(rt.state.screen, Screen::Home);
 
     for (key, screen, expected_key) in [
-        ("nav-templates", Screen::Templates, "placeholder-title"),
+        ("nav-templates", Screen::Templates, "templates-layout"),
         ("nav-voices", Screen::Voices, "placeholder-title"),
         ("nav-skills", Screen::Skills, "skills-summary"),
         ("nav-agents", Screen::Agents, "agents-auth-note"),

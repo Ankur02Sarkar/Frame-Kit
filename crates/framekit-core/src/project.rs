@@ -187,6 +187,14 @@ pub fn validate_duration(duration: f64) -> CoreResult<f64> {
     Ok((duration * 100.0).round() / 100.0)
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectTemplateRef {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectMeta {
@@ -202,6 +210,8 @@ pub struct ProjectMeta {
     pub aspect: Aspect,
     pub fps: u32,
     pub duration: f64,
+    #[serde(default)]
+    pub template: Option<ProjectTemplateRef>,
 }
 
 fn default_schema_version() -> u32 {
@@ -234,6 +244,7 @@ impl ProjectMeta {
             aspect,
             fps,
             duration,
+            template: None,
         })
     }
 

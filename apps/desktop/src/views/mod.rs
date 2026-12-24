@@ -17,6 +17,7 @@ pub mod onboarding;
 pub mod placeholders;
 pub mod settings;
 pub mod skills;
+pub mod templates;
 pub mod widgets;
 pub mod workspace;
 
@@ -31,9 +32,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>) -> El {
     let content = match state.screen {
         Screen::Home => home::view(state, &p, &k, cx.window_size().0, &mut screen_layer),
         Screen::Project => workspace::view(state, &p, &k, cx.window_size().0, &mut screen_layer),
-        Screen::Templates => {
-            placeholders::view(state, placeholders::Placeholder::Templates, &p, &k)
-        }
+        Screen::Templates => templates::view(state, &p, &k),
         Screen::Voices => placeholders::view(state, placeholders::Placeholder::Voices, &p, &k),
         Screen::Skills => skills::view(state, &p, &k),
         Screen::Agents => agents::view(state, &p, &k),

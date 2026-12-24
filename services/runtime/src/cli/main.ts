@@ -19,6 +19,7 @@ import {
   aspectResolution,
   findProjectDir,
   readProjectMeta,
+  readTemplateRecord,
   resolveDataDir,
 } from "./paths.ts";
 import {
@@ -383,6 +384,47 @@ async function commandRender(parsed: ParsedArgs): Promise<number> {
   return 0;
 }
 
+function commandTemplateInfo(parsed: ParsedArgs): number {
+  const sub = parsed.positional[0];
+  if (sub !== "info") {
+    throw rejected("usage: framekit template info [--json] [--project <dir>]");
+  }
+  const projectDir = resolveProject(parsed);
+  const record = readTemplateRecord(projectDir);
+  if (!record) {
+    throw rejected(
+      "this project was not created from a template",
+      "Only projects created from a bundled template have .framekit/template.json.",
+    );
+  }
+  const info = {
+    templateId: record.templateId,
+    templateName: record.templateName,
+    templateVersion: record.templateVersion,
+    prompt: record.prompt,
+    appliedAt: record.appliedAt,
+    projectDir,
+    variables: record.variables,
+  };
+  if (parsed.json) {
+    printJson(info);
+  } else {
+    process.stdout.write(
+      `${info.templateName} (${info.templateId} v${info.templateVersion})\n`,
+    );
+    for (const variable of info.variables) {
+      const value =
+        typeof variable.value === "string"
+          ? variable.value
+          : JSON.stringify(variable.value);
+      process.stdout.write(
+        `  ${variable.label} (${variable.id}, ${variable.kind}): ${value}\n`,
+      );
+    }
+  }
+  return 0;
+}
+
 function commandProjectInfo(parsed: ParsedArgs): number {
   const projectDir = resolveProject(parsed);
   const meta = buildProjectMetaOrThrow(projectDir);
@@ -516,6 +558,7 @@ Usage:
   framekit skill get <uid|name> [--json]
   framekit skill path <uid|name>
   framekit project info [--json] [--project <dir>]
+  framekit template info [--json] [--project <dir>]
   framekit hf <hyperframes args…>
   framekit look --at <seconds[,seconds…]> [--out <dir>] [--json] [--project <dir>]
   framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--json] [--project <dir>]
@@ -549,6 +592,9 @@ export async function main(argv: string[]): Promise<number> {
     if (command === "skill") return commandSkill(parsed);
     if (command === "project" && parsed.positional[0] === "info") {
       return commandProjectInfo(parsed);
+    }
+    if (command === "template" && parsed.positional[0] === "info") {
+      return commandTemplateInfo(parsed);
     }
     if (command === "project" && parsed.positional.length === 0) {
       throw rejected(
