@@ -77,17 +77,7 @@ pub fn app_resources_dir() -> Option<PathBuf> {
         return Some(PathBuf::from(raw));
     }
     let exe = env::current_exe().ok()?;
-    let macos = exe.parent()?;
-    let contents = macos.parent()?;
-    if macos.file_name().and_then(|name| name.to_str()) == Some("MacOS")
-        && contents.file_name().and_then(|name| name.to_str()) == Some("Contents")
-    {
-        let resources = contents.join("Resources");
-        if resources.is_dir() {
-            return Some(resources);
-        }
-    }
-    None
+    framekit_core::paths::app_resources_dir_for(&exe)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,6 +112,8 @@ pub enum ActiveDialog {
     MusicLibrary,
     ConfirmRemoveAudio(String),
     ConfirmDeleteClip(String),
+    Licenses,
+    Diagnostics,
 }
 
 pub struct NewProjectForm {
@@ -235,6 +227,9 @@ pub struct AppState {
     pub skills: crate::skills_state::SkillsUi,
     pub templates: crate::templates_state::TemplatesUi,
     pub live_cache: Option<rune::ImageCache>,
+    pub update: crate::release_state::UpdateUi,
+    pub licenses: Option<framekit_core::licenses::LicenseNotices>,
+    pub licenses_error: Option<String>,
 }
 
 impl AppState {
@@ -340,7 +335,11 @@ impl AppState {
             skills: crate::skills_state::SkillsUi::default(),
             templates,
             live_cache: None,
+            update: crate::release_state::UpdateUi::default(),
+            licenses: None,
+            licenses_error: None,
         };
+        state.reload_licenses();
         state.sync_tts_status();
         state.refresh_setup();
 
@@ -565,6 +564,13 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         changed = true;
     }
     if state.poll_audio() {
+        changed = true;
+    }
+    if state.poll_update() {
+        changed = true;
+    }
+    if state.clock > 0.5 && state.settings.check_for_updates && !state.update.auto_attempted {
+        state.maybe_auto_update_check();
         changed = true;
     }
     let agent_screen = state.screen == Screen::Agents
@@ -982,6 +988,54 @@ pub fn scenes() -> &'static [Scene] {
             crate::agent_state::attach_demo_dock(s, "crash");
         }),
         ("settings", scene_settings),
+        ("settings-update", |s| {
+            scene_settings(s);
+            crate::release_state::install_fake_update(s, "0.2.0", true);
+        }),
+        ("settings-update-current", |s| {
+            scene_settings(s);
+            crate::release_state::install_fake_update(s, framekit_core::APP_VERSION, false);
+        }),
+        ("settings-update-error", |s| {
+            scene_settings(s);
+            s.update.error =
+                Some("Could not reach the release server (offline or blocked).".into());
+        }),
+        ("settings-repair", |s| {
+            scene_settings(s);
+            s.chromium_status = ComponentStatus::RepairNeeded {
+                reason: "Checksum mismatch in chrome-headless-shell".into(),
+            };
+            s.refresh_setup();
+        }),
+        ("home-repair", |s| {
+            scene_settings(s);
+            s.screen = Screen::Home;
+            s.settings.last_screen = Screen::Home;
+            s.chromium_status = ComponentStatus::RepairNeeded {
+                reason: "Checksum mismatch in chrome-headless-shell".into(),
+            };
+            s.refresh_setup();
+        }),
+        ("licenses-dialog", |s| {
+            scene_settings(s);
+            s.reload_licenses();
+            s.dialog = ActiveDialog::Licenses;
+        }),
+        ("diagnostics-dialog", |s| {
+            scene_settings(s);
+            s.seed_demo_projects();
+            s.chromium_status = crate::workspace::fake_installed(
+                CHROMIUM_COMPONENT,
+                "/Applications/Framekit/runtime/components/chromium/158.0.8127.107",
+            );
+            s.ffmpeg_status = crate::workspace::fake_installed(
+                FFMPEG_COMPONENT,
+                "/Applications/Framekit/runtime/components/ffmpeg/6.1.1",
+            );
+            s.refresh_setup();
+            s.dialog = ActiveDialog::Diagnostics;
+        }),
         ("onboarding", scene_onboarding),
         ("onboarding-step2", |s| scene_onboarding_step(s, 1)),
         ("onboarding-agent", |s| {

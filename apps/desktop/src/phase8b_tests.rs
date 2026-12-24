@@ -178,7 +178,7 @@ fn p8b_settings_toggle_persists_schema_5_and_settings_shows_control() {
     let store = framekit_core::settings::SettingsStore::new(state.paths.settings_path());
     let loaded = store.load();
     assert!(loaded.settings.live_preview);
-    assert_eq!(loaded.settings.schema_version, 5);
+    assert_eq!(loaded.settings.schema_version, 6);
     state.toggle_live_preview();
     assert!(!state.settings.live_preview);
 

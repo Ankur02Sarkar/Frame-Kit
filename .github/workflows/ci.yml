@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: 24
+  RUNE_REV: 080b6271e3f0d3e15b2d7c0a718265217a6a8084
+
+jobs:
+  checks:
+    name: Workspace checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install workspace dependencies
+        run: bun install --frozen-lockfile
+      - name: Design tokens
+        run: bun run tokens:check
+      - name: Biome check
+        run: bun run check
+      - name: Skills lock check
+        run: bun run skills:check
+      - name: Third-party notices check
+        run: bun run licenses:check
+      - name: Runtime type-check and build
+        run: |
+          bun --filter @framekit/runtime check-types
+          bun run runtime:build
+      - name: Runtime tests
+        run: bun run runtime:test
+      - name: Rust format
+        run: cargo fmt --all -- --check
+      - name: Rust clippy
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p framekit-desktop --features spike --all-targets -- -D warnings
+      - name: Rust tests
+        run: |
+          cargo test --workspace
+          cargo test -p framekit-desktop --features spike
+
+  web-api:
+    name: Web and API checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Type-check
+        run: bun run check-types
+      - name: Build
+        run: bun run build
+      - name: Verify Cloudflare deploy configuration (dry-run, no credentials)
+        run: |
+          bun run --filter web deploy --dry-run
+          bun run --filter api deploy --dry-run
+
+  rune:
+    name: Rune check and bundle dry-run (macOS)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Rune CLI
+        run: cargo install rune-cli --git https://github.com/anomalyco/rune --rev "$RUNE_REV" --locked
+      - run: bun install --frozen-lockfile
+      - name: Rune check
+        run: |
+          rune check
+          rune check --pins-only
+      - name: Bundle dry-run
+        run: (cd apps/desktop && rune bundle --dry-run --json)
+
+  snapshot:
+    name: Headless snapshot smoke (macOS)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: bun install --frozen-lockfile
+      - name: Build desktop
+        run: cargo build -p framekit-desktop
+      - name: Render home snapshot and check overlaps
+        run: |
+          HOME_DIR="$RUNNER_TEMP/framekit-home"
+          mkdir -p "$HOME_DIR"
+          FRAMEKIT_HOME="$HOME_DIR" FRAMEKIT_APP_RESOURCES="$PWD/apps/desktop/resources" \
+            ./target/debug/framekit-desktop --snap "$RUNNER_TEMP/home.png" --tree "$RUNNER_TEMP/home.json" \
+            --scene home-projects --theme dark --size 1440x900 --chrome > "$RUNNER_TEMP/snap.log" 2>&1
+          grep -q "0 overlapping elements" "$RUNNER_TEMP/snap.log"

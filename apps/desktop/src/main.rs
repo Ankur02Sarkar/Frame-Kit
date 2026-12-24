@@ -34,6 +34,10 @@ mod phase7_tests;
 mod phase8_tests;
 #[cfg(test)]
 mod phase8b_tests;
+#[cfg(test)]
+mod phase9_tests;
+mod release_state;
+mod runtime_paths;
 mod state;
 #[cfg(test)]
 mod tests;

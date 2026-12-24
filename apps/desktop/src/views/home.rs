@@ -204,6 +204,8 @@ fn setup_item(item: SetupItem, p: &Palette) -> El {
                         )
                         .child(if item.ready {
                             widgets::pill(p, p.success.alpha(0.16), p.success, "Ready")
+                        } else if item.needs_repair {
+                            widgets::pill(p, p.warning.alpha(0.16), p.warning, "Repair needed")
                         } else {
                             widgets::pill(p, p.surface_overlay, p.text_muted, "Not ready")
                         }),

@@ -1,7 +1,6 @@
 //! Background agent-host supervisor and DTOs for harness cards, catalogs, sessions and events.
 
 use std::collections::BTreeMap;
-use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -439,14 +438,9 @@ fn run_worker(
 }
 
 fn log_stderr(stderr: impl std::io::Read, log_path: PathBuf) {
-    if let Some(parent) = log_path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
     let reader = BufReader::new(stderr);
     for line in reader.lines().map_while(Result::ok) {
-        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&log_path) {
-            let _ = writeln!(file, "{line}");
-        }
+        let _ = framekit_core::logging::append_log_line(&log_path, &line);
     }
 }
 

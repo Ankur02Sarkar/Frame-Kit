@@ -439,3 +439,32 @@ fn real_install_from_bundled_manifest() {
     assert_eq!(manager.status("chromium"), ComponentStatus::Missing);
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn unreachable_component_server_reports_download_error_without_writes() {
+    // Pick a loopback port, then close it so connections are refused immediately.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    drop(listener);
+    let root = temp_root("unreachable");
+    let manifest = manifest_for(
+        format!("http://127.0.0.1:{port}/fixture.zip"),
+        b"unused",
+        "0".repeat(64),
+    );
+    let manager = ComponentManager::new(manifest, root.join("components"));
+    let cancel = std::sync::atomic::AtomicBool::new(false);
+    let started = std::time::Instant::now();
+    let error = manager
+        .install("fake", &options(), &cancel, |_| {})
+        .expect_err("unreachable server should fail");
+    let message = error.to_string().to_lowercase();
+    assert!(
+        message.contains("download") || message.contains("http") || message.contains("connect"),
+        "unexpected error: {message}"
+    );
+    assert!(started.elapsed() < std::time::Duration::from_secs(30));
+    let install_dir = manager.install_dir("fake").expect("install dir");
+    assert!(!install_dir.join(".framekit-component.json").exists());
+    let _ = std::fs::remove_dir_all(&root);
+}

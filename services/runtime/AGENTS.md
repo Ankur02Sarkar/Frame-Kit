@@ -54,3 +54,10 @@
 - `src/live/preview.ts` — `LivePreviewSession`/`LivePreviewEngine`: loopback token static server, runtime+text-rendering HTML injection, headless Chrome launch (deterministic SwiftShader, host resolver blocked, muted, forced scale/profile), CDP client, `window.__player.renderSeek`/`__timelines` seek + rAF/fonts settle, `Page.captureScreenshot` JPEG q82 (or PNG), frame files pruned to 4 and cleaned on close.
 - `src/media-host.ts` — queued `live.open`/`live.seek`/`live.close`; config `liveDir` (desktop passes `<dataDir>/runtime/live-preview`), runtime script resolved from configured/config/cli-sibling/node_modules; errors map missing Chrome `ComponentMissing`, bad project `InvalidProject`, rest `RenderFailed`; `shutdown()` closes live session.
 - `src/live/bench.ts` + `scripts/bench-live-preview.mjs` — `bun run live:bench` gate benchmark (render, tracks, launch-promo; thresholds in `docs/live-preview-gate.json`; ADR 0015). Chrome-dependent tests in `test/live-preview.test.ts` skip when Chrome is missing.
+
+## Packaging build (Phase 9)
+
+- `tsconfig.build.json` enables `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`; `bun run build` (`tsc -p tsconfig.build.json`) emits runnable `.js` with rewritten `.js` import specifiers into `dist/` (entry `dist/media-host.js`, `dist/agent-host.js`, `dist/tts-host.js`, `dist/cli/main.js`).
+- `bin/framekit.mjs` prefers `dist/cli/main.js` when built, else `src/cli/main.ts`; the staged bundle copies `bin/` alongside `dist/`, `node/`, `node_modules/`, `package.json`.
+- `scripts/stage-runtime.mjs` prunes other-OS native binaries, optional harness SDK platform packages (`@anthropic-ai/claude-agent-sdk-*`, `@openai/codex-*`) and `onnxruntime-web` from the staged production `node_modules`; adapters use system-installed harnesses via `CLAUDE_CODE_EXECUTABLE`/`CODEX_PATH`.
+- `package.json` version is `0.1.0` to match `framekit_core::APP_VERSION`.

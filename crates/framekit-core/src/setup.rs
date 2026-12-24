@@ -17,6 +17,8 @@ pub struct SetupItem {
     pub detail: &'static str,
     pub phase: u8,
     pub ready: bool,
+    /// Set when an installed component exists but failed integrity checks.
+    pub needs_repair: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +55,7 @@ impl SetupStatus {
                 },
                 phase: 2,
                 ready: video_engine_ready,
+                needs_repair: false,
             },
             agent: SetupItem {
                 kind: SetupItemKind::Agent,
@@ -64,6 +67,7 @@ impl SetupStatus {
                 },
                 phase: 3,
                 ready: agent_ready,
+                needs_repair: false,
             },
             voice: SetupItem {
                 kind: SetupItemKind::Voice,
@@ -75,8 +79,19 @@ impl SetupStatus {
                 },
                 phase: 6,
                 ready: voice_ready,
+                needs_repair: false,
             },
         }
+    }
+
+    /// Marks the video engine as needing repair in Settings → Video engine.
+    pub fn with_video_repair(mut self, repair: bool) -> Self {
+        if repair && !self.video_engine.ready {
+            self.video_engine.needs_repair = true;
+            self.video_engine.detail =
+                "A video engine component is damaged — repair Chrome/FFmpeg in Settings";
+        }
+        self
     }
 
     pub fn items(&self) -> [SetupItem; 3] {
@@ -115,5 +130,9 @@ mod tests {
         assert_eq!(all.ready_count(), 3);
         assert!(all.voice.ready);
         assert!(all.voice.detail.contains("Kokoro"));
+        let repair = SetupStatus::from_all(false, false, false).with_video_repair(true);
+        assert!(repair.video_engine.needs_repair);
+        assert!(repair.video_engine.detail.contains("repair"));
+        assert!(!repair.video_engine.ready);
     }
 }

@@ -19,7 +19,12 @@
     "desktop:fmt:check": "cargo fmt --all -- --check",
     "desktop:snap": "cargo run -p framekit-desktop -- --snap target/foundation-dark.png --scene dark --tree target/foundation-dark.json",
     "skills:sync": "node scripts/sync-hyperframes-skills.mjs --sync",
-    "skills:check": "node scripts/sync-hyperframes-skills.mjs --check"
+    "skills:check": "node scripts/sync-hyperframes-skills.mjs --check",
+    "licenses:generate": "node scripts/build-third-party-notices.mjs",
+    "licenses:check": "node scripts/build-third-party-notices.mjs --check",
+    "runtime:build": "bun --filter @framekit/runtime build",
+    "stage:runtime": "node scripts/stage-runtime.mjs",
+    "verify:bundle": "node scripts/verify-bundle.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

@@ -28,6 +28,8 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
             crate::views::music::confirm_remove_dialog(state, file, k, p, layer)
         }
         ActiveDialog::ConfirmDeleteClip(clip_id) => delete_clip_dialog(state, clip_id, k, p, layer),
+        ActiveDialog::Licenses => licenses_dialog(state, k, p, layer),
+        ActiveDialog::Diagnostics => diagnostics_dialog(state, k, p, layer),
     }
 }
 
@@ -646,6 +648,169 @@ fn delete_clip_dialog(state: &AppState, clip_id: &str, k: &Kit, p: &Palette, lay
         .body_padded(true)
         .footer(footer)
         .on_close(|s: &mut AppState| s.close_dialog())
+        .child(body)
+        .build(k, layer);
+}
+
+fn licenses_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    use rune::ScrollSpec;
+    let mut body = col()
+        .key("licenses-body")
+        .w_full()
+        .max_h(430.0)
+        .gap(8.0)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        });
+    if let Some(notices) = &state.licenses {
+        for section in &notices.sections {
+            body = body.child(
+                text(&section.title)
+                    .key(format!("licenses-section-{}", section.title))
+                    .font(style(14.0, weight::SEMIBOLD, 19.0))
+                    .color(p.text),
+            );
+            for entry in &section.entries {
+                let version = if entry.version.is_empty() {
+                    String::new()
+                } else {
+                    format!(" {}", entry.version)
+                };
+                body = body.child(
+                    text(format!(
+                        "{} {}{} — {} — {}",
+                        entry.name, version, "", entry.license, entry.source
+                    ))
+                    .font(caption_style())
+                    .color(p.text_muted)
+                    .wrap(),
+                );
+            }
+            body = body.child(widgets::divider(p));
+        }
+    } else {
+        body = body.child(
+            text(
+                state
+                    .licenses_error
+                    .clone()
+                    .unwrap_or_else(|| "License notices are not bundled in this build.".into()),
+            )
+            .key("licenses-empty")
+            .font(caption_style())
+            .color(p.warning)
+            .wrap(),
+        );
+    }
+    let footer = row().w_full().justify_end().gap(8.0).child(
+        widgets::secondary_button("Close", None, k, *p, |s: &mut AppState, _| {
+            s.dialog = ActiveDialog::None;
+        })
+        .key("licenses-close"),
+    );
+    Dialog::new("licenses-dialog", "Third-party licenses")
+        .description(
+            "Generated from packaging/licenses.json, the runtime manifest and Cargo metadata.",
+        )
+        .open(true)
+        .fit()
+        .width(680.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.dialog = ActiveDialog::None)
+        .on_key(|s: &mut AppState, ev: &rune::KeyEvent, _tx| {
+            if matches!(ev.key, Key::Escape) {
+                s.dialog = ActiveDialog::None;
+                true
+            } else {
+                false
+            }
+        })
+        .child(body)
+        .build(k, layer);
+}
+
+fn diagnostics_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    use rune::{ScrollSpec, TextStyle};
+    let report = state.diagnostics_report();
+    let mut body = col()
+        .key("diagnostics-report-body")
+        .w_full()
+        .max_h(470.0)
+        .padding(12.0)
+        .gap(2.0)
+        .scroll(ScrollSpec {
+            stick_bottom: false,
+        });
+    for line in report.lines() {
+        body = body.child(
+            text(line)
+                .font(
+                    TextStyle::new(framekit_core::tokens::font_size::LABEL, weight::REGULAR)
+                        .lh(19.0)
+                        .mono(),
+                )
+                .color(p.text_muted)
+                .wrap(),
+        );
+    }
+    let footer = row()
+        .w_full()
+        .items_center()
+        .justify_between()
+        .gap(8.0)
+        .child(
+            text("Redacted before copying or saving — no tokens or emails.")
+                .font(caption_style())
+                .color(p.text_faint),
+        )
+        .child(
+            row()
+                .items_center()
+                .gap(6.0)
+                .child(
+                    widgets::ghost_button(
+                        "Save…",
+                        Some(&icons::COPY),
+                        k,
+                        *p,
+                        |s: &mut AppState, tx| s.save_diagnostics(tx),
+                    )
+                    .key("diagnostics-dialog-save"),
+                )
+                .child(
+                    widgets::secondary_button(
+                        "Copy diagnostics",
+                        Some(&icons::COPY),
+                        k,
+                        *p,
+                        |s: &mut AppState, tx| s.copy_diagnostics(tx),
+                    )
+                    .key("diagnostics-dialog-copy"),
+                )
+                .child(
+                    widgets::secondary_button("Close", None, k, *p, |s: &mut AppState, _| {
+                        s.dialog = ActiveDialog::None;
+                    })
+                    .key("diagnostics-dialog-close"),
+                ),
+        );
+    Dialog::new("diagnostics-dialog", "Diagnostics report")
+        .description("Framekit, runtime, components, harnesses and a redacted recent log tail.")
+        .open(true)
+        .fit()
+        .width(760.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.dialog = ActiveDialog::None)
+        .on_key(|s: &mut AppState, ev: &rune::KeyEvent, _tx| {
+            if matches!(ev.key, Key::Escape) {
+                s.dialog = ActiveDialog::None;
+                true
+            } else {
+                false
+            }
+        })
         .child(body)
         .build(k, layer);
 }

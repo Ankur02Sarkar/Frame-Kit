@@ -628,33 +628,10 @@ impl AppState {
         if let Some(client) = &self.media {
             return Ok(client.clone());
         }
-        let node_bin = env::var("FRAMEKIT_NODE")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "node".to_string());
-        let entry = match env::var("FRAMEKIT_MEDIA_HOST_ENTRY")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-        {
-            Some(raw) => PathBuf::from(raw),
-            None => {
-                let candidate = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../services/runtime/src/media-host.ts");
-                std::fs::canonicalize(&candidate).unwrap_or(candidate)
-            }
-        };
-        let runtime_root = entry
-            .parent()
-            .and_then(|parent| {
-                if parent.file_name().and_then(|name| name.to_str()) == Some("src")
-                    || parent.file_name().and_then(|name| name.to_str()) == Some("dist")
-                {
-                    parent.parent().map(std::path::Path::to_path_buf)
-                } else {
-                    Some(parent.to_path_buf())
-                }
-            })
-            .unwrap_or_else(|| entry.clone());
+        let launch_paths = crate::runtime_paths::media_host_launch(self.app_resources.as_deref());
+        let node_bin = launch_paths.node_bin;
+        let entry = launch_paths.entry;
+        let runtime_root = launch_paths.runtime_root;
         let (chrome, ffmpeg, ffprobe) = (
             self.chromium_path(),
             self.ffmpeg_paths().0,
@@ -687,13 +664,31 @@ impl AppState {
         let engine = self.engine_ready();
         let agent = self.agent_ready();
         let voice = self.tts_ready();
-        self.setup = framekit_core::setup::SetupStatus::from_all(engine, agent, voice);
+        let repair = matches!(
+            self.chromium_status,
+            framekit_core::components::ComponentStatus::RepairNeeded { .. }
+        ) || matches!(
+            self.ffmpeg_status,
+            framekit_core::components::ComponentStatus::RepairNeeded { .. }
+        );
+        self.setup = framekit_core::setup::SetupStatus::from_all(engine, agent, voice)
+            .with_video_repair(repair);
+    }
+
+    pub fn video_engine_needs_repair(&self) -> bool {
+        matches!(
+            self.chromium_status,
+            framekit_core::components::ComponentStatus::RepairNeeded { .. }
+        ) || matches!(
+            self.ffmpeg_status,
+            framekit_core::components::ComponentStatus::RepairNeeded { .. }
+        )
     }
 
     pub fn refresh_component_statuses(&mut self) {
-        self.chromium_status = self.components.status(CHROMIUM_COMPONENT);
-        self.ffmpeg_status = self.components.status(FFMPEG_COMPONENT);
-        self.kokoro_status = self.components.status(KOKORO_COMPONENT);
+        self.chromium_status = self.components.status_deep(CHROMIUM_COMPONENT);
+        self.ffmpeg_status = self.components.status_deep(FFMPEG_COMPONENT);
+        self.kokoro_status = self.components.status_deep(KOKORO_COMPONENT);
         self.sync_tts_status();
         self.refresh_setup();
     }

@@ -1,6 +1,6 @@
 {
   "name": "@framekit/runtime",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Framekit runtime sidecars (agent-host, media-host, tts-host) and the agent-facing `framekit` CLI.",

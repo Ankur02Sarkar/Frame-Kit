@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish built artifacts to a GitHub Release (manual only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  BUN_VERSION: 1.4.5
+  NODE_VERSION: 24
+  RUNE_REV: 080b6271e3f0d3e15b2d7c0a718265217a6a8084
+
+jobs:
+  build:
+    name: Bundle ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: macos-arm64
+            formats: app,dmg,app-zip
+            icon: icons/framekit.icns
+          - os: macos-13
+            target: macos-x64
+            formats: app,dmg,app-zip
+            icon: icons/framekit.icns
+          - os: windows-latest
+            target: windows-x64
+            formats: win-dir,win-zip,msix
+            icon: icons/framekit.ico
+          - os: ubuntu-22.04
+            target: linux-x64
+            formats: linux-dir,tar-gz,deb
+            icon: icons/framekit.png
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+            formats: linux-dir,tar-gz,deb
+            icon: icons/framekit.png
+    runs-on: ${{ matrix.os }}
+    env:
+      APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+      APPLE_NOTARY_PROFILE: ${{ secrets.APPLE_NOTARY_PROFILE }}
+      APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+      APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+      APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+      WINDOWS_SIGN_PFX: ${{ secrets.WINDOWS_SIGN_PFX }}
+      WINDOWS_SIGN_PFX_PASS: ${{ secrets.WINDOWS_SIGN_PFX_PASS }}
+      WINDOWS_PUBLISHER: ${{ secrets.WINDOWS_PUBLISHER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Rune CLI
+        run: cargo install rune-cli --git https://github.com/anomalyco/rune --rev "$RUNE_REV" --locked
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Stage Node 24 runtime and production node_modules
+        run: node scripts/stage-runtime.mjs --target "${{ matrix.target }}" --out "target/bundle-runtime/${{ matrix.target }}"
+      - name: Build application bundle (unsigned unless signing secrets are configured)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNTIME_SRC="$PWD/target/bundle-runtime/${{ matrix.target }}"
+          EXTRA=()
+          if [ -n "${APPLE_SIGN_IDENTITY:-}" ] && [[ "${{ matrix.target }}" == macos-* ]]; then
+            EXTRA+=(--sign-identity "$APPLE_SIGN_IDENTITY")
+            if [ -n "${APPLE_NOTARY_PROFILE:-}" ]; then EXTRA+=(--notarize); fi
+          elif [[ "${{ matrix.target }}" == macos-* ]]; then
+            echo "::notice::No APPLE_SIGN_IDENTITY secret configured — building an explicitly unsigned macOS bundle."
+          fi
+          if [[ "${{ matrix.target }}" == windows-* ]]; then
+            if [ -n "${WINDOWS_SIGN_PFX:-}" ] && [ -n "${WINDOWS_SIGN_PFX_PASS:-}" ]; then
+              EXTRA+=(--sign)
+              if [ -n "${WINDOWS_PUBLISHER:-}" ]; then EXTRA+=(--publisher "$WINDOWS_PUBLISHER"); fi
+            else
+              echo "::notice::No Windows signing secrets configured — building an explicitly unsigned Windows bundle."
+            fi
+          fi
+          mkdir -p "$PWD/target/bundle" "$PWD/target/release-artifacts"
+          (cd apps/desktop && rune bundle \
+            --bin framekit-desktop \
+            --out-dir "$PWD/target/bundle" \
+            --format "${{ matrix.formats }}" \
+            --icon "${{ matrix.icon }}" \
+            --resource "$RUNTIME_SRC:resources/runtime" \
+            --json "${EXTRA[@]}") | tee "$PWD/target/bundle-receipt-${{ matrix.target }}.json"
+      - name: Verify packaged bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP=$(node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(r.artifacts.find(a=>a.format==="app"||a.format==="win-dir"||a.format==="linux-dir")?.path??"")' "target/bundle-receipt-${{ matrix.target }}.json")
+          echo "bundle directory: $APP"
+          node scripts/verify-bundle.mjs --app "$APP" --target "${{ matrix.target }}"
+      - name: Collect artifacts and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          find target/bundle -maxdepth 1 -type f \( -name "*.dmg" -o -name "*.zip" -o -name "*.msix" -o -name "*.deb" -o -name "*.tar.gz" \) -exec cp {} target/release-artifacts/ \;
+          node scripts/release-manifest.mjs --dir target/release-artifacts --tag "${GITHUB_REF_NAME:-v0.1.0}" --out target/release-artifacts/release-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: framekit-${{ matrix.target }}
+          path: |
+            target/release-artifacts/*
+            target/bundle-receipt-${{ matrix.target }}.json
+
+  publish:
+    name: Publish GitHub Release (manual)
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Framekit ${TAG#v}" --notes "Unsigned artifacts unless signing secrets were configured. See docs/release-checklist.md before installing."
+          fi
+          find dist -maxdepth 1 -type f ! -name "release-manifest.json" ! -name "*.json" -print0 | xargs -0 gh release upload "$TAG" --clobber

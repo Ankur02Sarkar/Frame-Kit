@@ -193,3 +193,105 @@ mod tests {
         assert!(matches!(error, CoreError::NoDataDir));
     }
 }
+
+/// Candidate app-resource directories for a packaged executable, in priority order.
+///
+/// `rune bundle` copies `apps/desktop/resources` under `<bundle resources>/resources`, so the
+/// app's resource root is the inner directory. Existing installs that placed resources
+/// directly in `Contents/Resources` remain supported.
+pub fn app_resources_candidates(exe: &Path) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    let Some(exe_dir) = exe.parent() else {
+        return candidates;
+    };
+    // macOS `.app/Contents/MacOS/<bin>` -> `.app/Contents/Resources/resources`.
+    if let Some(contents) = exe_dir.parent()
+        && contents.file_name().and_then(|name| name.to_str()) == Some("Contents")
+    {
+        let resources = contents.join("Resources");
+        candidates.push(resources.join("resources"));
+        candidates.push(resources);
+    }
+    // Windows portable/zip layout: `<install>/<bin>.exe` + `<install>/resources`.
+    candidates.push(exe_dir.join("resources"));
+    // Linux FHS / AppImage: `/usr/bin/<bin>` + `/usr/share/framekit-desktop/resources`.
+    if let Some(prefix) = exe_dir.parent() {
+        candidates.push(
+            prefix
+                .join("share")
+                .join("framekit-desktop")
+                .join("resources"),
+        );
+        candidates.push(prefix.join("share").join("framekit").join("resources"));
+        candidates.push(
+            prefix
+                .join("lib")
+                .join("framekit-desktop")
+                .join("resources"),
+        );
+    }
+    // mac-style Contents/Resources layout when symlinked or launched through wrappers.
+    candidates.push(exe_dir.join("../Resources/resources"));
+    candidates.push(exe_dir.join("Resources/resources"));
+    candidates
+}
+
+/// Resolves the first existing packaged resources directory for `exe`.
+pub fn app_resources_dir_for(exe: &Path) -> Option<PathBuf> {
+    app_resources_candidates(exe)
+        .into_iter()
+        .find(|candidate| candidate.is_dir())
+}
+
+/// Candidate Node executables bundled under `<app_resources>/runtime/node`.
+pub fn bundled_node_candidates(resources: &Path) -> Vec<PathBuf> {
+    let dir = resources.join("runtime").join("node");
+    let candidates = vec![
+        dir.join("node").join("bin").join("node"),
+        dir.join("node.exe"),
+        dir.join("bin").join("node"),
+        dir.join("node"),
+        dir.join("bin").join("node.exe"),
+    ];
+    candidates
+}
+
+/// True when the path looks like a packaged runtime entry under `<resources>/runtime`.
+pub fn packaged_runtime_entry(resources: &Path, entry: &str) -> PathBuf {
+    resources.join("runtime").join("dist").join(entry)
+}
+
+#[cfg(test)]
+mod package_tests {
+    use super::*;
+
+    #[test]
+    fn packaged_resource_candidates_cover_macos_windows_and_linux() {
+        let exe = Path::new("/Applications/Framekit.app/Contents/MacOS/framekit-desktop");
+        let candidates = app_resources_candidates(exe);
+        assert_eq!(
+            candidates[0],
+            PathBuf::from("/Applications/Framekit.app/Contents/Resources/resources")
+        );
+        assert!(candidates.contains(&PathBuf::from(
+            "/Applications/Framekit.app/Contents/Resources"
+        )));
+        let win =
+            app_resources_candidates(Path::new("C:/Program Files/Framekit/framekit-desktop.exe"));
+        assert!(win.iter().any(|path| path.ends_with("resources")));
+        let linux = app_resources_candidates(Path::new("/usr/bin/framekit-desktop"));
+        assert!(linux.contains(&PathBuf::from("/usr/share/framekit-desktop/resources")));
+    }
+
+    #[test]
+    fn bundled_node_candidates_include_platform_layouts() {
+        let resources = Path::new("/app/resources");
+        let candidates = bundled_node_candidates(resources);
+        assert!(candidates.contains(&resources.join("runtime/node/bin/node")));
+        assert!(candidates.contains(&resources.join("runtime/node/node.exe")));
+        assert_eq!(
+            packaged_runtime_entry(resources, "media-host.js"),
+            resources.join("runtime/dist/media-host.js")
+        );
+    }
+}

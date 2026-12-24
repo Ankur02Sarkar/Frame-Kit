@@ -557,33 +557,10 @@ impl AppState {
         if let Some(client) = &self.agent_ui.client {
             return Ok(client.clone());
         }
-        let node_bin = std::env::var("FRAMEKIT_NODE")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "node".to_string());
-        let entry = match std::env::var("FRAMEKIT_AGENT_HOST_ENTRY")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-        {
-            Some(raw) => PathBuf::from(raw),
-            None => {
-                let candidate = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../services/runtime/src/agent-host.ts");
-                std::fs::canonicalize(&candidate).unwrap_or(candidate)
-            }
-        };
-        let runtime_root = entry
-            .parent()
-            .and_then(|parent| {
-                if parent.file_name().and_then(|name| name.to_str()) == Some("src")
-                    || parent.file_name().and_then(|name| name.to_str()) == Some("dist")
-                {
-                    parent.parent().map(std::path::Path::to_path_buf)
-                } else {
-                    Some(parent.to_path_buf())
-                }
-            })
-            .unwrap_or_else(|| entry.clone());
+        let launch_paths = crate::runtime_paths::agent_host_launch(self.app_resources.as_deref());
+        let node_bin = launch_paths.node_bin;
+        let entry = launch_paths.entry;
+        let runtime_root = launch_paths.runtime_root;
         let config = agent_config(
             self.paths.data_dir(),
             &self.guidance_path(),

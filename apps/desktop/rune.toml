@@ -6,5 +6,9 @@ bin = "framekit-desktop"
 [bundle]
 name = "Framekit"
 id = "app.framekit.desktop"
+bin = "framekit-desktop"
 category = "public.app-category.video"
+copyright = "Copyright © 2026 Framekit"
+min_macos = "13.0"
+icon = "icons/framekit.png"
 resources = ["resources:resources"]

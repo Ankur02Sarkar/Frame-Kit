@@ -15,6 +15,8 @@ pub mod diagnostics;
 pub mod error;
 pub mod exports;
 pub mod history;
+pub mod licenses;
+pub mod logging;
 pub mod paths;
 pub mod preview;
 pub mod project;
@@ -30,6 +32,7 @@ pub mod timeline;
 pub mod timeline_edit;
 pub mod tokens;
 pub mod tts;
+pub mod update;
 pub mod voiceover;
 pub mod watcher;
 

@@ -2,7 +2,6 @@
 
 use std::path::Path;
 
-use framekit_core::diagnostics::diagnostics_text;
 use framekit_core::project::{
     NewProject, ProjectListEntry, normalize_display_name, validate_duration,
 };
@@ -502,17 +501,33 @@ impl AppState {
         self.dispatch_queue_actions(actions);
     }
 
-    pub fn copy_diagnostics(&mut self, tx: &mut Tx) {
-        let text = diagnostics_text(
-            self.paths.data_dir(),
-            &self.projects_dir,
-            self.projects.len(),
-        );
-        tx.copy(text);
-        self.push_toast(
-            ToastKind::Success,
-            "Diagnostics copied",
-            Some("Versions and paths are on your clipboard.".into()),
-        );
+    pub fn save_diagnostics(&mut self, tx: &mut Tx) {
+        let report = self.diagnostics_report();
+        let options = rune::FileDialogOptions {
+            title: "Save diagnostics".into(),
+            file_name: Some("framekit-diagnostics.txt".into()),
+            confirm_label: Some("Save".into()),
+            ..rune::FileDialogOptions::default()
+        };
+        tx.save_file(options, move |s: &mut AppState, result, _tx| match result {
+            Ok(Some(path)) => match std::fs::write(&path, &report) {
+                Ok(()) => s.push_toast(
+                    ToastKind::Success,
+                    "Diagnostics saved",
+                    Some(path.display().to_string()),
+                ),
+                Err(error) => s.push_toast(
+                    ToastKind::Error,
+                    "Could not save diagnostics",
+                    Some(error.to_string()),
+                ),
+            },
+            Ok(None) => {}
+            Err(error) => s.push_toast(
+                ToastKind::Error,
+                "Could not open the save dialog",
+                Some(error.to_string()),
+            ),
+        });
     }
 }

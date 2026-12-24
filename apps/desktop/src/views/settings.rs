@@ -3,7 +3,6 @@
 use framekit_core::components::{
     CHROMIUM_COMPONENT, ComponentStatus, FFMPEG_COMPONENT, format_bytes,
 };
-use framekit_core::diagnostics::diagnostics_text;
 use framekit_core::settings::ThemePreference;
 use framekit_core::tokens::{font_size, radius, weight};
 use rune::{Cx, El, FileDialogOptions, TextStyle, col, el, row, text};
@@ -17,13 +16,17 @@ use crate::views::widgets::{self, caption_style, label_style, style};
 use crate::views::{page_column, page_heading, scroll_page};
 
 pub fn view(state: &AppState, p: &Palette, k: &Kit, _cx: &mut Cx<AppState>) -> El {
-    let page = page_column()
-        .child(page_heading(
-            p,
-            "Settings",
-            Some("Appearance, project storage and diagnostics for this Mac."),
-        ))
+    let mut page = page_column().child(page_heading(
+        p,
+        "Settings",
+        Some("Appearance, project storage and diagnostics for this Mac."),
+    ));
+    if state.video_engine_needs_repair() {
+        page = page.child(repair_alert(p, k));
+    }
+    let page = page
         .child(appearance_card(state, p, k))
+        .child(updates_card(state, p, k))
         .child(projects_dir_card(state, p, k))
         .child(agents::settings_section(state, p, k))
         .child(voice_card(state, p, k))
@@ -38,6 +41,55 @@ fn card_title(p: &Palette, title: &str) -> El {
     text(title)
         .font(style(16.0, weight::SEMIBOLD, 22.0))
         .color(p.text)
+}
+
+fn repair_alert(p: &Palette, k: &Kit) -> El {
+    row()
+        .key("settings-repair-alert")
+        .w_full()
+        .items_center()
+        .justify_between()
+        .gap(12.0)
+        .padding(14.0)
+        .radius(radius::LG)
+        .fill(p.warning.alpha(0.12))
+        .border(1.0, p.warning.alpha(0.38))
+        .child(
+            row()
+                .grow(1.0)
+                .min_w(0.0)
+                .items_center()
+                .gap(10.0)
+                .child(icons::render(&icons::WARNING, 16.0, p.warning))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(2.0)
+                        .child(
+                            text("Video engine needs repair")
+                                .key("settings-repair-title")
+                                .font(style(14.0, weight::SEMIBOLD, 18.0))
+                                .color(p.text),
+                        )
+                        .child(
+                            text("An installed Chrome or FFmpeg file failed checksum verification. Repair downloads a fresh verified copy — projects and renders stay untouched.")
+                                .font(caption_style())
+                                .color(p.text_muted)
+                                .wrap(),
+                        ),
+                ),
+        )
+        .child(
+            widgets::ember_button(
+                "Repair video engine",
+                Some(&icons::REFRESH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.start_engine_setup(),
+            )
+            .key("settings-repair-engine"),
+        )
 }
 
 fn appearance_card(state: &AppState, p: &Palette, k: &Kit) -> El {
@@ -365,11 +417,8 @@ fn components_card(state: &AppState, p: &Palette, k: &Kit) -> El {
         } else if state.component_install.is_none() {
             if !status.is_installed() {
                 let id = component.to_string();
-                let label = if matches!(status, ComponentStatus::RepairNeeded { .. }) {
-                    "Repair"
-                } else {
-                    "Install"
-                };
+                let repair = matches!(status, ComponentStatus::RepairNeeded { .. });
+                let label = if repair { "Repair" } else { "Install" };
                 item = item.child(
                     widgets::secondary_button(
                         label,
@@ -378,8 +427,24 @@ fn components_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                         *p,
                         move |s: &mut AppState, _| s.install_component(&id),
                     )
-                    .key(format!("settings-{component}-install")),
+                    .key(format!(
+                        "settings-{component}-{}",
+                        if repair { "repair" } else { "install" }
+                    )),
                 );
+                if repair {
+                    let remove_id = component.to_string();
+                    item = item.child(
+                        widgets::danger_button(
+                            "Remove",
+                            None,
+                            k,
+                            *p,
+                            move |s: &mut AppState, _| s.remove_component(&remove_id),
+                        )
+                        .key(format!("settings-{component}-remove")),
+                    );
+                }
             } else {
                 let verify_id = component.to_string();
                 let repair_id = component.to_string();
@@ -500,11 +565,7 @@ fn onboarding_card(p: &Palette, k: &Kit) -> El {
 }
 
 fn diagnostics_card(state: &AppState, p: &Palette, k: &Kit) -> El {
-    let text_block = diagnostics_text(
-        state.paths.data_dir(),
-        &state.projects_dir,
-        state.projects.len(),
-    );
+    let text_block = state.diagnostics_report();
     let mut block = col()
         .key("diagnostics-text")
         .w_full()
@@ -521,7 +582,8 @@ fn diagnostics_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                         .lh(19.0)
                         .mono(),
                 )
-                .color(p.text_muted),
+                .color(p.text_muted)
+                .wrap(),
         );
     }
 
@@ -538,23 +600,229 @@ fn diagnostics_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                 .gap(12.0)
                 .child(card_title(p, "Diagnostics"))
                 .child(
-                    widgets::secondary_button(
-                        "Copy diagnostics",
-                        Some(&icons::COPY),
-                        k,
-                        *p,
-                        |s: &mut AppState, tx| s.copy_diagnostics(tx),
-                    )
-                    .key("settings-copy-diagnostics"),
+                    row()
+                        .items_center()
+                        .gap(6.0)
+                        .child(
+                            widgets::ghost_button(
+                                "Open report",
+                                Some(&icons::INFO),
+                                k,
+                                *p,
+                                |s: &mut AppState, _| s.open_diagnostics(),
+                            )
+                            .key("settings-open-diagnostics"),
+                        )
+                        .child(
+                            widgets::ghost_button(
+                                "Save…",
+                                Some(&icons::COPY),
+                                k,
+                                *p,
+                                |s: &mut AppState, tx| s.save_diagnostics(tx),
+                            )
+                            .key("settings-save-diagnostics"),
+                        )
+                        .child(
+                            widgets::secondary_button(
+                                "Copy diagnostics",
+                                Some(&icons::COPY),
+                                k,
+                                *p,
+                                |s: &mut AppState, tx| s.copy_diagnostics(tx),
+                            )
+                            .key("settings-copy-diagnostics"),
+                        ),
                 ),
         )
         .child(
-            text("Read-only versions, paths and counts — no tokens, keys or personal files.")
+            text("Versions, component/harness states, paths and a redacted recent log tail — no tokens, keys or personal files.")
                 .font(caption_style())
                 .color(p.text_muted)
                 .wrap(),
         )
         .child(block)
+}
+
+fn updates_card(state: &AppState, p: &Palette, k: &Kit) -> El {
+    let update = &state.update;
+    let mut card = widgets::shadow_card(p)
+        .key("settings-updates")
+        .w_full()
+        .padding(18.0)
+        .gap(10.0)
+        .child(card_title(p, "Updates"))
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(16.0)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(2.0)
+                        .child(
+                            text(format!("Framekit {}", framekit_core::APP_VERSION))
+                                .font(label_style())
+                                .color(p.text),
+                        )
+                        .child(
+                            text("Opt-in check for newer releases at startup. No telemetry or credentials; downloads stay manual.")
+                                .font(caption_style())
+                                .color(p.text_muted)
+                                .wrap(),
+                        ),
+                )
+                .child(
+                    row()
+                        .items_center()
+                        .gap(8.0)
+                        .child(
+                            widgets::selected_button(
+                                if state.settings.check_for_updates { "On" } else { "Off" },
+                                state.settings.check_for_updates,
+                                *p,
+                                |s: &mut AppState, _| s.toggle_check_for_updates(),
+                            )
+                            .key("settings-check-updates"),
+                        )
+                        .child(
+                            widgets::secondary_button(
+                                if update.checking {
+                                    "Checking…"
+                                } else {
+                                    "Check now"
+                                },
+                                Some(&icons::REFRESH),
+                                k,
+                                *p,
+                                |s: &mut AppState, _| s.check_updates_now(),
+                            )
+                            .key("settings-update-check"),
+                        ),
+                ),
+        );
+    if update.checking {
+        card = card.child(
+            text("Checking the latest release…")
+                .key("settings-update-status")
+                .font(caption_style())
+                .color(p.text_muted),
+        );
+    } else if let Some(result) = &update.result {
+        if result.available {
+            card = card.child(
+                row()
+                    .key("settings-update-available")
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .gap(12.0)
+                    .padding(11.0)
+                    .radius(radius::MD)
+                    .fill(p.accent.alpha(0.12))
+                    .border(1.0, p.accent.alpha(0.35))
+                    .child(
+                        col()
+                            .grow(1.0)
+                            .min_w(0.0)
+                            .gap(2.0)
+                            .child(
+                                text(format!("Version {} available", result.latest.version))
+                                    .key("settings-update-title")
+                                    .font(style(font_size::LABEL, weight::SEMIBOLD, 18.0))
+                                    .color(p.accent),
+                            )
+                            .child(
+                                text(format!(
+                                    "You have {}. Release link: {}",
+                                    result.current, result.latest.html_url
+                                ))
+                                .key("settings-update-link")
+                                .font(caption_style())
+                                .color(p.text_muted)
+                                .wrap(),
+                            ),
+                    )
+                    .child(
+                        row()
+                            .items_center()
+                            .gap(6.0)
+                            .child(
+                                widgets::ghost_button(
+                                    "Copy link",
+                                    Some(&icons::COPY),
+                                    k,
+                                    *p,
+                                    |s: &mut AppState, tx| {
+                                        if let Some(result) = &s.update.result {
+                                            tx.copy(result.latest.html_url.clone());
+                                            s.push_toast(
+                                                crate::state::ToastKind::Info,
+                                                "Release link copied",
+                                                None,
+                                            );
+                                        }
+                                    },
+                                )
+                                .key("settings-update-copy"),
+                            )
+                            .child(
+                                widgets::ember_button(
+                                    "Open release page",
+                                    Some(&icons::EXPORT),
+                                    k,
+                                    *p,
+                                    |s: &mut AppState, _| {
+                                        if let Some(result) = &s.update.result
+                                            && let Err(error) =
+                                                crate::release_state::open_external_url(
+                                                    &result.latest.html_url,
+                                                )
+                                        {
+                                            s.push_toast(
+                                                crate::state::ToastKind::Error,
+                                                "Could not open release page",
+                                                Some(error),
+                                            );
+                                        }
+                                    },
+                                )
+                                .key("settings-update-open"),
+                            ),
+                    ),
+            );
+        } else {
+            card = card.child(
+                row()
+                    .key("settings-update-latest")
+                    .w_full()
+                    .items_center()
+                    .gap(7.0)
+                    .child(icons::render(&icons::CHECK, 13.0, p.success))
+                    .child(
+                        text(format!(
+                            "You're on the latest version (v{}).",
+                            result.current
+                        ))
+                        .font(caption_style())
+                        .color(p.success),
+                    ),
+            );
+        }
+    }
+    if let Some(error) = &update.error {
+        card = card.child(
+            text(format!("Update check failed: {error}"))
+                .key("settings-update-error")
+                .font(caption_style())
+                .color(p.warning)
+                .wrap(),
+        );
+    }
+    card
 }
 
 fn about_card(state: &AppState, p: &Palette, k: &Kit) -> El {
@@ -673,6 +941,42 @@ fn about_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                                 |s: &mut AppState, _| s.toggle_live_preview(),
                             )
                             .key("settings-live-preview"),
+                        ),
+                )
+                .child(widgets::divider(p))
+                .child(
+                    row()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .gap(12.0)
+                        .py(7.0)
+                        .child(
+                            col()
+                                .grow(1.0)
+                                .min_w(0.0)
+                                .gap(1.0)
+                                .child(
+                                    text("Third-party licenses")
+                                        .font(label_style())
+                                        .color(p.text_muted),
+                                )
+                                .child(
+                                    text("Bundled components, runtime packages, skills and Rust crates.")
+                                        .font(caption_style())
+                                        .color(p.text_faint)
+                                        .wrap(),
+                                ),
+                        )
+                        .child(
+                            widgets::secondary_button(
+                                "View notices",
+                                Some(&icons::INFO),
+                                k,
+                                *p,
+                                |s: &mut AppState, _| s.open_licenses(),
+                            )
+                            .key("settings-licenses"),
                         ),
                 ),
         )

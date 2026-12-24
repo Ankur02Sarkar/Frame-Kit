@@ -2,7 +2,6 @@
 //! composer, generated voiceover result and insertion into projects.
 
 use std::collections::BTreeMap;
-use std::env;
 use std::path::{Path, PathBuf};
 
 use framekit_core::components::{
@@ -246,33 +245,10 @@ impl AppState {
         if let Some(client) = &self.tts.client {
             return Ok(client.clone());
         }
-        let node_bin = env::var("FRAMEKIT_NODE")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "node".to_string());
-        let entry = match env::var("FRAMEKIT_TTS_HOST_ENTRY")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-        {
-            Some(raw) => PathBuf::from(raw),
-            None => {
-                let candidate = Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../services/runtime/src/tts-host.ts");
-                std::fs::canonicalize(&candidate).unwrap_or(candidate)
-            }
-        };
-        let runtime_root = entry
-            .parent()
-            .and_then(|parent| {
-                if parent.file_name().and_then(|name| name.to_str()) == Some("src")
-                    || parent.file_name().and_then(|name| name.to_str()) == Some("dist")
-                {
-                    parent.parent().map(Path::to_path_buf)
-                } else {
-                    Some(parent.to_path_buf())
-                }
-            })
-            .unwrap_or_else(|| entry.clone());
+        let launch_paths = crate::runtime_paths::tts_host_launch(self.app_resources.as_deref());
+        let node_bin = launch_paths.node_bin;
+        let entry = launch_paths.entry;
+        let runtime_root = launch_paths.runtime_root;
         let installed_dir = self.tts_installed_dir();
         let expected = installed_expected_files();
         let config = tts_config(

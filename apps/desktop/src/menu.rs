@@ -83,6 +83,20 @@ pub fn items() -> Vec<MenuItem<AppState>> {
                 state.navigate(Screen::Settings);
             })
             .id("help-about"),
+            MenuItem::with_action("Check for Updates", |state: &mut AppState, _tx| {
+                state.check_updates_now();
+            })
+            .id("help-check-updates"),
+            MenuItem::separator(),
+            MenuItem::with_action("Diagnostics Report…", |state: &mut AppState, _tx| {
+                state.open_diagnostics();
+            })
+            .id("help-diagnostics"),
+            MenuItem::with_action("Third-party Licenses…", |state: &mut AppState, _tx| {
+                state.open_licenses();
+            })
+            .id("help-licenses"),
+            MenuItem::separator(),
             MenuItem::with_action("Run Setup Again", |state: &mut AppState, _tx| {
                 state.open_onboarding();
             })

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 5;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 6;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -86,6 +86,8 @@ pub struct AppSettings {
     /// Live scrub preview in the workspace stage (headless Chrome over CDP; muted audio).
     /// Falls back to the rendered draft preview automatically when unavailable.
     pub live_preview: bool,
+    /// Opt-in background update check against the release endpoint.
+    pub check_for_updates: bool,
 }
 
 impl Default for AppSettings {
@@ -113,6 +115,7 @@ impl Default for AppSettings {
             default_voice: crate::tts::KOKORO_DEFAULT_VOICE.to_string(),
             tts_speed: crate::tts::KOKORO_SPEED_DEFAULT,
             live_preview: false,
+            check_for_updates: false,
         }
     }
 }
