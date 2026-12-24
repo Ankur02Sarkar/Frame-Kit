@@ -571,10 +571,17 @@ impl AppState {
             name: Some(entry.title.clone()),
             lane: AudioLaneKind::Music,
         };
+        let capture = self.history_begin();
         match add_audio_clip_to_project(&project_dir, &draft) {
             Ok(result) => {
                 self.audio.import_error = None;
                 self.audio.selected_entry = Some(file.to_string());
+                self.history_commit(
+                    capture,
+                    "Add music clip",
+                    "audio_add",
+                    Some(&result.clip.id),
+                );
                 self.finish_audio_edit(
                     Some(result.clip.id.clone()),
                     result.project_duration,
@@ -699,8 +706,15 @@ impl AppState {
             name: Some(title.chars().take(80).collect()),
             lane: AudioLaneKind::Voice,
         };
+        let capture = self.history_begin();
         match add_audio_clip_to_project(&project_dir, &draft) {
             Ok(result) => {
+                self.history_commit(
+                    capture,
+                    "Add voiceover clip",
+                    "audio_add_voice",
+                    Some(&result.clip.id),
+                );
                 self.finish_audio_edit(
                     Some(result.clip.id.clone()),
                     result.project_duration,
@@ -786,20 +800,32 @@ impl AppState {
         if let Some(ws) = &mut self.workspace {
             ws.audio_volume_draft = None;
         }
-        self.apply_selected_audio_changes(AudioClipChanges {
-            volume: Some(volume),
-            ..AudioClipChanges::default()
-        });
+        self.apply_selected_audio_changes(
+            AudioClipChanges {
+                volume: Some(volume),
+                ..AudioClipChanges::default()
+            },
+            "Change clip volume",
+            "audio_volume",
+        );
     }
 
     pub fn audio_toggle_clip_mute(&mut self) {
         let Some((clip, _, _)) = self.selected_audio_clip() else {
             return;
         };
-        self.apply_selected_audio_changes(AudioClipChanges {
-            muted: Some(!clip.muted),
-            ..AudioClipChanges::default()
-        });
+        self.apply_selected_audio_changes(
+            AudioClipChanges {
+                muted: Some(!clip.muted),
+                ..AudioClipChanges::default()
+            },
+            if clip.muted {
+                "Unmute clip"
+            } else {
+                "Mute clip"
+            },
+            "audio_mute",
+        );
     }
 
     pub fn audio_trim_in_step(&mut self, delta: f64) {
@@ -817,12 +843,16 @@ impl AppState {
             self.set_inspector_error(Some("Clips must stay at least 0.1 s long.".into()));
             return;
         }
-        self.apply_selected_audio_changes(AudioClipChanges {
-            start: Some(new_start.max(0.0)),
-            media_start: Some(new_source_in.max(0.0)),
-            duration: Some(new_duration),
-            ..AudioClipChanges::default()
-        });
+        self.apply_selected_audio_changes(
+            AudioClipChanges {
+                start: Some(new_start.max(0.0)),
+                media_start: Some(new_source_in.max(0.0)),
+                duration: Some(new_duration),
+                ..AudioClipChanges::default()
+            },
+            "Trim clip start",
+            "audio_trim",
+        );
     }
 
     pub fn audio_trim_out_step(&mut self, delta: f64) {
@@ -842,10 +872,14 @@ impl AppState {
             ));
             return;
         }
-        self.apply_selected_audio_changes(AudioClipChanges {
-            duration: Some(new_duration),
-            ..AudioClipChanges::default()
-        });
+        self.apply_selected_audio_changes(
+            AudioClipChanges {
+                duration: Some(new_duration),
+                ..AudioClipChanges::default()
+            },
+            "Trim clip end",
+            "audio_trim",
+        );
     }
 
     fn set_inspector_error(&mut self, message: Option<String>) {
@@ -854,7 +888,12 @@ impl AppState {
         }
     }
 
-    fn apply_selected_audio_changes(&mut self, changes: AudioClipChanges) -> bool {
+    fn apply_selected_audio_changes(
+        &mut self,
+        changes: AudioClipChanges,
+        label: &str,
+        operation: &str,
+    ) -> bool {
         let Some(ws) = &self.workspace else {
             return false;
         };
@@ -867,9 +906,11 @@ impl AppState {
             .src
             .as_deref()
             .and_then(|src| self.audio_clip_media_duration(src));
+        let capture = self.history_begin();
         match update_project_audio_clip(&project_dir, &clip_id, &changes, media_duration) {
             Ok(info) => {
                 self.set_inspector_error(None);
+                self.history_commit(capture, label, operation, Some(&info.id));
                 self.finish_audio_edit(Some(info.id), 0.0, false);
                 true
             }
@@ -894,9 +935,16 @@ impl AppState {
             return;
         };
         let project_dir = ws.project_dir.clone();
+        let capture = self.history_begin();
         match duplicate_project_audio_clip(&project_dir, &clip.id) {
             Ok(result) => {
                 self.set_inspector_error(None);
+                self.history_commit(
+                    capture,
+                    "Duplicate clip",
+                    "audio_duplicate",
+                    Some(&result.clip.id),
+                );
                 self.finish_audio_edit(
                     Some(result.clip.id.clone()),
                     result.project_duration,
@@ -925,9 +973,11 @@ impl AppState {
             return;
         };
         let project_dir = ws.project_dir.clone();
+        let capture = self.history_begin();
         match framekit_core::audio::remove_project_audio_clip(&project_dir, &clip.id) {
             Ok(_) => {
                 self.set_inspector_error(None);
+                self.history_commit(capture, "Delete clip", "audio_remove", Some(&clip.id));
                 self.finish_audio_edit(None, 0.0, false);
                 self.push_toast(
                     ToastKind::Info,
@@ -1000,9 +1050,16 @@ impl AppState {
         let project_dir = ws.project_dir.clone();
         let title = self.audio.entry(file).map(|entry| entry.title.clone());
         let _ = self.audio_clip_media_duration(file);
+        let capture = self.history_begin();
         match replace_music_clip_source(&project_dir, clip_id, file, title.as_deref()) {
             Ok(_) => {
                 self.set_inspector_error(None);
+                self.history_commit(
+                    capture,
+                    "Replace clip music",
+                    "audio_replace",
+                    Some(clip_id),
+                );
                 self.audio.selected_entry = Some(file.to_string());
                 self.finish_audio_edit(Some(clip_id.to_string()), 0.0, false);
                 self.push_toast(
@@ -1092,7 +1149,9 @@ impl AppState {
         }
         let _ = (project_duration, extended);
         self.ensure_waveforms();
+        self.ensure_media_durations();
         self.refresh_audio_library();
+        self.timeline_refresh_history();
         let auto = self.settings.auto_preview;
         let engine_ready = self.engine_ready();
         if auto && engine_ready {

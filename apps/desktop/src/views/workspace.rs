@@ -6,14 +6,15 @@ use framekit_core::settings::Screen;
 use framekit_core::timeline::{ClipKind, TimelineClip, TimelineDoc, TrackKind};
 use framekit_core::tokens::{dark, font_size, layout, light, radius, weight};
 use rune::{
-    Color, El, Icon, Key, KeyEvent, Phase, ScrollSpec, SurfaceFit, TextStyle, Tx, col, el, row,
-    text,
+    Color, Cursor, El, Icon, Key, KeyEvent, Phase, ScrollSpec, SurfaceFit, TextStyle, Tx, col, el,
+    row, text,
 };
 use rune_kit::{Dialog, Kit};
 
 use crate::icons;
 use crate::state::{AppState, ToastKind};
 use crate::theme::Palette;
+use crate::timeline_state::ClipDragKind;
 use crate::views::widgets::{self, body_style, caption_style, label_style, style};
 use crate::workspace::{ExportUi, FitMode, WorkspaceState};
 
@@ -53,7 +54,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &m
         .min_w(0.0)
         .min_h(0.0)
         .child(stage_area(state, ws, p, k, main_width))
-        .child(transport_bar(ws, p, k, main_width < 720.0))
+        .child(transport_bar(state, ws, p, k, main_width < 720.0))
         .child(timeline_dock(state, ws, p, k, main_width));
     let body = if dock_visible {
         row()
@@ -1159,7 +1160,13 @@ fn truncate(value: &str, max: usize) -> String {
 // Transport
 // ---------------------------------------------------------------------------
 
-fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit, compact: bool) -> El {
+fn transport_bar(
+    state: &AppState,
+    ws: &WorkspaceState,
+    p: &Palette,
+    _k: &Kit,
+    compact: bool,
+) -> El {
     let enabled = ws.player.is_some();
     let play_icon = if ws.playing {
         &icons::PAUSE
@@ -1340,15 +1347,33 @@ fn transport_bar(ws: &WorkspaceState, p: &Palette, _k: &Kit, compact: bool) -> E
             },
         ));
     }
+    let timecode_selected = state.timeline.selection_timecode;
     bar = bar.child(el().w(if compact { 4.0 } else { 8.0 })).child(
-        text(format!("{} / {}", ws.timecode(), ws.duration_timecode()))
+        row()
             .key("workspace-timecode")
-            .font(
-                TextStyle::new(font_size::LABEL, weight::MEDIUM)
-                    .lh(18.0)
-                    .mono(),
-            )
-            .color(if enabled { p.text } else { p.text_muted }),
+            .h(24.0)
+            .px(5.0)
+            .items_center()
+            .radius(radius::SM)
+            .fill(if timecode_selected {
+                p.accent_soft
+            } else {
+                Color::TRANSPARENT
+            })
+            .cursor(Cursor::Pointer)
+            .focusable(true)
+            .role("button")
+            .label("Attach playhead timecode to the agent context")
+            .on_press(|s: &mut AppState, _tx: &mut Tx| s.toggle_timecode_selection())
+            .child(
+                text(format!("{} / {}", ws.timecode(), ws.duration_timecode()))
+                    .font(
+                        TextStyle::new(font_size::LABEL, weight::MEDIUM)
+                            .lh(18.0)
+                            .mono(),
+                    )
+                    .color(if enabled { p.text } else { p.text_muted }),
+            ),
     );
     if !compact {
         bar = bar.child(
@@ -1571,7 +1596,8 @@ fn timeline_dock(
     if !collapsed {
         dock = dock.child(timeline_resize_handle(state, p));
     }
-    dock = dock.child(timeline_toolbar(state, ws, p, k, collapsed));
+    let compact = content_width < 760.0;
+    dock = dock.child(timeline_toolbar(state, ws, p, k, collapsed, compact));
     if !collapsed {
         if let Some((clip, is_voice, media_duration)) = state.selected_audio_clip() {
             dock = dock.child(audio_clip_inspector(
@@ -1581,6 +1607,26 @@ fn timeline_dock(
                 media_duration,
                 p,
                 k,
+                compact,
+            ));
+        } else if let Some(clip) = ws.selected_clip() {
+            dock = dock.child(clip_inspector(state, ws, clip, p, k, compact));
+        }
+        if let Some(error) = &state.timeline.edit_error {
+            dock = dock.child(timeline_edit_banner(
+                "timeline-edit-error",
+                error,
+                p.danger.alpha(0.12),
+                p.danger,
+                p,
+            ));
+        } else if let Some(notice) = &state.timeline.notice {
+            dock = dock.child(timeline_edit_banner(
+                "timeline-edit-notice",
+                notice,
+                p.accent_soft.alpha(0.55),
+                p.accent,
+                p,
             ));
         }
         dock = dock
@@ -1627,12 +1673,14 @@ fn timeline_resize_handle(_state: &AppState, p: &Palette) -> El {
         )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn timeline_toolbar(
     state: &AppState,
     ws: &WorkspaceState,
     p: &Palette,
     k: &Kit,
     collapsed: bool,
+    compact: bool,
 ) -> El {
     let collapse_icon = if collapsed {
         &icons::CHEVRON_UP
@@ -1670,10 +1718,14 @@ fn timeline_toolbar(
                 .color(p.text),
         )
         .child(
-            text(format!("{track_count} tracks · {clip_count} clips"))
-                .key("timeline-summary")
-                .font(caption_style())
-                .color(p.text_faint),
+            text(if compact {
+                String::new()
+            } else {
+                format!("{track_count} tracks · {clip_count} clips")
+            })
+            .key("timeline-summary")
+            .font(caption_style())
+            .color(p.text_faint),
         )
         .child(
             widgets::secondary_button(
@@ -1694,6 +1746,28 @@ fn timeline_toolbar(
                 |s: &mut AppState, _| s.audio_open_music_dialog(),
             )
             .key("timeline-music-library"),
+        )
+        .child(
+            widgets::icon_action_enabled(
+                &icons::UNDO,
+                "Undo timeline edit",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                state.timeline.history.can_undo,
+                |s: &mut AppState, _| s.timeline_undo(),
+            )
+            .key("timeline-undo"),
+        )
+        .child(
+            widgets::icon_action_enabled(
+                &icons::REDO,
+                "Redo timeline edit",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                state.timeline.history.can_redo,
+                |s: &mut AppState, _| s.timeline_redo(),
+            )
+            .key("timeline-redo"),
         )
         .child(el().grow(1.0));
     if collapsed {
@@ -1780,16 +1854,18 @@ fn timeline_toolbar(
         |s| s.toggle_snapping(),
     );
     let _ = state;
-    toolbar
-        .child(zoom_out)
-        .child(zoom_slider)
-        .child(zoom_in)
-        .child(fit)
-        .child(el().w(4.0))
-        .child(follow)
-        .child(snap)
+    toolbar = toolbar.child(zoom_out);
+    if !compact {
+        toolbar = toolbar.child(zoom_slider);
+    }
+    toolbar = toolbar.child(zoom_in);
+    if !compact {
+        toolbar = toolbar.child(fit);
+    }
+    toolbar.child(el().w(4.0)).child(follow).child(snap)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn audio_clip_inspector(
     state: &AppState,
     clip: &TimelineClip,
@@ -1797,13 +1873,14 @@ fn audio_clip_inspector(
     media_duration: Option<f64>,
     p: &Palette,
     k: &Kit,
+    compact: bool,
 ) -> El {
     let drafted = state
         .workspace
         .as_ref()
         .and_then(|ws| ws.audio_volume_draft);
     let volume = drafted.unwrap_or(clip.volume as f32).clamp(0.0, 1.0);
-    let width = 96.0_f32;
+    let width = if compact { 58.0_f32 } else { 96.0_f32 };
     let fill = volume * width;
     let mut slider = el()
         .key("audio-clip-volume")
@@ -1884,7 +1961,7 @@ fn audio_clip_inspector(
         .child(
             text(label)
                 .key("audio-clip-label")
-                .max_w(170.0)
+                .max_w(if compact { 72.0 } else { 170.0 })
                 .font(label_style())
                 .color(if clip.muted { p.text_muted } else { p.text })
                 .truncate(),
@@ -1907,14 +1984,17 @@ fn audio_clip_inspector(
             )
             .key("audio-clip-mute"),
         )
-        .child(slider)
-        .child(
+        .child(slider);
+    if !compact {
+        controls = controls.child(
             text(format!("{:.0}%", volume * 100.0))
                 .key("audio-clip-volume-value")
                 .w(38.0)
                 .font(style(12.0, weight::MEDIUM, 15.0).mono())
                 .color(if clip.muted { p.text_faint } else { p.text }),
-        )
+        );
+    }
+    controls = controls
         .child(el().w(1.0).h(16.0).fill(p.border))
         .child(text("In").font(caption_style()).color(p.text_faint))
         .child(
@@ -1976,15 +2056,29 @@ fn audio_clip_inspector(
             )
             .key("audio-clip-trim-out-inc"),
         )
-        .child(el().grow(1.0))
-        .child(
+        .child(el().grow(1.0));
+    if !compact {
+        controls = controls.child(
             text(trim_hint)
                 .key("audio-clip-trim-source")
                 .font(caption_style())
                 .color(p.text_faint)
                 .truncate(),
-        )
-        .child(
+        );
+    }
+    if compact {
+        controls = controls.child(
+            widgets::icon_action(
+                &icons::COPY,
+                "Duplicate clip",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_duplicate_selected_clip(),
+            )
+            .key("audio-clip-duplicate"),
+        );
+    } else {
+        controls = controls.child(
             widgets::ghost_button(
                 "Duplicate",
                 Some(&icons::COPY),
@@ -1994,28 +2088,55 @@ fn audio_clip_inspector(
             )
             .key("audio-clip-duplicate"),
         );
+    }
     if !is_voice {
+        if compact {
+            controls = controls.child(
+                widgets::icon_action(
+                    &icons::REFRESH,
+                    "Replace clip music",
+                    rune_kit::IconButtonVariant::Ghost,
+                    k,
+                    |s: &mut AppState, tx: &mut Tx| s.audio_replace_request_picker(tx),
+                )
+                .key("audio-clip-replace"),
+            );
+        } else {
+            controls = controls.child(
+                widgets::ghost_button(
+                    "Replace…",
+                    Some(&icons::REFRESH),
+                    k,
+                    *p,
+                    |s: &mut AppState, tx: &mut Tx| s.audio_replace_request_picker(tx),
+                )
+                .key("audio-clip-replace"),
+            );
+        }
+    }
+    if compact {
         controls = controls.child(
-            widgets::ghost_button(
-                "Replace…",
-                Some(&icons::REFRESH),
+            widgets::icon_action(
+                &icons::TRASH,
+                "Remove clip",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.audio_remove_selected_clip(),
+            )
+            .key("audio-clip-remove"),
+        );
+    } else {
+        controls = controls.child(
+            widgets::danger_button(
+                "Remove",
+                Some(&icons::TRASH),
                 k,
                 *p,
-                |s: &mut AppState, tx: &mut Tx| s.audio_replace_request_picker(tx),
+                |s: &mut AppState, _| s.audio_remove_selected_clip(),
             )
-            .key("audio-clip-replace"),
+            .key("audio-clip-remove"),
         );
     }
-    controls = controls.child(
-        widgets::danger_button(
-            "Remove",
-            Some(&icons::TRASH),
-            k,
-            *p,
-            |s: &mut AppState, _| s.audio_remove_selected_clip(),
-        )
-        .key("audio-clip-remove"),
-    );
     let mut inspector = col()
         .key("audio-inspector")
         .w_full()
@@ -2434,7 +2555,9 @@ fn tracks_area(
                 stick_bottom: false,
             });
         for (row_index, track) in doc.tracks.iter().enumerate() {
-            list = list.child(track_row(ws, track, row_index, p, lane_width, header_w));
+            list = list.child(track_row(
+                state, ws, track, row_index, p, k, lane_width, header_w,
+            ));
         }
         if doc.tracks.is_empty() {
             list = list.child(
@@ -2478,7 +2601,19 @@ fn tracks_area(
                                 .mono(),
                         )
                         .color(p.text_muted)
+                        .grow(1.0)
+                        .min_w(0.0)
                         .truncate(),
+                )
+                .child(
+                    widgets::ghost_button(
+                        "Ask agent",
+                        Some(&icons::SPARKLE),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.agent_ask_edit_selected(),
+                    )
+                    .key("clip-ask-agent"),
                 ),
         )
     } else if ws
@@ -2517,11 +2652,14 @@ fn tracks_area(
     area
 }
 
+#[allow(clippy::too_many_arguments)]
 fn track_row(
+    state: &AppState,
     ws: &WorkspaceState,
     track: &framekit_core::timeline::TimelineTrack,
     row_index: usize,
     p: &Palette,
+    k: &Kit,
     lane_width: f32,
     header_w: f32,
 ) -> El {
@@ -2572,15 +2710,54 @@ fn track_row(
         });
     let visible_start = ws.visible_start();
     let visible_end = visible_start + ws.visible_duration();
+    let active_drag = state.timeline.drag.as_ref();
     for clip in &track.clips {
-        if clip.end() < visible_start || clip.start > visible_end {
+        let is_dragged = active_drag.is_some_and(|drag| drag.clip_id == clip.id);
+        if is_dragged && active_drag.is_some_and(|drag| drag.draft_track != track.index) {
             continue;
         }
-        let x = ws.x_for_time(clip.start, lane_width);
-        let end_x = ws.x_for_time(clip.end(), lane_width);
+        let (display_start, display_duration) = if is_dragged {
+            let drag = active_drag.expect("checked");
+            (drag.draft_start, drag.draft_duration)
+        } else {
+            (clip.start, clip.duration)
+        };
+        let display_end = display_start + display_duration;
+        if display_end < visible_start || display_start > visible_end {
+            continue;
+        }
+        let x = ws.x_for_time(display_start, lane_width);
+        let end_x = ws.x_for_time(display_end, lane_width);
         let width = (end_x - x).max(4.0);
         let selected = ws.selected_clip.as_deref() == Some(clip.id.as_str());
-        lane = lane.child(clip_bar(ws, clip, x, width, selected, color, p, row_index));
+        let bar_color = if is_dragged {
+            if active_drag.is_some_and(|drag| !drag.valid) {
+                p.danger
+            } else {
+                p.accent
+            }
+        } else {
+            color
+        };
+        lane = lane.child(clip_bar(
+            state, ws, clip, x, width, selected, bar_color, p, row_index, lane_width, k, is_dragged,
+        ));
+    }
+    if let Some(drag) = active_drag
+        && drag.draft_track == track.index
+        && let Some(snap_time) = drag.snap_time
+        && snap_time >= visible_start
+        && snap_time <= visible_end
+    {
+        let snap_x = ws.x_for_time(snap_time, lane_width);
+        lane = lane.child(
+            el().key(format!("timeline-snap-guide-{row_index}"))
+                .absolute(snap_x - 0.5, 0.0)
+                .w(1.0)
+                .h(TRACK_LABEL_H)
+                .fill(p.accent)
+                .a11y_hidden(),
+        );
     }
     let playhead_x = ws.x_for_time(ws.current_time(), lane_width);
     lane = lane.child(
@@ -2603,6 +2780,7 @@ fn track_row(
 
 #[allow(clippy::too_many_arguments)]
 fn clip_bar(
+    state: &AppState,
     ws: &WorkspaceState,
     clip: &TimelineClip,
     x: f32,
@@ -2611,8 +2789,12 @@ fn clip_bar(
     color: Color,
     p: &Palette,
     row_index: usize,
+    lane_width: f32,
+    k: &Kit,
+    is_dragged: bool,
 ) -> El {
     let id = clip.id.clone();
+    let drag_id = clip.id.clone();
     let fill = if selected {
         color.alpha(0.42)
     } else {
@@ -2643,7 +2825,22 @@ fn clip_bar(
         .help(clip.id.as_str())
         .focusable(true)
         .focus_ring(2.0, 0.0, p.focus)
-        .on_press(move |s: &mut AppState, _tx: &mut Tx| s.select_clip(Some(id.clone())));
+        .on_press(move |s: &mut AppState, _tx: &mut Tx| s.select_clip(Some(id.clone())))
+        .on_drag(move |s: &mut AppState, drag, _tx| {
+            let clip_id = drag_id.clone();
+            match drag.phase {
+                Phase::Down => {
+                    s.select_clip(Some(clip_id.clone()));
+                    s.timeline_drag_start(&clip_id, ClipDragKind::Move);
+                }
+                Phase::Move => {
+                    let snap = s.workspace.as_ref().map(|ws| ws.snapping).unwrap_or(true)
+                        && !drag.press_mods.alt;
+                    s.timeline_drag_update(drag.dx, drag.dy, lane_width, snap);
+                }
+                Phase::Up => s.timeline_drag_finish(drag.escaped || drag.cancelled()),
+            }
+        });
     let waveforms = clip.src.as_ref().and_then(|src| ws.waveforms.get(src));
     let inner: El = if clip.kind == ClipKind::Audio {
         if let Some(wave) = waveforms {
@@ -2676,6 +2873,12 @@ fn clip_bar(
                 );
             }
             let mut label_row = row().items_center().gap(3.0);
+            if clip.locked {
+                label_row = label_row.child(icons::render(&icons::LOCK, 8.0, p.text_faint));
+            }
+            if clip.hidden {
+                label_row = label_row.child(icons::render(&icons::EYE_OFF, 8.0, p.text_faint));
+            }
             if clip.muted {
                 label_row = label_row.child(icons::render(&icons::MUTE, 8.0, p.text_faint));
             }
@@ -2702,21 +2905,266 @@ fn clip_bar(
             )
         }
     } else {
-        row()
-            .w_full()
-            .h_full()
-            .px(6.0)
-            .items_center()
-            .gap(4.0)
-            .child(
-                text(&clip.label)
-                    .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
-                    .color(label_color)
-                    .truncate(),
-            )
+        let mut label_row = row().w_full().h_full().px(6.0).items_center().gap(3.0);
+        if clip.locked {
+            label_row = label_row.child(icons::render(&icons::LOCK, 9.0, p.text_faint));
+        }
+        if clip.hidden {
+            label_row = label_row.child(icons::render(&icons::EYE_OFF, 9.0, p.text_faint));
+        }
+        if clip.muted && matches!(clip.kind, ClipKind::Video | ClipKind::Audio) {
+            label_row = label_row.child(icons::render(&icons::MUTE, 9.0, p.text_faint));
+        }
+        label_row = label_row.child(
+            text(&clip.label)
+                .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                .color(label_color)
+                .truncate(),
+        );
+        label_row
     };
     bar = bar.child(inner);
+    if width >= 24.0 && !clip.locked {
+        let start_id = clip.id.clone();
+        let start_press = clip.id.clone();
+        bar = bar.child(
+            el().key(format!("clip-trim-start-{}", compact_key(&clip.id)))
+                .absolute(0.0, 0.0)
+                .w(7.0)
+                .h_full()
+                .cursor(Cursor::ResizeEw)
+                .focusable(true)
+                .role("separator")
+                .label("Trim clip start")
+                .help("Drag to trim clip start")
+                .on_drag(move |s: &mut AppState, drag, _tx| {
+                    let clip_id = start_id.clone();
+                    match drag.phase {
+                        Phase::Down => {
+                            s.select_clip(Some(clip_id.clone()));
+                            s.timeline_drag_start(&clip_id, ClipDragKind::TrimStart);
+                        }
+                        Phase::Move => {
+                            let snap = s.workspace.as_ref().map(|ws| ws.snapping).unwrap_or(true)
+                                && !drag.press_mods.alt;
+                            s.timeline_drag_update(drag.dx, drag.dy, lane_width, snap);
+                        }
+                        Phase::Up => s.timeline_drag_finish(drag.escaped || drag.cancelled()),
+                    }
+                }),
+        );
+        let _ = start_press;
+        let end_id = clip.id.clone();
+        bar = bar.child(
+            el().key(format!("clip-trim-end-{}", compact_key(&clip.id)))
+                .absolute((width - 7.0).max(0.0), 0.0)
+                .w(7.0)
+                .h_full()
+                .cursor(Cursor::ResizeEw)
+                .focusable(true)
+                .role("separator")
+                .label("Trim clip end")
+                .help("Drag to trim clip end")
+                .on_drag(move |s: &mut AppState, drag, _tx| {
+                    let clip_id = end_id.clone();
+                    match drag.phase {
+                        Phase::Down => {
+                            s.select_clip(Some(clip_id.clone()));
+                            s.timeline_drag_start(&clip_id, ClipDragKind::TrimEnd);
+                        }
+                        Phase::Move => {
+                            let snap = s.workspace.as_ref().map(|ws| ws.snapping).unwrap_or(true)
+                                && !drag.press_mods.alt;
+                            s.timeline_drag_update(drag.dx, drag.dy, lane_width, snap);
+                        }
+                        Phase::Up => s.timeline_drag_finish(drag.escaped || drag.cancelled()),
+                    }
+                }),
+        );
+    }
+    let _ = (state, k, is_dragged);
     bar
+}
+
+fn timeline_edit_banner(
+    key: &'static str,
+    message: &str,
+    fill: Color,
+    ink: Color,
+    p: &Palette,
+) -> El {
+    row()
+        .key(key)
+        .w_full()
+        .min_h(24.0)
+        .shrink()
+        .px(12.0)
+        .py(3.0)
+        .items_center()
+        .gap(7.0)
+        .fill(fill)
+        .child(icons::render(&icons::WARNING, 12.0, ink))
+        .child(
+            text(message)
+                .font(caption_style())
+                .color(ink)
+                .grow(1.0)
+                .min_w(0.0)
+                .truncate(),
+        )
+        .child(
+            el().size(18.0, 18.0)
+                .radius(radius::SM)
+                .center()
+                .cursor(Cursor::Pointer)
+                .focusable(true)
+                .role("button")
+                .label("Dismiss message")
+                .on_press(|s: &mut AppState, _tx: &mut Tx| {
+                    s.timeline.edit_error = None;
+                    s.timeline.notice = None;
+                })
+                .child(text("×").font(label_style()).color(p.text_muted)),
+        )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn clip_inspector(
+    state: &AppState,
+    ws: &WorkspaceState,
+    clip: &TimelineClip,
+    p: &Palette,
+    k: &Kit,
+    compact: bool,
+) -> El {
+    let _ = ws;
+    let color = track_color(track_kind_of_clip(clip), p);
+    let kind_label = clip_kind_label(clip.kind);
+    let locked = clip.locked;
+    let mut controls = row()
+        .w_full()
+        .items_center()
+        .gap(6.0)
+        .child(widgets::pill(p, color.alpha(0.14), color, kind_label))
+        .child(
+            text(&clip.label)
+                .key("clip-inspector-label")
+                .max_w(if compact { 90.0 } else { 170.0 })
+                .font(label_style())
+                .color(if clip.hidden || clip.muted {
+                    p.text_muted
+                } else {
+                    p.text
+                })
+                .truncate(),
+        );
+    if !compact {
+        controls = controls.child(
+            text(format!(
+                "{}–{} s",
+                framekit_core::audio_clip::format_seconds(clip.start),
+                framekit_core::audio_clip::format_seconds(clip.end())
+            ))
+            .key("clip-inspector-range")
+            .font(style(12.0, weight::MEDIUM, 15.0).mono())
+            .color(p.text_muted),
+        );
+    }
+    controls = controls
+        .child(el().grow(1.0))
+        .child(
+            widgets::icon_action(
+                if clip.muted {
+                    &icons::MUTE
+                } else {
+                    &icons::VOLUME
+                },
+                if clip.muted {
+                    "Unmute clip"
+                } else {
+                    "Mute clip"
+                },
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.toggle_selected_clip_flag("muted"),
+            )
+            .key("clip-flag-mute"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::EYE_OFF,
+                if clip.hidden {
+                    "Show clip"
+                } else {
+                    "Hide clip"
+                },
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.toggle_selected_clip_flag("hidden"),
+            )
+            .key("clip-flag-hide"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::LOCK,
+                if locked { "Unlock clip" } else { "Lock clip" },
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.toggle_selected_clip_flag("locked"),
+            )
+            .key("clip-flag-lock"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::CHEVRON_UP,
+                "Move track up",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.reorder_selected_track(-1),
+            )
+            .key("clip-track-up"),
+        )
+        .child(
+            widgets::icon_action(
+                &icons::CHEVRON_DOWN,
+                "Move track down",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.reorder_selected_track(1),
+            )
+            .key("clip-track-down"),
+        )
+        .child(if compact {
+            widgets::icon_action(
+                &icons::TRASH,
+                "Delete clip",
+                rune_kit::IconButtonVariant::Ghost,
+                k,
+                |s: &mut AppState, _| s.request_delete_selected_clip(),
+            )
+            .key("clip-delete")
+        } else {
+            widgets::danger_button(
+                "Delete",
+                Some(&icons::TRASH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.request_delete_selected_clip(),
+            )
+            .key("clip-delete")
+        });
+    let inspector = col()
+        .key("clip-inspector")
+        .w_full()
+        .shrink()
+        .px(12.0)
+        .py(5.0)
+        .gap(4.0)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .child(controls);
+    let _ = state;
+    inspector
 }
 
 fn track_label_for_track(ws: &WorkspaceState, row_index: usize) -> String {
@@ -3185,6 +3633,18 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
         state.agent_toggle_dock();
         return true;
     }
+    if (event.mods.cmd || event.mods.ctrl)
+        && let Key::Text(value) = &event.key
+        && value.eq_ignore_ascii_case("z")
+        && !event.mods.alt
+    {
+        if event.mods.shift {
+            state.timeline_redo();
+        } else {
+            state.timeline_undo();
+        }
+        return true;
+    }
     if matches!(event.key, Key::Escape) {
         let has_dock_ui = state.agent_ui.skills_popover_open
             || state.agent_ui.dock.as_ref().is_some_and(|dock| {
@@ -3233,6 +3693,19 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
             } else {
                 state.agent_dismiss_permission();
             }
+            return true;
+        }
+        if state.timeline.drag.is_some() {
+            state.timeline_cancel_drag();
+            return true;
+        }
+        if state
+            .workspace
+            .as_ref()
+            .is_some_and(|ws| ws.selected_clip.is_some())
+            || state.timeline.selection_timecode
+        {
+            state.clear_timeline_selection();
             return true;
         }
         return false;

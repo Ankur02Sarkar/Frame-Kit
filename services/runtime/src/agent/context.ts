@@ -58,6 +58,24 @@ export interface ContextTemplate {
   values: ContextTemplateValue[];
 }
 
+export interface ContextSelection {
+  kind: string;
+  clipId?: string | null;
+  label?: string | null;
+  clipKind?: string | null;
+  trackIndex?: number | null;
+  start?: number | null;
+  duration?: number | null;
+  end?: number | null;
+  sourceIn?: number | null;
+  src?: string | null;
+  selector?: string | null;
+  hfId?: string | null;
+  playheadSeconds: number;
+  playheadFrame: number;
+  timecode: string;
+}
+
 export interface ContextSnapshot {
   projectId: string;
   name: string;
@@ -70,7 +88,7 @@ export interface ContextSnapshot {
   tts: TtsContext;
   references: ContextReference[];
   audio: ContextAudioFile[];
-  selection: string | null;
+  selection: ContextSelection | string | null;
   model: string | null;
   template?: ContextTemplate | null;
 }
@@ -92,6 +110,63 @@ function stringOrNull(value: unknown): string | null {
 
 function numberOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function parseSelection(raw: unknown): ContextSelection | string | null {
+  if (typeof raw === "string") return raw.length > 0 ? raw : null;
+  if (!isRecord(raw)) return null;
+  const kind = typeof raw.kind === "string" ? raw.kind : "timecode";
+  const optionalString = (value: unknown): string | null =>
+    typeof value === "string" && value.length > 0 ? value : null;
+  const optionalNumber = (value: unknown): number | null =>
+    typeof value === "number" && Number.isFinite(value) ? value : null;
+  return {
+    kind,
+    clipId: optionalString(raw.clipId),
+    label: optionalString(raw.label),
+    clipKind: optionalString(raw.clipKind),
+    trackIndex: optionalNumber(raw.trackIndex),
+    start: optionalNumber(raw.start),
+    duration: optionalNumber(raw.duration),
+    end: optionalNumber(raw.end),
+    sourceIn: optionalNumber(raw.sourceIn),
+    src: optionalString(raw.src),
+    selector: optionalString(raw.selector),
+    hfId: optionalString(raw.hfId),
+    playheadSeconds: numberOr(raw.playheadSeconds, 0),
+    playheadFrame: numberOr(raw.playheadFrame, 0),
+    timecode: typeof raw.timecode === "string" ? raw.timecode : "00:00.00",
+  };
+}
+
+export function selectionSummary(
+  selection: ContextSelection | string | null,
+): string {
+  if (selection === null) return "none";
+  if (typeof selection === "string") {
+    return selection.trim() ? selection : "none";
+  }
+  const playhead = `playhead ${selection.timecode} (${selection.playheadSeconds} s, frame ${selection.playheadFrame})`;
+  if (selection.kind === "clip") {
+    const clipId = selection.clipId ?? "?";
+    const label = selection.label ?? clipId;
+    const kind = selection.clipKind ?? "clip";
+    const start = selection.start ?? 0;
+    const end = selection.end ?? start + (selection.duration ?? 0);
+    const track =
+      typeof selection.trackIndex === "number" ? selection.trackIndex + 1 : 0;
+    const sourceIn =
+      typeof selection.sourceIn === "number" && selection.sourceIn > 0.0005
+        ? `, source in ${selection.sourceIn} s`
+        : "";
+    const src = selection.src ? `, file ${selection.src}` : "";
+    const selector = selection.selector
+      ? `, selector ${selection.selector}`
+      : "";
+    const hfId = selection.hfId ? `, data-hf-id ${selection.hfId}` : "";
+    return `clip ${clipId} "${label}" (${kind}, track ${track}, ${start}–${end} s${sourceIn}${src}${selector}${hfId}); ${playhead}`;
+  }
+  return `timecode ${playhead}`;
 }
 
 /** Strict-ish parser for the Rust-built AgentContext JSON; returns null when malformed. */
@@ -222,7 +297,7 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
     },
     references,
     audio,
-    selection: stringOrNull(snapshotRaw.selection),
+    selection: parseSelection(snapshotRaw.selection),
     model: stringOrNull(snapshotRaw.model),
     template,
   };
@@ -332,9 +407,7 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
       );
     }
   }
-  lines.push(
-    `Timeline selection: ${snapshot.selection?.trim() ? snapshot.selection : "none"}`,
-  );
+  lines.push(`Timeline selection: ${selectionSummary(snapshot.selection)}`);
   lines.push("</framekit_context>");
   return lines.join("\n");
 }
@@ -457,9 +530,9 @@ export function contextChangeLines(
       }
     }
   }
-  if (previous.selection !== next.selection) {
+  if (JSON.stringify(previous.selection) !== JSON.stringify(next.selection)) {
     lines.push(
-      `Timeline selection: ${previous.selection ?? "none"} → ${next.selection ?? "none"}`,
+      `Timeline selection: ${selectionSummary(previous.selection)} → ${selectionSummary(next.selection)}`,
     );
   }
   const prevTemplate = previous.template ?? null;

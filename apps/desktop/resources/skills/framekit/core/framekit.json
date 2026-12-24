@@ -1,6 +1,6 @@
 {
   "id": "framekit/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Framekit Core",
   "description": "Framekit core policy: mandatory HyperFrames skill use, offline CLI commands, working loop and file boundaries.",
   "source": "bundled:framekit",

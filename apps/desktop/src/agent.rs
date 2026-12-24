@@ -257,6 +257,14 @@ pub enum AgentCommand {
 pub struct AgentClient {
     commands: Sender<AgentCommand>,
 }
+#[cfg(test)]
+impl AgentClient {
+    /// Test seam: builds a connected client whose outgoing commands can be inspected.
+    pub fn test_channel() -> (Self, Receiver<AgentCommand>) {
+        let (tx, rx) = mpsc::channel();
+        (Self { commands: tx }, rx)
+    }
+}
 
 impl AgentClient {
     pub fn send(&self, tag: impl Into<String>, method: &str, params: Value) -> bool {

@@ -1354,6 +1354,43 @@ fn composer(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
         .fill(p.surface_raised)
         .border(1.0, p.border);
 
+    if let Some(selection) = state.current_agent_selection() {
+        let summary = selection.summary();
+        box_col = box_col.child(
+            row()
+                .key("dock-selection-chip")
+                .w_full()
+                .h(24.0)
+                .items_center()
+                .gap(6.0)
+                .child(
+                    text("TIMELINE")
+                        .font(style(font_size::CAPTION, weight::SEMIBOLD, 13.0))
+                        .color(p.accent),
+                )
+                .child(
+                    text(summary)
+                        .key("dock-selection-text")
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .font(caption_style())
+                        .color(p.text)
+                        .truncate(),
+                )
+                .child(
+                    el().key("dock-selection-remove")
+                        .size(18.0, 18.0)
+                        .radius(radius::SM)
+                        .center()
+                        .cursor(Cursor::Pointer)
+                        .focusable(true)
+                        .role("button")
+                        .label("Clear timeline selection")
+                        .on_press(|s: &mut AppState, _tx: &mut Tx| s.clear_timeline_selection())
+                        .child(text("×").font(label_style()).color(p.text_muted)),
+                ),
+        );
+    }
     if !dock.attachments.is_empty() {
         let mut chips = row().key("dock-attachments").w_full().gap(5.0).flex_wrap();
         for (index, attachment) in dock.attachments.iter().enumerate() {

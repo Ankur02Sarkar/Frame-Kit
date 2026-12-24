@@ -821,11 +821,14 @@ impl AppState {
         ws.sync_player();
         ws.ensure_thumbnails();
         self.workspace = Some(ws);
+        self.timeline_reset_project_state();
+        self.timeline_refresh_history();
         self.audio.pending_add = None;
         self.audio.pending_replace = None;
         self.audio.import_error = None;
         self.refresh_audio_library();
         self.ensure_waveforms();
+        self.ensure_media_durations();
         self.agent_enter_project();
         self.request_lint();
         if let Some(warning) = self
@@ -849,6 +852,7 @@ impl AppState {
 
     pub fn leave_workspace(&mut self) {
         self.agent_leave_project();
+        self.timeline_reset_project_state();
         self.audio_stop_preview();
         self.audio.pending_add = None;
         self.audio.pending_replace = None;
@@ -910,7 +914,12 @@ impl AppState {
                 ws.timeline_error = Some(error.to_string());
             }
         }
-        ws.selected_clip = None;
+        let previous_selection = ws.selected_clip.clone();
+        ws.selected_clip = previous_selection.filter(|id| {
+            ws.timeline
+                .as_ref()
+                .is_some_and(|doc| doc.find_clip(id).is_some())
+        });
         ws.engine_ready = self.engine_ready();
         let new_key = self.preview_cache_key_for(&ws.project_dir, ws.project_fps);
         let old_key = ws.cache_key.clone();
@@ -922,6 +931,7 @@ impl AppState {
         self.workspace = Some(ws);
         self.refresh_audio_library();
         self.ensure_waveforms();
+        self.ensure_media_durations();
         let auto = self.settings.auto_preview;
         let engine_ready = self.engine_ready();
         if let Some(ws) = &mut self.workspace
@@ -1260,6 +1270,12 @@ impl AppState {
                                 .insert(src.to_string(), error.message.clone());
                         }
                     }
+                } else if let Some(src) = tag.strip_prefix("media-probe:") {
+                    let mapped = match result {
+                        Ok(value) => Ok(value),
+                        Err(error) => Err(error.message),
+                    };
+                    self.handle_media_probe_result(src, mapped);
                 } else if let Some(file) = tag.strip_prefix("audio-probe:") {
                     let mapped = match result {
                         Ok(value) => Ok(value),
@@ -1808,12 +1824,6 @@ impl AppState {
     pub fn toggle_snapping(&mut self) {
         if let Some(ws) = &mut self.workspace {
             ws.snapping = !ws.snapping;
-        }
-    }
-
-    pub fn select_clip(&mut self, id: Option<String>) {
-        if let Some(ws) = &mut self.workspace {
-            ws.selected_clip = id;
         }
     }
 

@@ -14,7 +14,8 @@ use crate::project::{
 };
 use crate::scaffold::write_scaffold;
 
-const SKIPPED_DUPLICATE_DIRS: [&str; 2] = [".framekit/cache", ".framekit/sessions"];
+const SKIPPED_DUPLICATE_DIRS: [&str; 3] =
+    [".framekit/cache", ".framekit/sessions", ".framekit/history"];
 
 #[derive(Clone, Debug)]
 pub struct ProjectStore {

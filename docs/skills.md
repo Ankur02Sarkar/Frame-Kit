@@ -141,3 +141,12 @@ root, unique ids, lanes, `data-volume`, `muted`, `data-media-start` trim), and a
 never remove, overwrite, retime, mute, trim or change the volume of the user's music or
 voiceovers unless asked; never fetch external audio. The `framekit_context` block lists audio
 files and clip summaries (trim/volume/muted/lane) with change notes when they change.
+
+## Timeline selection guidance (Phase 8a)
+
+`framekit/core` v0.4.0 documents the structured `Timeline selection:` context (clip id/label/kind/
+range/source trim/file/selector/optional `data-hf-id` plus playhead timecode/frame), says it
+reflects selection at send time only, and tells agents to honour clearing, use the clip id/selector
+for direct edits, avoid locked clips/sections, keep same-lane clips non-overlapping, and verify
+edits with `framekit hf lint` / `framekit look`. Direct timeline edits detach expression-backed
+timing attributes to numeric values.

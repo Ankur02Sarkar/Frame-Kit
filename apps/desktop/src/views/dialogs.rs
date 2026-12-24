@@ -27,6 +27,7 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         ActiveDialog::ConfirmRemoveAudio(file) => {
             crate::views::music::confirm_remove_dialog(state, file, k, p, layer)
         }
+        ActiveDialog::ConfirmDeleteClip(clip_id) => delete_clip_dialog(state, clip_id, k, p, layer),
     }
 }
 
@@ -588,4 +589,63 @@ fn confirm_remove_kokoro_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &
         .child(body)
         .build(k, layer);
     let _ = state;
+}
+
+fn delete_clip_dialog(state: &AppState, clip_id: &str, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let clip = state
+        .workspace
+        .as_ref()
+        .and_then(|ws| ws.timeline.as_ref())
+        .and_then(|doc| doc.find_clip(clip_id));
+    let label = clip
+        .map(|clip| format!("{} ({})", clip.label, clip.id))
+        .unwrap_or_else(|| clip_id.to_string());
+    let body = col()
+        .key("confirm-delete-clip-body")
+        .w_full()
+        .gap(8.0)
+        .child(
+            text(label)
+                .font(style(15.0, weight::SEMIBOLD, 20.0))
+                .color(p.text),
+        )
+        .child(
+            text("The clip element is removed from index.html and the timeline. Its media file stays in the project; Undo can bring the clip back.")
+                .font(body_style())
+                .color(p.text_muted)
+                .wrap(),
+        );
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("confirm-delete-clip-cancel"),
+        )
+        .child(
+            widgets::danger_button(
+                "Delete clip",
+                Some(&icons::TRASH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.confirm_dialog(),
+            )
+            .key("confirm-delete-clip-confirm"),
+        );
+    Dialog::alert("confirm-delete-clip-dialog", "Delete timeline clip?")
+        .description("Removes the clip from index.html; media files stay.")
+        .open(true)
+        .fit()
+        .width(450.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
+        .child(body)
+        .build(k, layer);
 }

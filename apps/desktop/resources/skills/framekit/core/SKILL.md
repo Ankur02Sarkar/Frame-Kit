@@ -58,6 +58,21 @@ You are working inside a Framekit project folder with the user's own coding-agen
   voice. Music and timeline editing controls arrive in later phases; you may still place local
   audio in `assets/` following HyperFrames rules.
 
+## Timeline selection and direct edits
+
+- The injected `<framekit_context>` may include `Timeline selection:` with a clip id, label,
+  kind, time range, source trim, file path, CSS selector, optional `data-hf-id`, and the
+  playhead timecode/frame. It reflects what the user selected when they sent the message only —
+  never assume it persists, re-read current state if unsure, and honour a request to clear or
+  dismiss a selection.
+- Direct timeline edits rewrite timing attributes (`data-start`, `data-duration`,
+  `data-media-start`, `data-track-index`) to numeric values, detaching expression-backed timing
+  for that attribute; keep other attributes, comments and formatting intact. Do not edit clips
+  that are locked or inside a locked section unless the user asks; keep same-track clips
+  non-overlapping and respect minimum duration and source media length.
+- When asked to edit the selected clip, use its id/selector and verify with `framekit hf lint`
+  and `framekit look`; preserve unrelated user or agent edits.
+
 ## Music and audio files
 
 - Check the injected context `Audio files` list before touching audio. **Never remove, overwrite,

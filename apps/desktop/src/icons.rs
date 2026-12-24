@@ -235,6 +235,16 @@ icon_def!(
     r#"<path d="M5.2 8.6 8.8 5a2.1 2.1 0 0 1 3 3l-4.6 4.6a3.2 3.2 0 0 1-4.5-4.5l4.7-4.7a1.2 1.2 0 0 1 1.7 1.7L5 9.2" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>"#
 );
 icon_def!(
+    UNDO,
+    "fk-undo",
+    r#"<path d="M5.5 4L2.5 7L5.5 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M2.8 7H9.2C11.3 7 12.8 8.4 12.8 10.2C12.8 12 11.3 13.2 9.2 13.2H6.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/>"#
+);
+icon_def!(
+    REDO,
+    "fk-redo",
+    r#"<path d="M10.5 4L13.5 7L10.5 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M13.2 7H6.8C4.7 7 3.2 8.4 3.2 10.2C3.2 12 4.7 13.2 6.8 13.2H9.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/>"#
+);
+icon_def!(
     LINK,
     "fk-link",
     r#"<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 1 0-3.7-3.7l-1 1" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M9.2 6.8a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 1 0 3.7 3.7l1-1" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/>"#

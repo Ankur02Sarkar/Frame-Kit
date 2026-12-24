@@ -44,3 +44,7 @@
 - `src/cli/audio.ts`: `framekit audio add` resolves project via cwd/`--project`, requires the managed ffprobe component (`resolveManagedComponents`, exit 2 with Settings hint), validates flags, prints JSON `{ok, clipId, file, title, start, duration, trackIndex, volume, metadataPath, extendedDuration, projectDir}`.
 - `media-host.ts` `audio.probe` returns `{duration, bytes, hasAudio, hasVideo, streams, formatName, codecName, sampleRate, channels, bitRate}`; `probeMedia`/waveform check `checkExecutable` for absolute missing binaries. Real media-host render test adds a music clip and asserts preview `hasAudio: true`.
 - Agent context TS (`src/agent/context.ts`) parses `snapshot.audio` and renders `Audio files` block + audio change lines mirroring Rust.
+
+## Selection context TS (Phase 8a)
+
+- `src/agent/context.ts` `ContextSelection` (`kind: clip|timecode`, clip fields, playheadSeconds/playheadFrame/timecode), `parseSelection` accepts structured objects and legacy strings, `selectionSummary` renders the context block/change-note line, and `renderContextBlock`/`contextChangeLines` include it. Tests: `test/timeline-context.test.ts`.

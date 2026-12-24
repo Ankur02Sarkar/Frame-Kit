@@ -103,6 +103,7 @@ pub struct PermissionRequestUi {
 pub struct PendingPrompt {
     pub text: String,
     pub attachments: Vec<AttachmentRef>,
+    pub selection: Option<framekit_core::agent_context::ContextSelection>,
 }
 
 pub struct AgentDock {
@@ -526,7 +527,16 @@ impl AppState {
             .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources"))
     }
 
+    #[allow(dead_code)]
     pub fn agent_prompt_context(&self) -> Option<framekit_core::agent_context::AgentContext> {
+        let selection = self.current_agent_selection();
+        self.agent_prompt_context_for(selection.as_ref())
+    }
+
+    pub fn agent_prompt_context_for(
+        &self,
+        selection: Option<&framekit_core::agent_context::ContextSelection>,
+    ) -> Option<framekit_core::agent_context::AgentContext> {
         let summary = self.selected.as_ref()?;
         let resources = self.agent_resources_dir();
         let model = self
@@ -538,7 +548,7 @@ impl AppState {
             &summary.dir,
             self.paths.data_dir(),
             Some(&resources),
-            None,
+            selection,
             model,
         )
     }
@@ -1117,9 +1127,11 @@ impl AppState {
             dock.error = None;
             dock.notice = None;
         }
+        let selection = self.current_agent_selection();
         let pending = PendingPrompt {
             text: text.clone(),
             attachments,
+            selection,
         };
         self.agent_ui.pending_prompt = Some(pending.clone());
         if live {
@@ -1178,12 +1190,13 @@ impl AppState {
             "text": pending.text,
             "attachments": value_from_serde(&pending.attachments),
         });
-        if let Some(context) = self.agent_prompt_context() {
+        if let Some(context) = self.agent_prompt_context_for(pending.selection.as_ref()) {
             params["context"] = value_from_serde(&context);
         }
-        if !self.agent_send_request("prompt", "session.prompt", params)
-            && let Some(dock) = &mut self.agent_ui.dock
-        {
+        let sent = self.agent_send_request("prompt", "session.prompt", params);
+        if sent {
+            self.selection_touched_after_prompt();
+        } else if let Some(dock) = &mut self.agent_ui.dock {
             dock.running = false;
             dock.error = Some("Could not send the message to the agent.".into());
             if dock.composer.text.trim().is_empty() {

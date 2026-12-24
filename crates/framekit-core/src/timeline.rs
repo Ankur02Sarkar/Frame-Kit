@@ -112,6 +112,12 @@ pub struct TimelineClip {
     pub muted: bool,
     pub locked: bool,
     pub unresolved: bool,
+    #[serde(default)]
+    pub hf_id: Option<String>,
+    #[serde(default)]
+    pub selector: Option<String>,
+    #[serde(default)]
+    pub expression_timing: bool,
 }
 
 impl TimelineClip {
@@ -202,6 +208,10 @@ struct RawClip {
     hidden: bool,
     muted: bool,
     locked: bool,
+    hf_id: Option<String>,
+    id_attr: Option<String>,
+    composition_id_attr: Option<String>,
+    expression_timing: bool,
     section_hidden: bool,
     section_muted: bool,
     section_locked: bool,
@@ -385,6 +395,15 @@ pub fn parse_timeline_html(
             .and_then(|expr| eval_expression(expr, &starts))
             .unwrap_or(1.0)
             .clamp(0.0, 1.0);
+        let selector = clip
+            .id_attr
+            .as_deref()
+            .map(|id| format!("#{}", css_escape_id(id)))
+            .or_else(|| {
+                clip.composition_id_attr.as_deref().map(|comp_id| {
+                    format!("[data-composition-id=\"{}\"]", comp_id.replace('"', "\\\""))
+                })
+            });
         resolved.push(TimelineClip {
             id: clip.id,
             label: clip.label,
@@ -400,6 +419,9 @@ pub fn parse_timeline_html(
             muted: clip.muted || clip.section_muted,
             locked: clip.locked || clip.section_locked,
             unresolved: false,
+            hf_id: clip.hf_id.clone(),
+            selector,
+            expression_timing: clip.expression_timing,
         });
     }
 
@@ -526,10 +548,19 @@ fn collect_clips(
                         ),
                     })?,
             };
-            let id = attrs
-                .attr("id")
-                .map(str::to_string)
-                .or_else(|| attrs.attr("data-composition-id").map(str::to_string))
+            let id_attr = attrs.attr("id").map(str::to_string);
+            let composition_id_attr = attrs.attr("data-composition-id").map(str::to_string);
+            let hf_id = attrs
+                .attr("data-hf-id")
+                .filter(|value| !value.trim().is_empty())
+                .map(str::to_string);
+            let expression_timing = [start_attr, duration_attr, attrs.attr("data-end")]
+                .into_iter()
+                .flatten()
+                .any(|expr| parse_number(expr).is_none() || expressions_contain_reference(expr));
+            let id = id_attr
+                .clone()
+                .or_else(|| composition_id_attr.clone())
                 .unwrap_or_else(|| format!("clip-{}", out.len() + 1));
             let kind = if composition_src.is_some() {
                 ClipKind::Composition
@@ -574,6 +605,10 @@ fn collect_clips(
                 hidden,
                 muted,
                 locked,
+                hf_id,
+                id_attr,
+                composition_id_attr,
+                expression_timing,
                 section_hidden: section_ctx.as_ref().is_some_and(|ctx| ctx.hidden),
                 section_muted: section_ctx.as_ref().is_some_and(|ctx| ctx.muted),
                 section_locked: section_ctx.as_ref().is_some_and(|ctx| ctx.locked),
@@ -709,6 +744,22 @@ fn parse_number(raw: &str) -> Option<f64> {
 
 fn parse_u32(raw: Option<&str>) -> Option<u32> {
     raw.and_then(|value| value.trim().parse::<u32>().ok())
+}
+
+fn css_escape_id(id: &str) -> String {
+    let mut out = String::new();
+    for (index, ch) in id.chars().enumerate() {
+        if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
+            if index == 0 && ch.is_ascii_digit() {
+                out.push('\\');
+            }
+            out.push(ch);
+        } else {
+            out.push('\\');
+            out.push(ch);
+        }
+    }
+    out
 }
 
 fn bool_attr(raw: Option<&str>) -> bool {

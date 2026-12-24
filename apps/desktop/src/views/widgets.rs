@@ -196,6 +196,24 @@ pub fn icon_action(
         .build(k)
 }
 
+pub fn icon_action_enabled(
+    icon_def: &'static Icon,
+    label: &str,
+    variant: IconButtonVariant,
+    k: &Kit,
+    enabled: bool,
+    on_press: impl Fn(&mut AppState, &mut Tx) + 'static,
+) -> El {
+    IconButton::new(icon_def)
+        .label(label)
+        .help(label)
+        .variant(variant)
+        .control_size(ControlSize::Small)
+        .disabled(!enabled)
+        .on_press(on_press)
+        .build(k)
+}
+
 /// A pill badge without intrinsic width surprises (Escape from flex growth).
 pub fn pill(_p: &Palette, fill: Color, ink: Color, label: &str) -> El {
     row()

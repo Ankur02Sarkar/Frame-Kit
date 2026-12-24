@@ -121,6 +121,7 @@ pub enum ActiveDialog {
     Voiceover,
     MusicLibrary,
     ConfirmRemoveAudio(String),
+    ConfirmDeleteClip(String),
 }
 
 pub struct NewProjectForm {
@@ -229,6 +230,7 @@ pub struct AppState {
     pub tts_bg_rx: Receiver<crate::tts::TtsBackgroundEvent>,
     pub tts: crate::tts_state::TtsUi,
     pub audio: crate::audio_state::AudioUi,
+    pub timeline: crate::timeline_state::TimelineUi,
     pub agent_ui: AgentUiState,
     pub skills: crate::skills_state::SkillsUi,
     pub templates: crate::templates_state::TemplatesUi,
@@ -286,6 +288,7 @@ impl AppState {
         tts.selected_voice = settings.default_voice.clone();
         tts.speed = settings.tts_speed;
         let audio = crate::audio_state::AudioUi::from_resources(app_resources.as_deref());
+        let timeline = crate::timeline_state::TimelineUi::default();
         let mut state = Self {
             paths,
             app_resources,
@@ -331,6 +334,7 @@ impl AppState {
             tts_bg_rx,
             tts,
             audio,
+            timeline,
             agent_ui: AgentUiState::default(),
             skills: crate::skills_state::SkillsUi::default(),
             templates,
@@ -739,6 +743,71 @@ pub fn scenes() -> &'static [Scene] {
         }),
         ("timeline-voice-inspector", |s| {
             s.music_scene_fixture("voice-inspector")
+        }),
+        ("timeline-clip-selected", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            if let Some(ws) = &mut s.workspace {
+                ws.selected_clip = Some("intro".into());
+            }
+        }),
+        ("timeline-edit-error", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            if let Some(ws) = &mut s.workspace {
+                ws.selected_clip = Some("intro".into());
+            }
+            s.timeline.edit_error =
+                Some("clips 'intro' and 'overlay' would overlap on track 1".into());
+        }),
+        ("timeline-drag", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            if let Some(ws) = &mut s.workspace {
+                ws.selected_clip = Some("intro".into());
+            }
+            s.timeline.drag = Some(crate::timeline_state::ClipDrag {
+                clip_id: "intro".into(),
+                kind: crate::timeline_state::ClipDragKind::Move,
+                origin_sha: String::new(),
+                origin_html: String::new(),
+                origin_start: 0.0,
+                origin_duration: 1.25,
+                origin_source_in: 0.0,
+                origin_track: 0,
+                origin_track_position: 0,
+                media_kind: false,
+                media_duration: None,
+                draft_start: 0.25,
+                draft_duration: 1.25,
+                draft_source_in: 0.0,
+                draft_track: 0,
+                valid: true,
+                error: None,
+                detached: Vec::new(),
+                snap_time: Some(0.25),
+                moved: true,
+            });
+        }),
+        ("timeline-delete-confirm", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            if let Some(ws) = &mut s.workspace {
+                ws.selected_clip = Some("intro".into());
+            }
+            s.dialog = ActiveDialog::ConfirmDeleteClip("intro".into());
+        }),
+        ("timeline-music-docked", |s| {
+            s.music_scene_fixture("timeline");
+            crate::agent_state::attach_demo_dock(s, "empty");
+        }),
+        ("timeline-selection-chip", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            if let Some(ws) = &mut s.workspace {
+                ws.selected_clip = Some("intro".into());
+            }
+        }),
+        ("timeline-timecode-selected", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            s.timeline.selection_timecode = true;
         }),
         ("skills", scene_skills),
         ("skills-hyperframes", |s| {

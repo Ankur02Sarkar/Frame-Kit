@@ -324,6 +324,9 @@ impl AppState {
                     self.reload_projects();
                 }
             }
+            ActiveDialog::ConfirmDeleteClip(clip_id) => {
+                self.confirm_delete_clip(&clip_id);
+            }
             _ => {
                 self.dialog = ActiveDialog::None;
             }

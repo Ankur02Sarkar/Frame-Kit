@@ -29,6 +29,23 @@ pub fn items() -> Vec<MenuItem<AppState>> {
     )
     .id("file-menu");
 
+    let edit = MenuItem::submenu(
+        "Edit",
+        vec![
+            MenuItem::with_action("Undo", |state: &mut AppState, _tx| {
+                state.timeline_undo();
+            })
+            .id("edit-undo")
+            .key_equivalent(shortcut("mod+z")),
+            MenuItem::with_action("Redo", |state: &mut AppState, _tx| {
+                state.timeline_redo();
+            })
+            .id("edit-redo")
+            .key_equivalent(shortcut("mod+shift+z")),
+        ],
+    )
+    .id("edit-menu");
+
     let view = MenuItem::submenu(
         "View",
         vec![
@@ -74,7 +91,7 @@ pub fn items() -> Vec<MenuItem<AppState>> {
     )
     .id("help-menu");
 
-    vec![file, view, help]
+    vec![file, edit, view, help]
 }
 
 #[cfg(test)]
@@ -87,7 +104,9 @@ mod tests {
         assert!("mod+,".parse::<rune::Shortcut>().is_ok());
         assert!("mod+b".parse::<rune::Shortcut>().is_ok());
         assert!("mod+j".parse::<rune::Shortcut>().is_ok());
+        assert!("mod+z".parse::<rune::Shortcut>().is_ok());
+        assert!("mod+shift+z".parse::<rune::Shortcut>().is_ok());
         let items = items();
-        assert_eq!(items.len(), 3);
+        assert_eq!(items.len(), 4);
     }
 }

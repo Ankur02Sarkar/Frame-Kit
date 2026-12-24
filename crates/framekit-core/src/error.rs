@@ -25,6 +25,7 @@ pub enum CoreError {
     Template(String),
     Voice(String),
     Audio(String),
+    Timeline(String),
     Conflict(String),
 }
 
@@ -69,6 +70,7 @@ impl fmt::Display for CoreError {
             Self::Template(message) => write!(f, "{message}"),
             Self::Voice(message) => write!(f, "{message}"),
             Self::Audio(message) => write!(f, "{message}"),
+            Self::Timeline(message) => write!(f, "{message}"),
             Self::Conflict(message) => write!(f, "{message}"),
         }
     }

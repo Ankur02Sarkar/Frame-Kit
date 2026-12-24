@@ -26,6 +26,132 @@ pub struct ContextSkill {
     pub tools: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextSelection {
+    /// `"clip"` or `"timecode"`.
+    pub kind: String,
+    #[serde(default)]
+    pub clip_id: Option<String>,
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub clip_kind: Option<String>,
+    #[serde(default)]
+    pub track_index: Option<i32>,
+    #[serde(default)]
+    pub start: Option<f64>,
+    #[serde(default)]
+    pub duration: Option<f64>,
+    #[serde(default)]
+    pub end: Option<f64>,
+    #[serde(default)]
+    pub source_in: Option<f64>,
+    #[serde(default)]
+    pub src: Option<String>,
+    #[serde(default)]
+    pub selector: Option<String>,
+    #[serde(default)]
+    pub hf_id: Option<String>,
+    pub playhead_seconds: f64,
+    pub playhead_frame: u32,
+    pub timecode: String,
+}
+
+impl ContextSelection {
+    pub fn clip(clip: &crate::timeline::TimelineClip, playhead_seconds: f64, fps: f64) -> Self {
+        let playhead_seconds = playhead_seconds.max(0.0);
+        let fps = fps.max(1.0);
+        let frame = (playhead_seconds * fps).round() as u32;
+        let minutes = (playhead_seconds / 60.0).floor() as u64;
+        let seconds = playhead_seconds - minutes as f64 * 60.0;
+        Self {
+            kind: "clip".into(),
+            clip_id: Some(clip.id.clone()),
+            label: Some(clip.label.clone()),
+            clip_kind: Some(format!("{:?}", clip.kind).to_ascii_lowercase()),
+            track_index: Some(clip.track_index),
+            start: Some(clip.start),
+            duration: Some(clip.duration),
+            end: Some(clip.end()),
+            source_in: Some(clip.source_in),
+            src: clip.src.clone().or_else(|| clip.composition_src.clone()),
+            selector: clip.selector.clone(),
+            hf_id: clip.hf_id.clone(),
+            playhead_seconds,
+            playhead_frame: frame,
+            timecode: format!("{minutes:02}:{seconds:05.2}"),
+        }
+    }
+
+    pub fn timecode(playhead_seconds: f64, fps: f64) -> Self {
+        let playhead_seconds = playhead_seconds.max(0.0);
+        let fps = fps.max(1.0);
+        let frame = (playhead_seconds * fps).round() as u32;
+        let minutes = (playhead_seconds / 60.0).floor() as u64;
+        let seconds = playhead_seconds - minutes as f64 * 60.0;
+        Self {
+            kind: "timecode".into(),
+            clip_id: None,
+            label: None,
+            clip_kind: None,
+            track_index: None,
+            start: None,
+            duration: None,
+            end: None,
+            source_in: None,
+            src: None,
+            selector: None,
+            hf_id: None,
+            playhead_seconds,
+            playhead_frame: frame,
+            timecode: format!("{minutes:02}:{seconds:05.2}"),
+        }
+    }
+
+    pub fn summary(&self) -> String {
+        let playhead = format!(
+            "playhead {} ({} s, frame {})",
+            self.timecode, self.playhead_seconds, self.playhead_frame
+        );
+        if self.kind == "clip" {
+            let clip_id = self.clip_id.as_deref().unwrap_or("?");
+            let label = self.label.as_deref().unwrap_or(clip_id);
+            let kind = self.clip_kind.as_deref().unwrap_or("clip");
+            let start = self.start.unwrap_or(0.0);
+            let end = self.end.unwrap_or(start + self.duration.unwrap_or(0.0));
+            let track = self.track_index.map(|index| index + 1).unwrap_or(0);
+            let source = self
+                .source_in
+                .filter(|value| *value > 0.0005)
+                .map(|value| format!(", source in {value} s"))
+                .unwrap_or_default();
+            let file = self
+                .src
+                .as_deref()
+                .map(|value| format!(", file {value}"))
+                .unwrap_or_default();
+            let selector = self
+                .selector
+                .as_deref()
+                .map(|value| format!(", selector {value}"))
+                .unwrap_or_default();
+            let hf_id = self
+                .hf_id
+                .as_deref()
+                .map(|value| format!(", data-hf-id {value}"))
+                .unwrap_or_default();
+            format!(
+                "clip {clip_id} \"{label}\" ({kind}, track {track}, {}–{} s{source}{file}{selector}{hf_id}); {playhead}",
+                crate::audio_clip::format_seconds(start),
+                crate::audio_clip::format_seconds(end)
+            )
+        } else {
+            format!("timecode {playhead}")
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextReference {
@@ -123,7 +249,8 @@ pub struct ContextSnapshot {
     pub references: Vec<ContextReference>,
     #[serde(default)]
     pub audio: Vec<ContextAudioFile>,
-    pub selection: Option<String>,
+    #[serde(default)]
+    pub selection: Option<ContextSelection>,
     pub model: Option<String>,
     #[serde(default)]
     pub template: Option<ContextTemplate>,
@@ -403,10 +530,10 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
         }
     }
     match &snapshot.selection {
-        Some(selection) if !selection.trim().is_empty() => {
-            out.push_str(&format!("Timeline selection: {selection}\n"));
+        Some(selection) => {
+            out.push_str(&format!("Timeline selection: {}\n", selection.summary()));
         }
-        _ => out.push_str("Timeline selection: none\n"),
+        None => out.push_str("Timeline selection: none\n"),
     }
     out.push_str("</framekit_context>");
     out
@@ -417,7 +544,7 @@ pub fn build_agent_context(
     project_dir: &Path,
     data_dir: &Path,
     app_resources: Option<&Path>,
-    selection: Option<&str>,
+    selection: Option<&ContextSelection>,
     model: Option<&str>,
 ) -> Option<AgentContext> {
     let meta = ProjectMeta::load_from(project_dir).ok()?;
@@ -502,7 +629,7 @@ pub fn build_agent_context(
         tts: tts_context,
         references,
         audio,
-        selection: selection.map(str::to_string),
+        selection: selection.cloned(),
         model: model.map(str::to_string),
         template,
     };
@@ -752,10 +879,16 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
         }
     }
     if previous.selection != next.selection {
+        let summarize = |selection: &Option<ContextSelection>| {
+            selection
+                .as_ref()
+                .map(ContextSelection::summary)
+                .unwrap_or_else(|| "none".into())
+        };
         lines.push(format!(
             "Timeline selection: {} → {}",
-            previous.selection.as_deref().unwrap_or("none"),
-            next.selection.as_deref().unwrap_or("none")
+            summarize(&previous.selection),
+            summarize(&next.selection)
         ));
     }
     if previous.template != next.template {

@@ -4,7 +4,7 @@ Framekit is a native desktop studio for agent-made video, built with [Rune](http
 
 The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
 
-**Status:** Phase 7 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates with covers/previews, gallery, typed use-template form, value baking, template-aware context, `framekit template info`), **Local TTS** (one-click Kokoro-82M q8 ONNX install, 28 English voices with `af_heart` default, native previews, composer/speed/result playback, `framekit tts` CLI, context/guidance and voiceover insertion as root `<audio class="clip">` clips) and **Music & audio**: a project music library (`.framekit/audio.json`) with MP3/M4A/AAC/WAV/FLAC/OGG import up to 50 MB, dedupe/reuse, two bundled original CC0 loops, native preview playback, add-at-playhead, voiceover asset reuse, a Music & audio dialog, a timeline audio clip inspector (volume, mute, trim in/out, duplicate, replace, remove), trim-aware waveforms, safe minimal HTML editing with SHA-256 conflict detection, `framekit audio add`, and agent audio context/policy notes. Timeline editing/live scrub and web changes arrive in their planned phases. See [docs/adr](docs/adr), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
+**Status:** Phase 8a complete — the Rune desktop studio has the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates, gallery, typed use-template form, value baking, template-aware context), **Local TTS** (one-click Kokoro-82M q8 ONNX, 28 English voices, native previews, composer/result playback, `framekit tts`, context/guidance and voiceover clips), **Music & audio** (music library `.framekit/audio.json` with MP3/M4A/AAC/WAV/FLAC/OGG up to 50 MB, two bundled CC0 loops, preview playback, Music & audio dialog, timeline audio inspector, trim-aware waveforms, `framekit audio add`, agent audio context) and now **timeline editing + selection context**: pointer drag move/trim with snapping and invalid-drop guards, clip mute/hide/lock flags, delete confirmation, adjacent track reorder, structured clip/timecode selection in agent context + composer chip + Ask agent draft, undo/redo snapshot history (`.framekit/history`, toolbar/Edit menu/shortcuts, conflict-safe), SHA-256 concurrent-edit protection, and compact dock-open timeline layout. Live scrub preview (Phase 8b) stays gated behind a benchmark and separate approval; rendered draft preview remains the guaranteed path. See [docs/adr](docs/adr), [docs/timeline-editing.md](docs/timeline-editing.md), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
@@ -28,6 +28,7 @@ docs/snapshots/phase-5/  Reviewed Templates gallery/detail/form/empty/error snap
 docs/templates.md         Template authoring, variable schema, clone semantics and previews
 docs/tts.md               Local Kokoro TTS component, voice catalog, tts-host, CLI, voiceovers
 docs/audio.md             Music library, bundled loops, root audio clips, inspector, conflict policy and audio context
+docs/timeline-editing.md  Selection context chip, drag/trim/flags/reorder/delete, history undo/redo and conflict policy
 docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
 docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
@@ -115,7 +116,11 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - `apps/desktop/src/phase5_tests.rs` — Phase 5 tests (`p5_*`): gallery/filter/detail/empty/error, form validation/media copy/clone → workspace with pre-filled agent prompt, Escape/Enter, large-form scroll, scene fit.
 - `apps/desktop/src/phase6_tests.rs` — Phase 6 tests (`p6_*`): Voices screen states/search/default/speed/remove/setup/onboarding/settings wiring, voiceover insertion into a workspace project (clip, lanes, duration extension, rollback), dialog prefill/Escape/unavailable, and a real tts-host roundtrip (generate → preview cache → insert) when the cached Kokoro model is available.
 - `apps/desktop/src/phase7_tests.rs` — Phase 7 tests (`p7_*`): Music & audio dialog states/engine action, WAV/compressed import rules, add at playhead, reference-protected removal, preview playback, bundled CC0 loop import, timeline audio inspector volume/mute/trim/duplicate/replace/remove, project duration extension, probe error/retry and voiceover section, agent audio context + core skill policy, and 1120×720 fit.
+- `apps/desktop/src/phase8_tests.rs` — Phase 8a tests (`p8_*`): selection chip/Ask agent/timecode/Escape/prompt context+clear, pointer drag move/trim/snap/undo/redo buttons+shortcuts, invalid overlap/conflict/expression detach, clip flags/lock/delete-confirm/track reorder/history persistence across reopen, and scene fit at 1440×900 and 1120×720.
+- `crates/framekit-core/tests/timeline_edit_test.rs` — Phase 8a core: minimal-diff edits with markup preservation + HyperFrames lint, overlap/range/media/lock/expression guards, history undo/redo/conflict/duplicate exclusion, selection context snapshot/diff.
 - `apps/desktop/src/phase7_tests.rs` — Phase 7 tests (`p7_*`): Music & audio dialog states/engine action, WAV/compressed import rules, add at playhead, reference-protected removal, preview playback, bundled CC0 loop import, timeline audio inspector volume/mute/trim/duplicate/replace/remove, project duration extension, probe error/retry and voiceover section, agent audio context + core skill policy, and 1120×720 fit.
+- `apps/desktop/src/phase8_tests.rs` — Phase 8a tests (`p8_*`): selection chip/Ask agent/timecode/Escape/prompt context+clear, pointer drag move/trim/snap/undo/redo buttons+shortcuts, invalid overlap/conflict/expression detach, clip flags/lock/delete-confirm/track reorder/history persistence across reopen, and scene fit at 1440×900 and 1120×720.
+- `crates/framekit-core/tests/timeline_edit_test.rs` — Phase 8a core: minimal-diff edits with markup preservation + HyperFrames lint, overlap/range/media/lock/expression guards, history undo/redo/conflict/duplicate exclusion, selection context snapshot/diff.
 
 ### Data and project folders
 
@@ -166,6 +171,24 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - **Use-template dialog:** dynamic typed fields (text/longtext/color with swatches/number/boolean switch/enum chips/url/media pickers), inline field errors, scrollable body (450 px), Escape cancels/Enter creates. Media pickers filter by allowlist; chosen files are copied to `assets/template/<var>-<stem>-<hash>.<ext>`.
 - **Clone:** values are baked into root `data-composition-variables` and safe fallbacks (HTML/JSON escaped), written to `.framekit/template.json`, and listed in AGENTS.md; source templates are never modified. Project metadata carries `template: {id, name, version}`.
 - **Agent loop:** `<framekit_context>` lists template values and change notes report template value changes; after cloning the workspace opens with the agent dock expanded and the template prompt pre-filled in the composer (not sent). `framekit template info [--json]` reads the record.
+
+### Timeline editing and selection context (Phase 8a)
+
+- **Selection:** `ContextSelection` (`clip` or `timecode`) adds clip id/label/kind/track/range/
+  source trim/file/selector/optional `data-hf-id` and playhead timecode/frame to agent context,
+  TS parser accepts structured + legacy strings, composer shows a `TIMELINE` chip, `Ask agent`
+  pre-fills an editable draft prompt; selection captures at prompt send and clears after success.
+- **Direct edits:** shared `timeline_edit.rs` minimal attribute patches (`data-start`/duration/
+  source trim/track index/`muted`/`hidden`/`data-locked`) with parser re-validation and guards;
+  drag move/trim/lane change with snapping and live draft color, delete confirmation, adjacent
+  track reorder, expression detach notice, locked clip/track protection.
+- **History:** `.framekit/history` snapshots for `index.html` + `.framekit/project.json` on every
+  timeline/audio edit; toolbar undo/redo buttons, Edit menu `mod+z` / `mod+shift+z`, conflict-safe
+  restore ignoring volatile metadata timestamps, 50-entry cap, duplicate/render-key exclusion.
+- **Layout:** narrow main column (`<760 px`, e.g. dock open at 1120×720) uses compact timeline
+  toolbar and icon-only inspector controls; all Phase 8a scenes have 0 `--chrome` overlaps.
+- **8b:** live scrub preview remains deferred behind an unimplemented benchmark gate; no UI
+  promise until measured and separately approved.
 
 ### Music and audio (Phase 7)
 
@@ -244,6 +267,7 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/templates.md](docs/templates.md) — template authoring, variable schema, cloning and previews
 - [docs/tts.md](docs/tts.md) — local Kokoro TTS component/voices, tts-host, CLI and voiceover insertion
 - [docs/audio.md](docs/audio.md) — music library, bundled CC0 loops, root audio editing, inspector, `framekit audio add` and agent audio context
+- [docs/timeline-editing.md](docs/timeline-editing.md) — selection context, pointer drag/trim/snap, clip flags, track reorder, delete, history and conflict rules
 - [docs/skills.md](docs/skills.md) — skills system and authoring guide
 - [docs/cli.md](docs/cli.md) — agent-facing CLI reference
 - [docs/adr/0001-desktop-rune.md](docs/adr/0001-desktop-rune.md)
@@ -259,3 +283,4 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0011-templates.md](docs/adr/0011-templates.md)
 - [docs/adr/0012-tts-host.md](docs/adr/0012-tts-host.md)
 - [docs/adr/0013-music-audio.md](docs/adr/0013-music-audio.md)
+- [docs/adr/0014-timeline-editing-history.md](docs/adr/0014-timeline-editing-history.md)

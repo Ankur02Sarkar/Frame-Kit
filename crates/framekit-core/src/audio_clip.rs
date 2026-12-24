@@ -88,7 +88,7 @@ pub fn find_tag_end(html: &str, start: usize) -> Option<usize> {
     None
 }
 
-fn skip_raw_content(html: &str, tag: &str, tag_end: usize) -> Option<usize> {
+pub(crate) fn skip_raw_content(html: &str, tag: &str, tag_end: usize) -> Option<usize> {
     let lower = tag.to_ascii_lowercase();
     if lower != "script" && lower != "style" && lower != "template" {
         return None;
@@ -381,7 +381,7 @@ fn attr_string(tag: &str, name: &str) -> Option<String> {
     Some(tag[start..end].to_string())
 }
 
-fn set_attr(tag: &str, name: &str, value: Option<&str>) -> String {
+pub(crate) fn set_attr(tag: &str, name: &str, value: Option<&str>) -> String {
     let tokens = scan_attrs(tag);
     let existing = tokens
         .iter()
@@ -458,7 +458,7 @@ fn set_attr(tag: &str, name: &str, value: Option<&str>) -> String {
     }
 }
 
-fn set_boolean(tag: &str, name: &str, present: bool) -> String {
+pub(crate) fn set_boolean(tag: &str, name: &str, present: bool) -> String {
     let exists = scan_attrs(tag)
         .iter()
         .any(|token| token.name.eq_ignore_ascii_case(name));
