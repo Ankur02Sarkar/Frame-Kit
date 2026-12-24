@@ -16,7 +16,7 @@ use crate::state::{AppState, ToastKind};
 use crate::theme::Palette;
 use crate::timeline_state::ClipDragKind;
 use crate::views::widgets::{self, body_style, caption_style, label_style, style};
-use crate::workspace::{ExportUi, FitMode, WorkspaceState};
+use crate::workspace::{ExportUi, FitMode, LivePhase, WorkspaceState};
 
 const TRACK_LABEL_H: f32 = 28.0;
 
@@ -657,6 +657,12 @@ fn stage_area(
         } else {
             missing_engine_card(state, p, k, inner_width)
         }
+    } else if ws.live_active() {
+        if ws.live.frame.is_some() {
+            live_stage(ws, p, k, inner_width)
+        } else {
+            live_loading_card(ws, p, k, inner_width)
+        }
     } else if ws.preview.is_some() {
         preview_stage(ws, p, k, inner_width)
     } else if ws.rendering {
@@ -888,8 +894,156 @@ fn progress_bar(fraction: f32, width: f32, height: f32, color: Color, track: Col
         )
 }
 
+fn live_stage(ws: &WorkspaceState, p: &Palette, _k: &Kit, _inner_width: f32) -> El {
+    let Some(image) = ws.live.frame.as_ref() else {
+        return el();
+    };
+    let detail = if ws.live.phase == LivePhase::Opening || ws.live.inflight.is_some() {
+        "updating…".to_string()
+    } else if ws.live.last_capture_ms > 0.0 {
+        format!("{:.0} ms/frame", ws.live.last_capture_ms)
+    } else {
+        "muted".to_string()
+    };
+    let header = row()
+        .key("live-stage-badge")
+        .w_full()
+        .h(26.0)
+        .shrink()
+        .px(10.0)
+        .items_center()
+        .gap(7.0)
+        .fill(p.surface)
+        .child(el().size(7.0, 7.0).radius(3.5).fill(p.accent))
+        .child(
+            text("Live preview · muted audio")
+                .key("live-stage-title")
+                .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
+                .color(p.text),
+        )
+        .child(el().grow(1.0))
+        .child(
+            text(format!(
+                "{} · {}",
+                ws.live
+                    .frame_time
+                    .map(|t| format!("{t:.2} s"))
+                    .unwrap_or_else(|| "0.00 s".into()),
+                detail
+            ))
+            .key("live-stage-detail")
+            .font(
+                TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                    .lh(14.0)
+                    .mono(),
+            )
+            .color(p.text_faint),
+        );
+    col()
+        .key("live-stage-card")
+        .w_full()
+        .h_full()
+        .min_h(0.0)
+        .gap(0.0)
+        .fill(p.stage)
+        .child(header)
+        .child(
+            el().key("live-stage-frame")
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .pixels_fit(image.pixels(), ws.fit.to_surface()),
+        )
+}
+
+fn live_loading_card(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32) -> El {
+    let detail = if ws.live.failures > 0 {
+        "Retrying the live session…"
+    } else {
+        "HyperFrames is warming up in headless Chrome. This takes about half a second."
+    };
+    col()
+        .key("live-loading-card")
+        .w(inner_width.min(480.0))
+        .items_center()
+        .gap(10.0)
+        .padding(16.0)
+        .child(
+            el().size(42.0, 42.0)
+                .radius(14.0)
+                .fill(p.surface)
+                .border(1.0, p.border)
+                .center()
+                .child(icons::render(&icons::PLAY, 18.0, p.accent)),
+        )
+        .child(
+            text("Starting live preview…")
+                .key("live-loading-title")
+                .font(style(18.0, weight::SEMIBOLD, 24.0))
+                .color(Color::WHITE),
+        )
+        .child(
+            text(detail)
+                .key("live-loading-detail")
+                .max_w(400.0)
+                .wrap()
+                .align(rune::Align::Center)
+                .font(caption_style())
+                .color(p.text_muted),
+        )
+        .child(
+            widgets::secondary_button(
+                "Use rendered preview",
+                Some(&icons::FILM),
+                k,
+                *p,
+                |s: &mut AppState, _| s.toggle_live_preview(),
+            )
+            .key("stage-use-rendered"),
+        )
+}
+
 fn preview_stage(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32) -> El {
     let mut content = col().w_full().h_full().min_h(0.0).gap(0.0);
+    if ws.live.enabled && ws.live.phase == LivePhase::Fallback {
+        let reason = ws
+            .live
+            .fallback_reason
+            .clone()
+            .unwrap_or_else(|| "Live preview is unavailable.".into());
+        content = content.child(
+            row()
+                .key("stage-live-fallback")
+                .w_full()
+                .h(30.0)
+                .px(10.0)
+                .items_center()
+                .gap(8.0)
+                .fill(p.warning.alpha(0.14))
+                .child(icons::render(&icons::WARNING, 13.0, p.warning))
+                .child(
+                    text(format!(
+                        "Live preview unavailable — using rendered draft preview · {}",
+                        first_line(&reason)
+                    ))
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .truncate()
+                    .font(caption_style())
+                    .color(p.warning),
+                )
+                .child(
+                    widgets::ghost_button(
+                        "Retry live",
+                        Some(&icons::REFRESH),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.retry_live_preview(),
+                    )
+                    .key("stage-retry-live"),
+                ),
+        );
+    }
     if ws.rendering {
         content = content.child(
             row()
@@ -1167,12 +1321,9 @@ fn transport_bar(
     _k: &Kit,
     compact: bool,
 ) -> El {
-    let enabled = ws.player.is_some();
-    let play_icon = if ws.playing {
-        &icons::PAUSE
-    } else {
-        &icons::PLAY
-    };
+    let enabled = ws.player_enabled();
+    let playing = ws.is_playing();
+    let play_icon = if playing { &icons::PAUSE } else { &icons::PLAY };
     let transport_button = |icon_def: &'static Icon,
                             label: &str,
                             key: &'static str,
@@ -1318,7 +1469,7 @@ fn transport_bar(
         ))
         .child(transport_button(
             play_icon,
-            if ws.playing { "Pause" } else { "Play" },
+            if playing { "Pause" } else { "Play" },
             "transport-play",
             true,
             enabled,
@@ -1837,6 +1988,15 @@ fn timeline_toolbar(
         );
     let fit = widgets::ghost_button("Fit", None, k, *p, |s: &mut AppState, _| s.fit_timeline())
         .key("timeline-fit");
+    let live_on = ws.live.enabled && ws.live.phase != LivePhase::Fallback;
+    let live = toggle_chip(
+        "Live",
+        "timeline-live",
+        "Live scrub preview (muted audio)",
+        live_on,
+        p,
+        |s| s.toggle_live_preview(),
+    );
     let follow = toggle_chip(
         "Follow",
         "timeline-follow",
@@ -1862,7 +2022,11 @@ fn timeline_toolbar(
     if !compact {
         toolbar = toolbar.child(fit);
     }
-    toolbar.child(el().w(4.0)).child(follow).child(snap)
+    toolbar
+        .child(el().w(4.0))
+        .child(live)
+        .child(follow)
+        .child(snap)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3622,7 +3786,7 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
     if ws.export.dialog_open {
         return false;
     }
-    let has_player = ws.player.is_some();
+    let has_player = ws.player_enabled();
     let shift = event.mods.shift;
     if (event.mods.cmd || event.mods.ctrl)
         && let Key::Text(value) = &event.key

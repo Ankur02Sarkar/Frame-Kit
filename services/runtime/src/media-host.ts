@@ -24,6 +24,12 @@ import {
   encodeLine,
   type RpcMessage,
 } from "./ipc.ts";
+import {
+  type LiveFrameInfo,
+  type LiveOpenInfo,
+  LivePreviewEngine,
+  LivePreviewError,
+} from "./live/preview.ts";
 import { ensureIsolatedHyperframesConfig } from "./media/hyperframes.ts";
 
 const runtimeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,6 +40,8 @@ export interface MediaHostConfig {
   ffprobePath?: string;
   cacheDir?: string;
   extractCacheDir?: string;
+  liveDir?: string;
+  runtimeScript?: string;
   hyperframesCli?: string;
 }
 
@@ -132,6 +140,8 @@ export class MediaHost {
   private config: MediaHostConfig = {};
   private active = new Map<string, ActiveJob>();
   private send: (message: RpcMessage) => void;
+  private live = new LivePreviewEngine();
+  private liveQueue: Promise<unknown> = Promise.resolve();
 
   constructor(send: (message: RpcMessage) => void) {
     this.send = send;
@@ -152,6 +162,8 @@ export class MediaHost {
       ffprobePath: optionalString(params, "ffprobePath") ?? pick("ffprobePath"),
       cacheDir: optionalString(params, "cacheDir"),
       extractCacheDir: optionalString(params, "extractCacheDir"),
+      liveDir: optionalString(params, "liveDir"),
+      runtimeScript: optionalString(params, "runtimeScript"),
       hyperframesCli:
         optionalString(params, "hyperframesCli") ?? pick("hyperframesCli"),
     };
@@ -187,6 +199,51 @@ export class MediaHost {
       "bin",
       "hyperframes.mjs",
     );
+  }
+
+  private runtimeScriptPath(): string | undefined {
+    const candidates = [
+      this.config.runtimeScript,
+      process.env.FRAMEKIT_LIVE_RUNTIME_SCRIPT,
+      join(
+        dirname(this.hyperframesCli()),
+        "..",
+        "dist",
+        "hyperframe.runtime.iife.js",
+      ),
+      join(
+        runtimeRoot,
+        "node_modules",
+        "hyperframes",
+        "dist",
+        "hyperframe.runtime.iife.js",
+      ),
+    ];
+    return candidates.find(
+      (candidate): candidate is string =>
+        typeof candidate === "string" && existsSync(candidate),
+    );
+  }
+
+  private liveFrameDir(sessionId: string): string {
+    const base = this.config.liveDir
+      ? this.config.liveDir
+      : this.config.cacheDir
+        ? resolve(this.config.cacheDir, "..", "live-preview")
+        : join(runtimeRoot, ".cache", "live-preview");
+    return join(base, sessionId);
+  }
+
+  private enqueueLive<T>(task: () => Promise<T>): Promise<T> {
+    const next = this.liveQueue.then(task, task);
+    this.liveQueue = next.catch(() => undefined);
+    return next;
+  }
+
+  private closeLive(): Promise<void> {
+    return this.enqueueLive(async () => {
+      await this.live.close();
+    });
   }
 
   private ffmpeg(): string {
@@ -685,6 +742,109 @@ export class MediaHost {
           );
         }
       }
+      case "live.open": {
+        const projectDir = requireString(params, "projectDir");
+        const width = Math.round(requireNumber(params, "width"));
+        const height = Math.round(requireNumber(params, "height"));
+        const compositionWidth =
+          typeof params.compositionWidth === "number" &&
+          Number.isFinite(params.compositionWidth)
+            ? Math.round(params.compositionWidth)
+            : undefined;
+        const compositionHeight =
+          typeof params.compositionHeight === "number" &&
+          Number.isFinite(params.compositionHeight)
+            ? Math.round(params.compositionHeight)
+            : undefined;
+        const chromePath =
+          optionalString(params, "chromePath") ?? this.config.chromePath;
+        if (!chromePath) {
+          throw new MediaHostError(
+            ErrorCode.ComponentMissing,
+            "Chrome headless shell is not installed",
+            {
+              hint: "Install the video engine in Framekit → Settings → Components.",
+            },
+          );
+        }
+        const sessionId = `live-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        const duration =
+          typeof params.duration === "number" &&
+          Number.isFinite(params.duration)
+            ? params.duration
+            : 0;
+        const fps =
+          typeof params.fps === "number" && Number.isFinite(params.fps)
+            ? params.fps
+            : 30;
+        const quality =
+          typeof params.quality === "number" && Number.isFinite(params.quality)
+            ? Math.max(30, Math.min(95, Math.round(params.quality)))
+            : undefined;
+        const frameDir = this.liveFrameDir(sessionId);
+        return this.enqueueLive(async () => {
+          await this.live.close();
+          try {
+            const info: LiveOpenInfo = await this.live.open({
+              chromePath,
+              projectDir,
+              width,
+              height,
+              compositionWidth,
+              compositionHeight,
+              fps,
+              duration,
+              frameDir,
+              quality,
+              runtimeScript: this.runtimeScriptPath(),
+            });
+            return { ok: true, ...info, sessionId };
+          } catch (error) {
+            if (error instanceof LivePreviewError) {
+              const code =
+                error.code === "component_missing"
+                  ? ErrorCode.ComponentMissing
+                  : error.code === "invalid_project"
+                    ? ErrorCode.InvalidProject
+                    : ErrorCode.RenderFailed;
+              throw new MediaHostError(code, error.message, {
+                liveCode: error.code,
+              });
+            }
+            throw new MediaHostError(
+              ErrorCode.RenderFailed,
+              error instanceof Error ? error.message : String(error),
+            );
+          }
+        });
+      }
+      case "live.seek": {
+        const time = requireNumber(params, "time");
+        try {
+          const frame: LiveFrameInfo = await this.enqueueLive(() =>
+            this.live.seek(time),
+          );
+          return { ok: true, ...frame };
+        } catch (error) {
+          if (error instanceof LivePreviewError) {
+            throw new MediaHostError(
+              error.code === "not_open"
+                ? ErrorCode.InvalidRequest
+                : ErrorCode.RenderFailed,
+              error.message,
+              { liveCode: error.code },
+            );
+          }
+          throw new MediaHostError(
+            ErrorCode.RenderFailed,
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      }
+      case "live.close": {
+        await this.closeLive();
+        return { ok: true };
+      }
       case "preview.render":
       case "export.render": {
         const isPreview = method === "preview.render";
@@ -902,6 +1062,11 @@ export class MediaHost {
         );
     }
   }
+
+  async shutdown(): Promise<void> {
+    await this.closeLive();
+    for (const job of [...this.active.values()]) this.killJob(job);
+  }
 }
 
 function requireNumberOr(
@@ -945,7 +1110,13 @@ export function startMediaHost(): void {
       void handleLine(host, line);
     }
   });
-  process.stdin.on("end", () => process.exit(0));
+  process.stdin.on("end", () => {
+    void host.shutdown().finally(() => process.exit(0));
+  });
+  process.on("exit", () => {
+    // Last-resort cleanup for a live Chrome child on unexpected exit.
+    void host.shutdown();
+  });
 }
 
 async function handleLine(host: MediaHost, line: string): Promise<void> {

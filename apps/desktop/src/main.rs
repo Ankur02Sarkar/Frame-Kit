@@ -32,6 +32,8 @@ mod phase6_tests;
 mod phase7_tests;
 #[cfg(test)]
 mod phase8_tests;
+#[cfg(test)]
+mod phase8b_tests;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -56,7 +58,8 @@ fn main() {
         poll: Some(state::poll),
         on_key: Some(views::workspace::handle_key),
         setup: Some(|state: &mut state::AppState, waker: rune::Waker| {
-            state.set_templates_waker(waker);
+            state.set_templates_waker(waker.clone());
+            state.set_live_waker(waker);
         }),
         min_size: Some((layout::WINDOW_MIN_WIDTH, layout::WINDOW_MIN_HEIGHT)),
         ..AppSpec::new(

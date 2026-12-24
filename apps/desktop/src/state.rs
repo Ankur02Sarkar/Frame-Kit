@@ -234,6 +234,7 @@ pub struct AppState {
     pub agent_ui: AgentUiState,
     pub skills: crate::skills_state::SkillsUi,
     pub templates: crate::templates_state::TemplatesUi,
+    pub live_cache: Option<rune::ImageCache>,
 }
 
 impl AppState {
@@ -338,6 +339,7 @@ impl AppState {
             agent_ui: AgentUiState::default(),
             skills: crate::skills_state::SkillsUi::default(),
             templates,
+            live_cache: None,
         };
         state.sync_tts_status();
         state.refresh_setup();
@@ -605,6 +607,10 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
     {
         changed = true;
     }
+    let clock = state.clock;
+    if state.poll_live(clock) {
+        changed = true;
+    }
     if state.poll_templates() {
         changed = true;
     }
@@ -638,6 +644,7 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
             || ws.rendering
             || ws.export.running
             || ws.strip_incomplete()
+            || ws.live_busy()
             || agent_fast
         {
             PollPace::Fast
@@ -743,6 +750,17 @@ pub fn scenes() -> &'static [Scene] {
         }),
         ("timeline-voice-inspector", |s| {
             s.music_scene_fixture("voice-inspector")
+        }),
+        ("live-stage", |s| crate::workspace::scene_live(s, "stage")),
+        ("live-loading", |s| {
+            crate::workspace::scene_live(s, "loading")
+        }),
+        ("live-fallback", |s| {
+            crate::workspace::scene_live(s, "fallback")
+        }),
+        ("live-docked", |s| {
+            crate::workspace::scene_live(s, "stage");
+            crate::agent_state::attach_demo_dock(s, "empty");
         }),
         ("timeline-clip-selected", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);

@@ -55,6 +55,12 @@ pub struct MediaClient {
 }
 
 impl MediaClient {
+    #[cfg(test)]
+    pub fn test_channel() -> (Self, Receiver<MediaCommand>) {
+        let (commands, receiver) = mpsc::channel();
+        (Self { commands }, receiver)
+    }
+
     pub fn send(&self, tag: impl Into<String>, method: &str, params: Value) -> bool {
         self.commands
             .send(MediaCommand::Request {
@@ -268,6 +274,7 @@ pub fn media_config(
     ffprobe: Option<&PathBuf>,
     cache_dir: &std::path::Path,
     extract_cache_dir: &std::path::Path,
+    live_dir: &std::path::Path,
 ) -> Value {
     let mut components = BTreeMap::new();
     if let Some(path) = chrome {
@@ -285,5 +292,6 @@ pub fn media_config(
         "components": components,
         "cacheDir": cache_dir.display().to_string(),
         "extractCacheDir": extract_cache_dir.display().to_string(),
+        "liveDir": live_dir.display().to_string(),
     })
 }

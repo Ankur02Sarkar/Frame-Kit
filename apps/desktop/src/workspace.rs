@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use framekit_core::bridge::RpcError;
 use framekit_core::components::{
     CHROMIUM_COMPONENT, ComponentError, ComponentStatus, FFMPEG_COMPONENT, InstallOptions,
     InstallProgress, InstalledComponent, KOKORO_COMPONENT, sha256_file,
@@ -22,7 +23,7 @@ use framekit_core::preview::{
 use framekit_core::render_queue::{QueueAction, QueueJob, RenderJobSpec, RenderKind};
 use framekit_core::timeline::{TimelineDoc, TimelineTrack, parse_project_timeline};
 use framekit_core::watcher::ProjectWatcher;
-use rune::{Player, SurfaceFit, ThumbnailPrecision, Thumbnails};
+use rune::{ImageCache, Player, SurfaceFit, ThumbnailPrecision, Thumbnails};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -173,6 +174,99 @@ pub struct WaveformData {
     pub duration: f64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LivePhase {
+    Off,
+    Opening,
+    Ready,
+    Fallback,
+}
+
+pub struct LivePreviewUi {
+    pub enabled: bool,
+    pub phase: LivePhase,
+    pub fallback_reason: Option<String>,
+    pub session_id: Option<String>,
+    pub frame: Option<rune::Image>,
+    pub frame_time: Option<f64>,
+    pub frame_width: u32,
+    pub frame_height: u32,
+    pub frame_bytes: u64,
+    pub frame_seq: u64,
+    pub inflight: Option<u64>,
+    pub next_seq: u64,
+    pub queued_time: Option<f64>,
+    pub last_applied_time: Option<f64>,
+    pub last_capture_ms: f64,
+    pub opening_since: f64,
+    pub playing: bool,
+    pub play_anchor_time: f64,
+    pub play_anchor_clock: f64,
+    pub composition_width: u32,
+    pub composition_height: u32,
+    pub output_width: u32,
+    pub output_height: u32,
+    pub reload_pending: bool,
+    pub failures: u32,
+}
+
+impl LivePreviewUi {
+    pub fn new(enabled: bool, resolution: (u32, u32), clock: f64) -> Self {
+        let (cw, ch) = resolution;
+        let (ow, oh) = live_output_size(cw, ch);
+        Self {
+            enabled,
+            phase: if enabled {
+                LivePhase::Opening
+            } else {
+                LivePhase::Off
+            },
+            fallback_reason: None,
+            session_id: None,
+            frame: None,
+            frame_time: None,
+            frame_width: 0,
+            frame_height: 0,
+            frame_bytes: 0,
+            frame_seq: 0,
+            inflight: None,
+            next_seq: 1,
+            queued_time: None,
+            last_applied_time: None,
+            last_capture_ms: 0.0,
+            opening_since: clock,
+            playing: false,
+            play_anchor_time: 0.0,
+            play_anchor_clock: clock,
+            composition_width: cw,
+            composition_height: ch,
+            output_width: ow,
+            output_height: oh,
+            reload_pending: false,
+            failures: 0,
+        }
+    }
+
+    pub fn active(&self) -> bool {
+        self.enabled && self.phase != LivePhase::Fallback && self.phase != LivePhase::Off
+    }
+
+    pub fn ready(&self) -> bool {
+        self.active() && self.phase == LivePhase::Ready
+    }
+}
+
+/// Largest live frame edge captured over loopback (JPEG). Keeps CDP capture/decode quick.
+pub fn live_output_size(width: u32, height: u32) -> (u32, u32) {
+    if width == 0 || height == 0 {
+        return (960, 540);
+    }
+    let scale = (960.0 / width.max(height) as f32).min(1.0);
+    let out_w = ((width as f32 * scale).round() as u32).max(2) & !1;
+    let out_h = ((height as f32 * scale).round() as u32).max(2) & !1;
+    (out_w, out_h)
+}
+
 pub struct WorkspaceState {
     pub project_id: String,
     pub project_slug: String,
@@ -222,9 +316,36 @@ pub struct WorkspaceState {
     pub issues: ProjectIssues,
     pub issues_dialog_open: bool,
     pub changed_files: Vec<String>,
+    pub live: LivePreviewUi,
 }
 
 impl WorkspaceState {
+    pub fn live_active(&self) -> bool {
+        self.engine_ready && self.live.active()
+    }
+
+    pub fn live_busy(&self) -> bool {
+        self.live.enabled
+            && self.live.phase != LivePhase::Fallback
+            && self.live.phase != LivePhase::Off
+            && (self.live.phase == LivePhase::Opening
+                || self.live.playing
+                || self.live.inflight.is_some()
+                || self.live.queued_time.is_some())
+    }
+
+    pub fn player_enabled(&self) -> bool {
+        self.live_active() || self.player.is_some()
+    }
+
+    pub fn is_playing(&self) -> bool {
+        if self.live_active() {
+            self.live.playing
+        } else {
+            self.playing
+        }
+    }
+
     pub fn timeline_duration(&self) -> f64 {
         self.timeline
             .as_ref()
@@ -541,12 +662,14 @@ impl AppState {
         );
         let cache_dir = self.paths.runtime_dir().join("hyperframes-cache");
         let extract_cache_dir = self.paths.runtime_dir().join("frames-cache");
+        let live_dir = self.paths.runtime_dir().join("live-preview");
         let config = media_config(
             chrome.as_ref(),
             ffmpeg.as_ref(),
             ffprobe.as_ref(),
             &cache_dir,
             &extract_cache_dir,
+            &live_dir,
         );
         let launch = MediaLaunch {
             node_bin,
@@ -759,6 +882,7 @@ impl AppState {
             }
         };
         let mut ws = WorkspaceState {
+            live: LivePreviewUi::new(self.settings.live_preview, meta.resolution(), self.clock),
             project_id: meta.id.clone(),
             project_slug: meta.slug.clone(),
             project_dir,
@@ -831,6 +955,7 @@ impl AppState {
         self.ensure_media_durations();
         self.agent_enter_project();
         self.request_lint();
+        self.live_start_open(true);
         if let Some(warning) = self
             .workspace
             .as_ref()
@@ -873,6 +998,9 @@ impl AppState {
                         "render.cancel",
                         json!({ "jobId": host_job }),
                     );
+                }
+                if ws.live.enabled {
+                    client.send("live-close-on-leave", "live.close", json!({}));
                 }
             }
             ws.watcher.take();
@@ -947,6 +1075,7 @@ impl AppState {
             self.request_preview_render();
         }
         self.request_lint();
+        self.live_reload_after_change();
     }
 
     pub fn request_lint(&mut self) {
@@ -1184,6 +1313,422 @@ impl AppState {
         }
     }
 
+    pub fn set_live_waker(&mut self, waker: rune::Waker) {
+        self.live_cache = Some(ImageCache::new(waker));
+    }
+
+    fn live_fallback(&mut self, message: String) {
+        let was_fallback = self
+            .workspace
+            .as_ref()
+            .is_some_and(|ws| ws.live.phase == LivePhase::Fallback);
+        let clock = self.clock;
+        if let Some(ws) = &mut self.workspace {
+            ws.live.phase = LivePhase::Fallback;
+            ws.live.fallback_reason = Some(message);
+            ws.live.session_id = None;
+            ws.live.inflight = None;
+            ws.live.queued_time = None;
+            ws.live.frame = None;
+            ws.live.frame_time = None;
+            ws.live.playing = false;
+            ws.live.reload_pending = false;
+            ws.live.opening_since = clock;
+            ws.live.failures += 1;
+            ws.playing = false;
+            if let Some(player) = &ws.player {
+                player.pause();
+            }
+        }
+        self.live_send_close();
+        if !was_fallback {
+            self.push_toast(
+                ToastKind::Info,
+                "Live preview unavailable",
+                Some("Using the rendered draft preview instead.".into()),
+            );
+        }
+        let should_render = self.settings.auto_preview
+            && self.engine_ready()
+            && self
+                .workspace
+                .as_ref()
+                .is_some_and(|ws| ws.live.enabled && (ws.preview.is_none() || ws.preview_stale));
+        if should_render {
+            self.request_preview_render();
+        }
+    }
+
+    fn live_send_close(&self) {
+        if let Some(client) = &self.media {
+            client.send("live-close", "live.close", json!({}));
+        }
+    }
+
+    pub fn toggle_live_preview(&mut self) {
+        self.settings.live_preview = !self.settings.live_preview;
+        self.persist_settings();
+        let enabled = self.settings.live_preview;
+        let engine_ready = self.engine_ready();
+        let mut in_workspace = false;
+        if let Some(ws) = &mut self.workspace {
+            in_workspace = true;
+            ws.live.enabled = enabled;
+            if let Some(player) = &ws.player {
+                player.pause();
+            }
+            ws.playing = false;
+            ws.live.playing = false;
+            ws.live.inflight = None;
+            ws.live.queued_time = None;
+            ws.live.reload_pending = false;
+            if enabled {
+                ws.live.phase = LivePhase::Opening;
+                ws.live.fallback_reason = None;
+                ws.live.failures = 0;
+                ws.live.frame = None;
+                ws.live.frame_time = None;
+                ws.live.frame_seq = 0;
+                ws.live.queued_time = Some(ws.current_time());
+            } else {
+                ws.live.phase = LivePhase::Off;
+                ws.live.session_id = None;
+                ws.live.frame = None;
+                ws.live.frame_time = None;
+                ws.live.fallback_reason = None;
+            }
+        }
+        if enabled {
+            if engine_ready && in_workspace {
+                self.live_start_open(true);
+            } else if in_workspace {
+                self.push_toast(
+                    ToastKind::Info,
+                    "Live preview needs the video engine",
+                    Some("Install Chrome and FFmpeg in Settings → Components.".into()),
+                );
+                self.live_fallback("The video engine is not installed.".into());
+            }
+        } else {
+            self.live_send_close();
+        }
+    }
+
+    pub fn retry_live_preview(&mut self) {
+        if !self.settings.live_preview {
+            self.settings.live_preview = true;
+            self.persist_settings();
+        }
+        if let Some(ws) = &mut self.workspace {
+            ws.live.enabled = true;
+            ws.live.phase = LivePhase::Opening;
+            ws.live.fallback_reason = None;
+            ws.live.failures = 0;
+            ws.live.frame = None;
+            ws.live.frame_time = None;
+            ws.live.inflight = None;
+            ws.live.queued_time = Some(ws.current_time());
+            ws.live.reload_pending = false;
+        }
+        if self.engine_ready() {
+            self.live_start_open(true);
+        } else {
+            self.live_fallback("The video engine is not installed.".into());
+        }
+    }
+
+    fn live_start_open(&mut self, clear_frame: bool) {
+        if !self.engine_ready() {
+            return;
+        }
+        let clock = self.clock;
+        let params = match self.workspace.as_ref() {
+            Some(ws) if ws.live.enabled => {
+                json!({
+                    "projectDir": ws.project_dir,
+                    "width": ws.live.output_width,
+                    "height": ws.live.output_height,
+                    "compositionWidth": ws.live.composition_width,
+                    "compositionHeight": ws.live.composition_height,
+                    "fps": ws.project_fps,
+                    "duration": ws.duration.max(ws.timeline_duration()),
+                })
+            }
+            _ => return,
+        };
+        if let Some(ws) = &mut self.workspace {
+            if !ws.live.enabled {
+                return;
+            }
+            ws.live.phase = LivePhase::Opening;
+            ws.live.opening_since = clock;
+            ws.live.session_id = None;
+            ws.live.inflight = None;
+            ws.live.queued_time = Some(ws.current_time());
+            ws.live.playing = false;
+            ws.live.reload_pending = false;
+            ws.live.fallback_reason = None;
+            if clear_frame {
+                ws.live.frame = None;
+                ws.live.frame_time = None;
+                ws.live.last_applied_time = None;
+            }
+        }
+        match self.ensure_media() {
+            Ok(client) => {
+                if !client.send("live:open", "live.open", params) {
+                    self.live_fallback("The media engine is not available.".into());
+                }
+            }
+            Err(error) => self.live_fallback(error),
+        }
+    }
+
+    fn live_reload_after_change(&mut self) {
+        let engine_ready = self.engine_ready();
+        if !engine_ready {
+            return;
+        }
+        let action = match self.workspace.as_ref() {
+            Some(ws)
+                if ws.live.enabled
+                    && ws.live.phase != LivePhase::Fallback
+                    && ws.live.phase != LivePhase::Off =>
+            {
+                if ws.live.phase == LivePhase::Opening || ws.live.reload_pending {
+                    "defer"
+                } else {
+                    "reload"
+                }
+            }
+            _ => return,
+        };
+        if action == "defer" {
+            if let Some(ws) = &mut self.workspace {
+                ws.live.reload_pending = true;
+            }
+            return;
+        }
+        self.live_start_open(true);
+    }
+
+    pub fn live_request_seek(&mut self, time: f64) {
+        let time = if time.is_finite() { time.max(0.0) } else { 0.0 };
+        let send = {
+            let Some(ws) = self.workspace.as_mut() else {
+                return;
+            };
+            if !ws.live.enabled
+                || ws.live.phase == LivePhase::Fallback
+                || ws.live.phase == LivePhase::Off
+            {
+                return;
+            }
+            if ws.live.phase != LivePhase::Ready
+                || ws.live.session_id.is_none()
+                || ws.live.inflight.is_some()
+            {
+                ws.live.queued_time = Some(time);
+                return;
+            }
+            let seq = ws.live.next_seq;
+            ws.live.next_seq += 1;
+            ws.live.inflight = Some(seq);
+            ws.live.queued_time = None;
+            (seq, time)
+        };
+        let (seq, time) = send;
+        match self.ensure_media() {
+            Ok(client) => {
+                let tag = format!("live:seek:{seq}");
+                if !client.send(tag, "live.seek", json!({ "time": time })) {
+                    self.live_fallback("The media engine is not available.".into());
+                }
+            }
+            Err(error) => self.live_fallback(error),
+        }
+    }
+
+    fn live_handle_open(&mut self, result: Result<Value, RpcError>) {
+        match result {
+            Ok(value) => {
+                let session = value
+                    .get("sessionId")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string();
+                let width = value.get("width").and_then(Value::as_u64).unwrap_or(0) as u32;
+                let height = value.get("height").and_then(Value::as_u64).unwrap_or(0) as u32;
+                let mut reload = false;
+                let mut request = None;
+                let mut ignored = false;
+                if let Some(ws) = &mut self.workspace {
+                    if !ws.live.enabled {
+                        ignored = true;
+                    } else {
+                        ws.live.session_id = Some(session);
+                        ws.live.phase = LivePhase::Ready;
+                        ws.live.inflight = None;
+                        ws.live.opening_since = 0.0;
+                        ws.live.fallback_reason = None;
+                        if width > 0 && height > 0 {
+                            ws.live.frame_width = width;
+                            ws.live.frame_height = height;
+                        }
+                        if ws.live.reload_pending {
+                            ws.live.reload_pending = false;
+                            reload = true;
+                        } else {
+                            let t = ws.current_time();
+                            ws.live.queued_time = Some(t);
+                            request = Some(t);
+                        }
+                    }
+                }
+                if ignored {
+                    self.live_send_close();
+                    return;
+                }
+                if reload {
+                    self.live_start_open(true);
+                } else if let Some(t) = request {
+                    self.live_request_seek(t);
+                }
+            }
+            Err(error) => {
+                self.live_fallback(format!("Live preview could not start: {}", error.message))
+            }
+        }
+    }
+
+    fn live_handle_seek(&mut self, seq: u64, result: Result<Value, RpcError>) {
+        let current = self
+            .workspace
+            .as_ref()
+            .is_some_and(|ws| ws.live.ready() && ws.live.inflight == Some(seq));
+        if !current {
+            return;
+        }
+        match result {
+            Ok(value) => {
+                let Some(path) = value.get("framePath").and_then(Value::as_str) else {
+                    self.live_fallback("Live preview returned no frame path.".into());
+                    return;
+                };
+                let time = value.get("time").and_then(Value::as_f64).unwrap_or(0.0);
+                let bytes = value.get("bytes").and_then(Value::as_u64).unwrap_or(0);
+                let capture_ms = value
+                    .get("captureMs")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0);
+                let width = value.get("width").and_then(Value::as_u64).unwrap_or(0) as u32;
+                let height = value.get("height").and_then(Value::as_u64).unwrap_or(0) as u32;
+                let Ok(bytes_data) = std::fs::read(path) else {
+                    self.live_fallback("Live preview frame could not be read.".into());
+                    return;
+                };
+                if self.live_cache.is_none() {
+                    self.live_cache = Some(ImageCache::new(std::sync::Arc::new(|| {})));
+                }
+                let Some(cache) = &self.live_cache else {
+                    return;
+                };
+                let image = cache.load(bytes_data);
+                let mut next_time = None;
+                if let Some(ws) = &mut self.workspace {
+                    if ws.live.inflight != Some(seq) {
+                        return;
+                    }
+                    ws.live.inflight = None;
+                    ws.live.frame = Some(image);
+                    ws.live.frame_time = Some(time);
+                    ws.live.last_applied_time = Some(time);
+                    ws.live.frame_width = width;
+                    ws.live.frame_height = height;
+                    ws.live.frame_bytes = bytes;
+                    ws.live.last_capture_ms = capture_ms;
+                    ws.live.frame_seq += 1;
+                    ws.live.failures = 0;
+                    if let Some(queued) = ws.live.queued_time.take() {
+                        if (queued - time).abs() > 0.0005 || ws.live.playing {
+                            next_time = Some(queued);
+                        }
+                    } else if ws.live.playing {
+                        next_time = Some(ws.time);
+                    }
+                }
+                if let Some(t) = next_time {
+                    self.live_request_seek(t);
+                }
+            }
+            Err(error) => {
+                self.live_fallback(format!("Live preview seek failed: {}", error.message))
+            }
+        }
+    }
+
+    pub fn poll_live(&mut self, now: f64) -> bool {
+        let mut changed = false;
+        let mut request = None;
+        let mut timed_out = false;
+        let mut stopped = false;
+        if let Some(ws) = self.workspace.as_mut() {
+            if !ws.engine_ready
+                || !ws.live.enabled
+                || ws.live.phase == LivePhase::Fallback
+                || ws.live.phase == LivePhase::Off
+            {
+                return false;
+            }
+            if ws.live.playing {
+                let duration = ws.duration.max(ws.timeline_duration());
+                let elapsed = (now - ws.live.play_anchor_clock).max(0.0) * ws.speed as f64;
+                let mut t = ws.live.play_anchor_time + elapsed;
+                if t >= duration {
+                    if ws.looping {
+                        ws.live.play_anchor_time = 0.0;
+                        ws.live.play_anchor_clock = now;
+                        t = 0.0;
+                    } else {
+                        t = duration;
+                        ws.live.playing = false;
+                        ws.playing = false;
+                        stopped = true;
+                    }
+                }
+                if (ws.time - t).abs() > 0.0002 || stopped {
+                    ws.time = t;
+                    ws.scrub_time = None;
+                    changed = true;
+                }
+                if ws.live.playing && ws.follow_playhead && ws.zoom > 1.0 {
+                    let visible = ws.visible_duration();
+                    let start = ws.visible_start();
+                    if t > start + visible * 0.92 || t < start {
+                        ws.scroll = (t - visible * 0.15)
+                            .clamp(0.0, (ws.timeline_duration() - visible).max(0.0));
+                        ws.ensure_thumbnails();
+                        changed = true;
+                    }
+                }
+                if ws.live.playing {
+                    request = Some(ws.time);
+                }
+            }
+            if ws.live.phase == LivePhase::Opening && now - ws.live.opening_since > 20.0 {
+                timed_out = true;
+            }
+        }
+        if let Some(t) = request {
+            self.live_request_seek(t);
+        }
+        if timed_out {
+            self.live_fallback("Live preview did not respond in time.".into());
+            changed = true;
+        }
+        changed
+    }
+
     pub fn handle_background_event(&mut self, event: BackgroundEvent) -> bool {
         match event {
             BackgroundEvent::MediaResponse { tag, result } => {
@@ -1282,6 +1827,13 @@ impl AppState {
                         Err(error) => Err(error.message),
                     };
                     self.handle_audio_probe_result(file, mapped);
+                } else if tag == "live:open" {
+                    self.live_handle_open(result);
+                } else if let Some(seq) = tag
+                    .strip_prefix("live:seek:")
+                    .and_then(|raw| raw.parse::<u64>().ok())
+                {
+                    self.live_handle_seek(seq, result);
                 }
                 true
             }
@@ -1350,11 +1902,20 @@ impl AppState {
                             Some(format!("{} is ready.", installed.version)),
                         );
                         let ready = self.engine_ready();
+                        let start_live = ready
+                            && self.workspace.as_ref().is_some_and(|ws| {
+                                ws.live.enabled
+                                    && ws.live.phase == LivePhase::Opening
+                                    && ws.live.session_id.is_none()
+                            });
                         if let Some(ws) = &mut self.workspace {
                             ws.engine_ready = ready;
                         }
                         if ready {
                             self.request_lint();
+                        }
+                        if start_live {
+                            self.live_start_open(true);
                         }
                     }
                     Err(ComponentError::Cancelled) => {
@@ -1396,6 +1957,16 @@ impl AppState {
             }
             BackgroundEvent::MediaHostExited { message } => {
                 self.media = None;
+                if self.workspace.as_ref().is_some_and(|ws| ws.live.active())
+                    && let Some(ws) = &mut self.workspace
+                {
+                    ws.live.phase = LivePhase::Fallback;
+                    ws.live.fallback_reason = Some(format!("The media engine stopped: {message}"));
+                    ws.live.session_id = None;
+                    ws.live.inflight = None;
+                    ws.live.playing = false;
+                    ws.live.frame = None;
+                }
                 let active_preview = self
                     .workspace
                     .as_ref()
@@ -1692,6 +2263,35 @@ impl AppState {
     // -----------------------------------------------------------------------
 
     pub fn toggle_play(&mut self) {
+        let clock = self.clock;
+        let live = self.workspace.as_ref().is_some_and(|ws| ws.live_active());
+        if live {
+            let mut request = None;
+            if let Some(ws) = &mut self.workspace {
+                if ws.live.playing {
+                    ws.live.playing = false;
+                    ws.playing = false;
+                } else {
+                    let duration = ws.duration.max(ws.timeline_duration());
+                    if ws.time >= duration - 0.001 {
+                        ws.time = 0.0;
+                    }
+                    ws.live.playing = true;
+                    ws.playing = true;
+                    ws.live.play_anchor_time = ws.time;
+                    ws.live.play_anchor_clock = clock;
+                    ws.scrub_time = None;
+                    if let Some(player) = &ws.player {
+                        player.pause();
+                    }
+                    request = Some(ws.time);
+                }
+            }
+            if let Some(t) = request {
+                self.live_request_seek(t);
+            }
+            return;
+        }
         let Some(ws) = &mut self.workspace else {
             return;
         };
@@ -1706,6 +2306,17 @@ impl AppState {
     }
 
     pub fn pause_playback(&mut self) {
+        let live = self.workspace.as_ref().is_some_and(|ws| ws.live_active());
+        if live {
+            if let Some(ws) = &mut self.workspace {
+                ws.live.playing = false;
+                ws.playing = false;
+                if let Some(player) = &ws.player {
+                    player.pause();
+                }
+            }
+            return;
+        }
         if let Some(ws) = &mut self.workspace {
             if let Some(player) = &ws.player {
                 player.pause();
@@ -1715,49 +2326,104 @@ impl AppState {
     }
 
     pub fn seek_exact(&mut self, time: f64) {
+        let clock = self.clock;
+        let mut live_request = None;
         let Some(ws) = &mut self.workspace else {
             return;
         };
         let duration = ws.duration.max(ws.timeline_duration()).max(0.0);
         let time = time.clamp(0.0, duration);
-        if let Some(player) = &ws.player {
-            player.seek(time);
+        if ws.live_active() {
+            ws.time = time;
+            ws.scrub_time = None;
+            ws.last_seek_kind = Some(SeekKind::Exact);
+            if ws.live.playing {
+                ws.live.play_anchor_time = time;
+                ws.live.play_anchor_clock = clock;
+            }
+            if let Some(player) = &ws.player {
+                player.pause();
+                player.seek(time);
+            }
+            live_request = Some(time);
+        } else {
+            if let Some(player) = &ws.player {
+                player.seek(time);
+            }
+            ws.time = time;
+            ws.scrub_time = None;
+            ws.last_seek_kind = Some(SeekKind::Exact);
         }
-        ws.time = time;
-        ws.scrub_time = None;
-        ws.last_seek_kind = Some(SeekKind::Exact);
+        if let Some(t) = live_request {
+            self.live_request_seek(t);
+        }
     }
 
     pub fn seek_fast_preview(&mut self, time: f64) {
+        let clock = self.clock;
+        let mut live_request = None;
         let Some(ws) = &mut self.workspace else {
             return;
         };
         let duration = ws.duration.max(ws.timeline_duration()).max(0.0);
         let time = time.clamp(0.0, duration);
-        if let Some(player) = &ws.player {
-            player.seek_fast(time);
+        if ws.live_active() {
+            ws.time = time;
+            ws.scrub_time = Some(time);
+            ws.last_seek_kind = Some(SeekKind::Fast);
+            if ws.live.playing {
+                ws.live.play_anchor_time = time;
+                ws.live.play_anchor_clock = clock;
+            }
+            live_request = Some(time);
+        } else {
+            if let Some(player) = &ws.player {
+                player.seek_fast(time);
+            }
+            ws.scrub_time = Some(time);
+            ws.last_seek_kind = Some(SeekKind::Fast);
         }
-        ws.scrub_time = Some(time);
-        ws.last_seek_kind = Some(SeekKind::Fast);
+        if let Some(t) = live_request {
+            self.live_request_seek(t);
+        }
     }
 
     pub fn step_frame(&mut self, frames: i32) {
+        let mut live_request = None;
         let Some(ws) = &mut self.workspace else {
             return;
         };
-        let Some(player) = &ws.player else { return };
-        player.pause();
-        ws.playing = false;
-        if frames.abs() == 1 {
-            player.step(frames);
-        } else {
+        if ws.live_active() {
+            ws.live.playing = false;
+            ws.playing = false;
             let delta = frames as f64 / ws.fps_f64();
-            let target = (player.time() + delta).clamp(0.0, ws.duration);
-            player.seek(target);
+            let target = (ws.time + delta).clamp(0.0, ws.duration);
             ws.time = target;
+            ws.scrub_time = None;
+            ws.last_seek_kind = Some(SeekKind::Exact);
+            if let Some(player) = &ws.player {
+                player.pause();
+                player.seek(target);
+            }
+            live_request = Some(target);
+        } else {
+            let Some(player) = &ws.player else { return };
+            player.pause();
+            ws.playing = false;
+            if frames.abs() == 1 {
+                player.step(frames);
+            } else {
+                let delta = frames as f64 / ws.fps_f64();
+                let target = (player.time() + delta).clamp(0.0, ws.duration);
+                player.seek(target);
+                ws.time = target;
+            }
+            ws.scrub_time = None;
+            ws.last_seek_kind = Some(SeekKind::Exact);
         }
-        ws.scrub_time = None;
-        ws.last_seek_kind = Some(SeekKind::Exact);
+        if let Some(t) = live_request {
+            self.live_request_seek(t);
+        }
     }
 
     pub fn jump_time(&mut self, time: f64) {
@@ -1766,10 +2432,15 @@ impl AppState {
     }
 
     pub fn set_speed(&mut self, speed: f32) {
+        let clock = self.clock;
         let Some(ws) = &mut self.workspace else {
             return;
         };
         ws.speed = speed.clamp(0.25, 4.0);
+        if ws.live_active() && ws.live.playing {
+            ws.live.play_anchor_time = ws.time;
+            ws.live.play_anchor_clock = clock;
+        }
         if let Some(player) = &ws.player {
             player.set_rate(ws.speed);
         }
@@ -2113,6 +2784,11 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
         (ExportHistory::default(), None)
     };
     let mut ws = WorkspaceState {
+        live: LivePreviewUi::new(
+            state.settings.live_preview,
+            summary.meta.resolution(),
+            state.clock,
+        ),
         project_id: summary.meta.id.clone(),
         project_slug: summary.meta.slug.clone(),
         project_dir: state.projects_dir.join(summary.meta.folder_name()),
@@ -2317,6 +2993,62 @@ pub fn scene_workspace(state: &mut AppState, scene: WorkspaceScene) {
             ws.export.phase = "Capturing frames".into();
             ws.export.pct = 48.0;
             state.workspace = Some(ws);
+        }
+    }
+}
+
+fn live_fixture_frame(state: &mut AppState) -> rune::Image {
+    let bytes = include_bytes!("../resources/templates/launch-promo/cover.png").to_vec();
+    let cache = state
+        .live_cache
+        .get_or_insert_with(|| ImageCache::new(std::sync::Arc::new(|| {})));
+    let image = cache.load(bytes);
+    let _ = image.wait();
+    image
+}
+
+pub fn scene_live(state: &mut AppState, variant: &str) {
+    state.settings.live_preview = true;
+    match variant {
+        "loading" => {
+            scene_workspace(state, WorkspaceScene::NoPreview);
+            if let Some(ws) = &mut state.workspace {
+                ws.live.enabled = true;
+                ws.live.phase = LivePhase::Opening;
+                ws.live.opening_since = 0.0;
+                ws.live.queued_time = Some(0.0);
+            }
+        }
+        "fallback" => {
+            scene_workspace(state, WorkspaceScene::Preview);
+            if let Some(ws) = &mut state.workspace {
+                ws.live.enabled = true;
+                ws.live.phase = LivePhase::Fallback;
+                ws.live.fallback_reason =
+                    Some("Composition did not expose a seekable timeline within 15 s.".into());
+                ws.live.failures = 1;
+            }
+        }
+        _ => {
+            scene_workspace(state, WorkspaceScene::Preview);
+            let image = live_fixture_frame(state);
+            if let Some(ws) = &mut state.workspace {
+                ws.live.enabled = true;
+                ws.live.phase = LivePhase::Ready;
+                ws.live.session_id = Some("live-fixture".into());
+                ws.live.frame = Some(image);
+                ws.live.frame_time = Some(2.0);
+                ws.live.last_applied_time = Some(2.0);
+                ws.live.frame_width = 960;
+                ws.live.frame_height = 540;
+                ws.live.frame_bytes = 48_200;
+                ws.live.frame_seq = 1;
+                ws.live.last_capture_ms = 64.0;
+                ws.time = 2.0;
+                ws.scrub_time = None;
+                ws.rendering = false;
+                ws.preview_error = None;
+            }
         }
     }
 }

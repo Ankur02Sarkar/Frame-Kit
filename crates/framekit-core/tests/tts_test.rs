@@ -406,7 +406,7 @@ fn settings_v3_migrates_to_v4_with_voice_defaults_and_project_voice_persists() {
     .unwrap();
     let loaded = store.load();
     assert!(loaded.warning.is_none());
-    assert_eq!(loaded.settings.schema_version, 4);
+    assert_eq!(loaded.settings.schema_version, 5);
     assert_eq!(loaded.settings.default_voice, KOKORO_DEFAULT_VOICE);
     assert_eq!(loaded.settings.tts_speed, 1.0);
     assert_eq!(
@@ -417,7 +417,7 @@ fn settings_v3_migrates_to_v4_with_voice_defaults_and_project_voice_persists() {
     store.save(&loaded.settings).unwrap();
     let saved: AppSettings =
         serde_json::from_str(&fs::read_to_string(root.join("settings.json")).unwrap()).unwrap();
-    assert_eq!(saved.schema_version, 4);
+    assert_eq!(saved.schema_version, 5);
     assert_eq!(saved.default_voice, "af_heart");
 
     // Invalid persisted values normalize to safe defaults/clamps.

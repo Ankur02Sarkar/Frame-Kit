@@ -4,7 +4,7 @@ Framekit is a native desktop studio for agent-made video, built with [Rune](http
 
 The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
 
-**Status:** Phase 8a complete — the Rune desktop studio has the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates, gallery, typed use-template form, value baking, template-aware context), **Local TTS** (one-click Kokoro-82M q8 ONNX, 28 English voices, native previews, composer/result playback, `framekit tts`, context/guidance and voiceover clips), **Music & audio** (music library `.framekit/audio.json` with MP3/M4A/AAC/WAV/FLAC/OGG up to 50 MB, two bundled CC0 loops, preview playback, Music & audio dialog, timeline audio inspector, trim-aware waveforms, `framekit audio add`, agent audio context) and now **timeline editing + selection context**: pointer drag move/trim with snapping and invalid-drop guards, clip mute/hide/lock flags, delete confirmation, adjacent track reorder, structured clip/timecode selection in agent context + composer chip + Ask agent draft, undo/redo snapshot history (`.framekit/history`, toolbar/Edit menu/shortcuts, conflict-safe), SHA-256 concurrent-edit protection, and compact dock-open timeline layout. Live scrub preview (Phase 8b) stays gated behind a benchmark and separate approval; rendered draft preview remains the guaranteed path. See [docs/adr](docs/adr), [docs/timeline-editing.md](docs/timeline-editing.md), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
+**Status:** Phase 8b complete — the Rune desktop studio has the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates, gallery, typed use-template form, value baking, template-aware context), **Local TTS** (one-click Kokoro-82M q8 ONNX, 28 English voices, native previews, composer/result playback, `framekit tts`, context/guidance and voiceover clips), **Music & audio** (music library `.framekit/audio.json`, two bundled CC0 loops, preview playback, Music & audio dialog, timeline audio inspector, trim-aware waveforms, `framekit audio add`, agent audio context), **timeline editing + selection context** (drag move/trim with snapping, flags, delete confirmation, track reorder, structured clip/timecode context + composer chip + Ask agent, undo/redo snapshot history with conflict protection), and **live scrub preview** (`Live` toggle / Settings; headless Chrome over CDP with injected HyperFrames runtime, JPEG frames on the Rune stage, muted playback clock, coalesced seeks, automatic fallback to rendered draft when unsupported, benchmark `bun run live:bench` passed). See [docs/adr](docs/adr), [docs/live-preview.md](docs/live-preview.md), [docs/timeline-editing.md](docs/timeline-editing.md), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
@@ -29,6 +29,7 @@ docs/templates.md         Template authoring, variable schema, clone semantics a
 docs/tts.md               Local Kokoro TTS component, voice catalog, tts-host, CLI, voiceovers
 docs/audio.md             Music library, bundled loops, root audio clips, inspector, conflict policy and audio context
 docs/timeline-editing.md  Selection context chip, drag/trim/flags/reorder/delete, history undo/redo and conflict policy
+docs/live-preview.md      Live scrub preview engine, benchmark gate, controls and fallback
 docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
 docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
@@ -118,14 +119,13 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - `apps/desktop/src/phase7_tests.rs` — Phase 7 tests (`p7_*`): Music & audio dialog states/engine action, WAV/compressed import rules, add at playhead, reference-protected removal, preview playback, bundled CC0 loop import, timeline audio inspector volume/mute/trim/duplicate/replace/remove, project duration extension, probe error/retry and voiceover section, agent audio context + core skill policy, and 1120×720 fit.
 - `apps/desktop/src/phase8_tests.rs` — Phase 8a tests (`p8_*`): selection chip/Ask agent/timecode/Escape/prompt context+clear, pointer drag move/trim/snap/undo/redo buttons+shortcuts, invalid overlap/conflict/expression detach, clip flags/lock/delete-confirm/track reorder/history persistence across reopen, and scene fit at 1440×900 and 1120×720.
 - `crates/framekit-core/tests/timeline_edit_test.rs` — Phase 8a core: minimal-diff edits with markup preservation + HyperFrames lint, overlap/range/media/lock/expression guards, history undo/redo/conflict/duplicate exclusion, selection context snapshot/diff.
-- `apps/desktop/src/phase7_tests.rs` — Phase 7 tests (`p7_*`): Music & audio dialog states/engine action, WAV/compressed import rules, add at playhead, reference-protected removal, preview playback, bundled CC0 loop import, timeline audio inspector volume/mute/trim/duplicate/replace/remove, project duration extension, probe error/retry and voiceover section, agent audio context + core skill policy, and 1120×720 fit.
-- `apps/desktop/src/phase8_tests.rs` — Phase 8a tests (`p8_*`): selection chip/Ask agent/timecode/Escape/prompt context+clear, pointer drag move/trim/snap/undo/redo buttons+shortcuts, invalid overlap/conflict/expression detach, clip flags/lock/delete-confirm/track reorder/history persistence across reopen, and scene fit at 1440×900 and 1120×720.
-- `crates/framekit-core/tests/timeline_edit_test.rs` — Phase 8a core: minimal-diff edits with markup preservation + HyperFrames lint, overlap/range/media/lock/expression guards, history undo/redo/conflict/duplicate exclusion, selection context snapshot/diff.
+- `apps/desktop/src/phase8b_tests.rs` — Phase 8b tests (`p8b_*`): schema v5 + Settings toggle, live open params/seek coalescing/frame decode, live playback clock/seek/step/loop/toggle, fallback banner + Retry reopen, live scenes/docked compact keys.
+- `services/runtime/src/live/preview.ts` + `test/live-preview.test.ts`: loopback server/runtime injection/CDP engine; Chrome-dependent tests skip when unavailable; `scripts/bench-live-preview.mjs` writes `docs/live-preview-gate.json`.
 
 ### Data and project folders
 
 - **Data dir:** `FRAMEKIT_HOME` override → macOS `~/Library/Application Support/Framekit` → Windows `%APPDATA%/Framekit` → Linux `$XDG_DATA_HOME/framekit`. Override `FRAMEKIT_APP_RESOURCES` to simulate bundled resources in tests.
-- **Settings:** `<dataDir>/settings.json` — `schemaVersion: 3`, `theme` (`system|light|dark`), `projectsDir` (`null` = default), `railExpanded`, `railWidth` (176–264 px; default 208; collapsed 64), `onboardingComplete`, `lastScreen`, `lastProjectId`, `autoPreview`, `homeLayout`, `previewDebounceMs` (default 800), `lastExportQuality` (`looks` default), `timelineHeight`, `timelineCollapsed`, `agentHarness`, `agentModels` (harness → model id), `harnessOverrides` (harness → executable path), `agentDockWidth` (360; clamped 300–520), `agentDockCollapsed`. v1/v2 files load with defaults. Written atomically; corrupt files are quarantined as `settings.json.corrupt-<timestamp>` with a visible warning toast.
+- **Settings:** `<dataDir>/settings.json` — `schemaVersion: 5`, `theme` (`system|light|dark`), `projectsDir` (`null` = default), `railExpanded`, `railWidth` (176–264 px; default 208; collapsed 64), `onboardingComplete`, `lastScreen`, `lastProjectId`, `autoPreview`, `homeLayout`, `previewDebounceMs` (default 800), `lastExportQuality` (`looks` default), `timelineHeight`, `timelineCollapsed`, `agentHarness`, `agentModels` (harness → model id), `harnessOverrides` (harness → executable path), `agentDockWidth` (360; clamped 300–520), `agentDockCollapsed`, `defaultVoice`, `ttsSpeed`, `livePreview` (off by default). Older schemas load with defaults. Written atomically; corrupt files are quarantined as `settings.json.corrupt-<timestamp>` with a visible warning toast.
 - **Projects:** default `<dataDir>/projects`; each project is `<projectsDir>/<slug>-<shortid>/` with display name preserved (slashes/emoji allowed) and a filesystem-safe slug. Deleting moves the folder to the app-managed `<dataDir>/trash/` (recoverable).
 - **Scaffold:** `index.html` (valid blank HyperFrames composition with GSAP 3.14.2 vendored at `assets/vendor/gsap.min.js` — offline, no network references), `design.md`, `AGENTS.md`, `.framekit/project.json`, `assets/`, `references/`, `renders/`, `preview/`, `.framekit/cache/`, `.framekit/sessions/`. A test runs `hyperframes lint --json` and expects zero errors and warnings.
 - **Broken entries:** folders with missing/corrupt `.framekit/project.json` are listed under "Projects needing attention" instead of disappearing; they can be revealed or moved to trash.
@@ -187,8 +187,26 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
   restore ignoring volatile metadata timestamps, 50-entry cap, duplicate/render-key exclusion.
 - **Layout:** narrow main column (`<760 px`, e.g. dock open at 1120×720) uses compact timeline
   toolbar and icon-only inspector controls; all Phase 8a scenes have 0 `--chrome` overlaps.
-- **8b:** live scrub preview remains deferred behind an unimplemented benchmark gate; no UI
-  promise until measured and separately approved.
+### Live scrub preview (Phase 8b)
+
+- **Opt-in `Live` toggle** (timeline toolbar chip + Settings → About → Live scrub preview) persisted
+  in schema v5 `livePreview`; default off. Requires the managed video engine.
+- **Engine:** `media-host` `live.open`/`live.seek`/`live.close` serves the project over a
+  loopback token URL with injected HyperFrames runtime + deterministic text rendering, launches
+  managed headless Chrome with external hosts blocked and audio muted, seeks via
+  `window.__player.renderSeek` (or `__timelines` fallback), and returns JPEG frames under
+  `<dataDir>/runtime/live-preview/<session>/` (max edge 960, quality 82).
+- **Stage/transport:** images decoded via Rune `ImageCache` drawn with `.pixels_fit`; top strip
+  `Live preview · muted audio` plus time and ms/frame; transport play/pause, speed, loop, scrubbing,
+  seek and frame stepping use a live clock; one in-flight seek with latest-time coalescing.
+- **Fallback:** any open/seek failure, media-host exit, missing engine or 20 s timeout clears the
+  frame, stops live playback, shows the rendered draft preview with a warning banner and **Retry
+  live** button; the Phase 2 rendered preview remains the export/audio path.
+- **Gate:** `bun run live:bench` measured median 63.5 ms / p95 79.6 ms, avg PSNR 31.84 dB, avg
+  SSIM 0.9787, ~51 MB RSS on `render`, `tracks` and `launch-promo`; see
+  [docs/adr/0015-live-preview-gate.md](docs/adr/0015-live-preview-gate.md) and
+  [docs/live-preview-gate.json](docs/live-preview-gate.json). Reviewed snapshots in
+  `docs/snapshots/phase-8b/` (4 scenes × dark/light × 1440×900/1120×720, 0 overlaps).
 
 ### Music and audio (Phase 7)
 
@@ -268,6 +286,7 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/tts.md](docs/tts.md) — local Kokoro TTS component/voices, tts-host, CLI and voiceover insertion
 - [docs/audio.md](docs/audio.md) — music library, bundled CC0 loops, root audio editing, inspector, `framekit audio add` and agent audio context
 - [docs/timeline-editing.md](docs/timeline-editing.md) — selection context, pointer drag/trim/snap, clip flags, track reorder, delete, history and conflict rules
+- [docs/live-preview.md](docs/live-preview.md) — live scrub preview engine, gate benchmark, controls and fallback
 - [docs/skills.md](docs/skills.md) — skills system and authoring guide
 - [docs/cli.md](docs/cli.md) — agent-facing CLI reference
 - [docs/adr/0001-desktop-rune.md](docs/adr/0001-desktop-rune.md)
@@ -284,3 +303,4 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0012-tts-host.md](docs/adr/0012-tts-host.md)
 - [docs/adr/0013-music-audio.md](docs/adr/0013-music-audio.md)
 - [docs/adr/0014-timeline-editing-history.md](docs/adr/0014-timeline-editing-history.md)
+- [docs/adr/0015-live-preview-gate.md](docs/adr/0015-live-preview-gate.md)

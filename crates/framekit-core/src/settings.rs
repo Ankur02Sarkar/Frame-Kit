@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 4;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 5;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -83,6 +83,9 @@ pub struct AppSettings {
     pub default_voice: String,
     /// Default TTS speaking speed (0.5–2.0, 1.0 normal).
     pub tts_speed: f32,
+    /// Live scrub preview in the workspace stage (headless Chrome over CDP; muted audio).
+    /// Falls back to the rendered draft preview automatically when unavailable.
+    pub live_preview: bool,
 }
 
 impl Default for AppSettings {
@@ -109,6 +112,7 @@ impl Default for AppSettings {
             agent_dock_collapsed: false,
             default_voice: crate::tts::KOKORO_DEFAULT_VOICE.to_string(),
             tts_speed: crate::tts::KOKORO_SPEED_DEFAULT,
+            live_preview: false,
         }
     }
 }

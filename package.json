@@ -11,6 +11,7 @@
     "tokens:generate": "node scripts/design-tokens.mjs",
     "tokens:check": "node scripts/design-tokens.mjs --check",
     "runtime:test": "node --test --test-concurrency=1 services/runtime/test/*.test.ts",
+    "live:bench": "node scripts/bench-live-preview.mjs",
     "desktop:test": "cargo test --workspace",
     "desktop:check": "cargo check --workspace",
     "desktop:lint": "cargo clippy --workspace --all-targets -- -D warnings",

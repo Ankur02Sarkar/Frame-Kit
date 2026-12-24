@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-24T11:05:04.922Z",
+  "platform": "darwin-x64",
+  "chromePath": "chrome-headless-shell",
+  "ffmpegPath": "ffmpeg",
+  "thresholds": {
+    "medianCaptureMs": 150,
+    "p95CaptureMs": 350,
+    "minAveragePsnrDb": 25,
+    "minFixtureAveragePsnrDb": 21,
+    "minAverageSsim": 0.93,
+    "minFixtureSsim": 0.92,
+    "maxAverageCpuPercent": 150,
+    "maxPeakRssMb": 900
+  },
+  "gate": {
+    "passed": true,
+    "thresholds": {
+      "medianCaptureMs": 150,
+      "p95CaptureMs": 350,
+      "minAveragePsnrDb": 25,
+      "minFixtureAveragePsnrDb": 21,
+      "minAverageSsim": 0.93,
+      "minFixtureSsim": 0.92,
+      "maxAverageCpuPercent": 150,
+      "maxPeakRssMb": 900
+    },
+    "summary": {
+      "medianCaptureMs": 63.5,
+      "p95CaptureMs": 79.6,
+      "averagePsnrDb": 31.84,
+      "averageSsim": 0.9787,
+      "fixturesPassed": 3,
+      "fixturesTotal": 3
+    }
+  },
+  "fixtures": [
+    {
+      "id": "render",
+      "open": {
+        "sessionId": "live-my1gfyxl-430a5136",
+        "width": 640,
+        "height": 360,
+        "duration": 2,
+        "timelineKeys": ["render-fixture"],
+        "runtimeInjected": true,
+        "playerMode": "runtime",
+        "readyMs": 389,
+        "viewport": {
+          "width": 640,
+          "height": 360
+        },
+        "composition": {
+          "width": 640,
+          "height": 360
+        },
+        "subcompositions": 0
+      },
+      "samples": 12,
+      "captureMs": [
+        67.3, 64, 61, 60.3, 61.3, 56.3, 61.1, 64.2, 63.1, 63.7, 62.3, 63.5
+      ],
+      "medianMs": 62.3,
+      "p95Ms": 67.3,
+      "maxMs": 67.3,
+      "fidelity": [
+        {
+          "time": 0,
+          "psnrDb": 46.88,
+          "ssim": 0.9982,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-00-at-0s.png"
+        },
+        {
+          "time": 0.25,
+          "psnrDb": 23.18,
+          "ssim": 0.9726,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-01-at-0.25s.png"
+        },
+        {
+          "time": 0.5,
+          "psnrDb": 22.64,
+          "ssim": 0.9735,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-02-at-0.5s.png"
+        },
+        {
+          "time": 0.9,
+          "psnrDb": 22.63,
+          "ssim": 0.9727,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-03-at-0.9s.png"
+        },
+        {
+          "time": 1.4,
+          "psnrDb": 22.63,
+          "ssim": 0.9727,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-04-at-1.4s.png"
+        },
+        {
+          "time": 1.8,
+          "psnrDb": 22.63,
+          "ssim": 0.9727,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-05-at-1.8s.png"
+        }
+      ],
+      "averagePsnrDb": 26.77,
+      "minPsnrDb": 22.63,
+      "averageSsim": 0.9771,
+      "minSsim": 0.9726,
+      "frameBytesAverage": 5361,
+      "peakRssMb": 50.4,
+      "averageCpuPercent": 6.7,
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "tracks",
+      "open": {
+        "sessionId": "live-my1gg090-42ff7c90",
+        "width": 960,
+        "height": 540,
+        "duration": 4,
+        "timelineKeys": [],
+        "runtimeInjected": true,
+        "playerMode": "runtime",
+        "readyMs": 518,
+        "viewport": {
+          "width": 960,
+          "height": 540
+        },
+        "composition": {
+          "width": 1920,
+          "height": 1080
+        },
+        "subcompositions": 1
+      },
+      "samples": 12,
+      "captureMs": [
+        67.5, 63.5, 62.2, 64.3, 63.3, 62.9, 64.9, 65.5, 63.2, 62.6, 63.1, 62
+      ],
+      "medianMs": 63.2,
+      "p95Ms": 67.5,
+      "maxMs": 67.5,
+      "fidelity": [
+        {
+          "time": 0,
+          "psnrDb": null,
+          "ssim": null,
+          "reference": null
+        },
+        {
+          "time": 0.5,
+          "psnrDb": null,
+          "ssim": null,
+          "reference": null
+        },
+        {
+          "time": 1.2,
+          "psnrDb": null,
+          "ssim": null,
+          "reference": null
+        },
+        {
+          "time": 2.2,
+          "psnrDb": null,
+          "ssim": null,
+          "reference": null
+        },
+        {
+          "time": 3,
+          "psnrDb": null,
+          "ssim": null,
+          "reference": null
+        },
+        {
+          "time": 3.8,
+          "psnrDb": null,
+          "ssim": null,
+          "reference": null
+        }
+      ],
+      "averagePsnrDb": null,
+      "minPsnrDb": null,
+      "averageSsim": null,
+      "minSsim": null,
+      "note": "nested-composition runtime/latency fixture; snapshot reference renders blank",
+      "frameBytesAverage": 4133,
+      "peakRssMb": 51.2,
+      "averageCpuPercent": 12.3,
+      "referenceError": "reference disabled",
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "launch-promo",
+      "open": {
+        "sessionId": "live-my1gg4xc-06046fe4",
+        "width": 960,
+        "height": 540,
+        "duration": 20,
+        "timelineKeys": ["main"],
+        "runtimeInjected": true,
+        "playerMode": "runtime",
+        "readyMs": 348,
+        "viewport": {
+          "width": 960,
+          "height": 540
+        },
+        "composition": {
+          "width": 1920,
+          "height": 1080
+        },
+        "subcompositions": 0
+      },
+      "samples": 14,
+      "captureMs": [
+        67.1, 64.7, 50.9, 63.7, 73.3, 64.2, 61.5, 71.7, 64.3, 62.7, 65.6, 64.4,
+        80.5, 79.6
+      ],
+      "medianMs": 64.4,
+      "p95Ms": 80.5,
+      "maxMs": 80.5,
+      "fidelity": [
+        {
+          "time": 0.5,
+          "psnrDb": 41.73,
+          "ssim": 0.9879,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-00-at-0.5s.png"
+        },
+        {
+          "time": 2,
+          "psnrDb": 38.11,
+          "ssim": 0.9849,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-01-at-2s.png"
+        },
+        {
+          "time": 4,
+          "psnrDb": 38.11,
+          "ssim": 0.9849,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-02-at-4s.png"
+        },
+        {
+          "time": 7,
+          "psnrDb": 31.71,
+          "ssim": 0.9788,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-03-at-7s.png"
+        },
+        {
+          "time": 11,
+          "psnrDb": 36.3,
+          "ssim": 0.98,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-04-at-11s.png"
+        },
+        {
+          "time": 15,
+          "psnrDb": 37.28,
+          "ssim": 0.9806,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-05-at-15s.png"
+        },
+        {
+          "time": 18,
+          "psnrDb": 35.04,
+          "ssim": 0.9652,
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-06-at-18s.png"
+        }
+      ],
+      "averagePsnrDb": 36.9,
+      "minPsnrDb": 31.71,
+      "averageSsim": 0.9803,
+      "minSsim": 0.9652,
+      "frameBytesAverage": 22369,
+      "peakRssMb": 51.2,
+      "averageCpuPercent": 7.7,
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

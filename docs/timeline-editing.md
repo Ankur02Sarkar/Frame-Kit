@@ -1,8 +1,8 @@
 # Timeline editing, selection context and history
 
 Phase 8a adds direct timeline editing with undo/redo and structured selection context for the
-agent. Live scrub preview (8b) remains a gated follow-up and the Phase 2 rendered-draft preview
-is still the only preview path.
+agent. Phase 8b adds the opt-in live scrub preview; see [docs/live-preview.md](live-preview.md).
+The Phase 2 rendered-draft preview remains the export and audio-playback path.
 
 ## Selecting things
 
@@ -144,5 +144,5 @@ skips are not selectable.
 - Reviewed snapshots in `docs/snapshots/phase-8/` (7 scenes × dark/light × two sizes, 0
   `--chrome` overlaps).
 
-Out of scope for 8a: live scrub preview (gated 8b), keyframe/property editors, transitions,
+Out of scope for 8a/8b: synced live audio, keyframe/property editors, transitions,
 video/audio split, generic duplicate, drag-reordering track headers, file drag-drop, packaging.

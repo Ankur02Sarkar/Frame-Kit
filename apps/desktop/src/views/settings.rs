@@ -641,6 +641,39 @@ fn about_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                             )
                             .key("settings-auto-preview"),
                         ),
+                )
+                .child(widgets::divider(p))
+                .child(
+                    row()
+                        .w_full()
+                        .items_center()
+                        .justify_between()
+                        .gap(12.0)
+                        .py(7.0)
+                        .child(
+                            col()
+                                .gap(1.0)
+                                .child(
+                                    text("Live scrub preview")
+                                        .font(label_style())
+                                        .color(p.text_muted),
+                                )
+                                .child(
+                                    text("Scrub and play headless Chrome frames (muted audio); falls back to the rendered draft.")
+                                        .font(caption_style())
+                                        .color(p.text_faint)
+                                        .wrap(),
+                                ),
+                        )
+                        .child(
+                            widgets::selected_button(
+                                if state.settings.live_preview { "On" } else { "Off" },
+                                state.settings.live_preview,
+                                *p,
+                                |s: &mut AppState, _| s.toggle_live_preview(),
+                            )
+                            .key("settings-live-preview"),
+                        ),
                 ),
         )
 }
