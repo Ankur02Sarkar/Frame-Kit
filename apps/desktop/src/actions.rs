@@ -79,6 +79,10 @@ impl AppState {
             self.refresh_settings_input();
             self.refresh_component_statuses();
         }
+        if screen == Screen::Skills {
+            self.skills.error = None;
+            self.refresh_skills();
+        }
         self.dialog = ActiveDialog::None;
         self.persist_settings();
         if screen == Screen::Project && self.workspace.is_none() {
@@ -96,6 +100,7 @@ impl AppState {
                 self.settings.last_project_id = Some(id.to_string());
                 self.dialog = ActiveDialog::None;
                 self.persist_settings();
+                self.refresh_skills();
                 self.enter_workspace();
             }
             Ok(None) => {

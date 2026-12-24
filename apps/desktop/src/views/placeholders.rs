@@ -14,7 +14,6 @@ use crate::views::{page_column, page_heading, scroll_page};
 pub enum Placeholder {
     Templates,
     Voices,
-    Skills,
 }
 
 struct PlaceholderCopy {
@@ -70,28 +69,6 @@ fn copy(kind: Placeholder) -> PlaceholderCopy {
                 (
                     "Agent voiceovers",
                     "A framekit tts command writes audio straight into assets/voice.",
-                ),
-            ],
-        },
-        Placeholder::Skills => PlaceholderCopy {
-            title: "Skills",
-            heading: "Teach your agent your workflow",
-            eyebrow: "SCALABLE AGENT KNOW-HOW",
-            detail: "Skills are folders of instructions your video agent loads on demand. Framekit bundles the official HyperFrames skills and lets you add more later.",
-            phase: "Coming in Phase 4",
-            icon: &icons::SKILLS,
-            bullets: [
-                (
-                    "Bundled HyperFrames skills",
-                    "Composition rules, CLI rendering, captions and media handling.",
-                ),
-                (
-                    "Install from a folder or URL",
-                    "Drop in a skill without updating the app.",
-                ),
-                (
-                    "Always in agent context",
-                    "The active skill catalogue is injected into every session.",
                 ),
             ],
         },

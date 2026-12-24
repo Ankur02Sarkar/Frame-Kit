@@ -50,3 +50,6 @@ yarn-error.log*
 
 # HyperFrames local state
 .hyperframes/
+
+# Local working plan (not tracked)
+PLAN.md

@@ -44,6 +44,12 @@ import type {
   HarnessState,
 } from "./agent/types.ts";
 import {
+  cleanupSessionShims,
+  createSessionShims,
+  ensureProjectHyperframesShim,
+  sessionEnv,
+} from "./cli/shims.ts";
+import {
   BRIDGE_PROTOCOL_VERSION,
   decodeLine,
   ErrorCode,
@@ -173,6 +179,7 @@ interface SignInState {
 interface HostConfig {
   dataDir: string;
   guidancePath?: string;
+  resourcesDir?: string;
   adapterEntries?: Partial<Record<HarnessId, string>>;
   terminalOpener?: string;
   signInPollMs?: number;
@@ -578,6 +585,7 @@ export class AgentHost {
         this.config = {
           dataDir,
           guidancePath: optionalString(params, "guidancePath"),
+          resourcesDir: optionalString(params, "resourcesDir"),
           adapterEntries: adapterEntriesRaw,
           terminalOpener: optionalString(params, "terminalOpener"),
           signInPollMs:
@@ -596,6 +604,14 @@ export class AgentHost {
               )
             : undefined,
         };
+        if (!this.config.resourcesDir && this.config.guidancePath) {
+          this.config.resourcesDir = resolve(
+            this.config.guidancePath,
+            "..",
+            "..",
+          );
+        }
+        cleanupSessionShims(dataDir);
         this.cache = new CatalogCache(join(dataDir, "agent-catalogs.json"));
         this.sessions = new SessionManager(
           {
@@ -914,7 +930,21 @@ export class AgentHost {
             }
           }
         }
-        const { sessions, cache } = this.requireConfig();
+        const { sessions, cache, dataDir, resourcesDir } = this.requireConfig();
+        ensureProjectHyperframesShim(cwd);
+        const shims = createSessionShims(dataDir);
+        plan = {
+          ...plan,
+          env: {
+            ...plan.env,
+            ...sessionEnv({
+              dataDir,
+              resourcesDir,
+              projectDir: cwd,
+              binDir: shims.binDir,
+            }),
+          },
+        };
         try {
           const result: OpenResult = await sessions.open({
             harness,
@@ -923,9 +953,11 @@ export class AgentHost {
             configOptions,
             resumeSessionId: optionalString(params, "resumeSessionId") ?? null,
           });
+          sessions.registerCleanup(result.sessionId, shims.cleanup);
           this.harnessErrors.delete(harness);
           return result;
         } catch (error) {
+          shims.cleanup();
           if (error instanceof AuthRequiredError) {
             const entry = cache.entry(harness);
             if (entry?.authState !== "signed_out") {
@@ -1036,7 +1068,12 @@ export class AgentHost {
           });
         }
         try {
-          const result = await sessions.prompt(sessionId, text, attachments);
+          const result = await sessions.prompt(
+            sessionId,
+            text,
+            attachments,
+            params.context,
+          );
           return result;
         } catch (error) {
           if (error instanceof SessionError) throw error;

@@ -251,7 +251,7 @@ fn t1_ui_nav_script_clicks_through_every_rail_destination() {
     for (key, screen, expected_key) in [
         ("nav-templates", Screen::Templates, "placeholder-title"),
         ("nav-voices", Screen::Voices, "placeholder-title"),
-        ("nav-skills", Screen::Skills, "placeholder-title"),
+        ("nav-skills", Screen::Skills, "skills-summary"),
         ("nav-agents", Screen::Agents, "agents-auth-note"),
         ("nav-settings", Screen::Settings, "settings-diagnostics"),
         ("nav-projects", Screen::Home, "home-new-project"),

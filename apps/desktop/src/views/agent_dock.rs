@@ -85,8 +85,13 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, layer: &mut Vec<El>) -> El {
     let options = options_row(state, dock, p, k, layer);
     let body = chat_body(state, dock, p, k);
     let composer = composer(state, dock, p, k);
+    let changed = state
+        .workspace
+        .as_ref()
+        .map(|ws| ws.changed_files.clone())
+        .unwrap_or_default();
 
-    col()
+    let mut dock_col = col()
         .key("agent-dock")
         .w(dock_width(state))
         .h_full()
@@ -95,9 +100,32 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, layer: &mut Vec<El>) -> El {
         .fill(p.surface)
         .child(header)
         .child(el().w_full().h(1.0).shrink().fill(p.border))
-        .child(options)
-        .child(body)
-        .child(composer)
+        .child(options);
+    if let Some(panel) = crate::views::skills::skills_panel(state, p, k) {
+        dock_col = dock_col.child(panel);
+    }
+    if !changed.is_empty() {
+        dock_col = dock_col.child(
+            row()
+                .key("dock-project-updated")
+                .w_full()
+                .px(12.0)
+                .py(7.0)
+                .items_center()
+                .gap(6.0)
+                .fill(p.accent_soft.alpha(0.5))
+                .child(icons::render(&icons::CHECK, 12.0, p.accent))
+                .child(
+                    text(format!("Project updated · {}", changed.join(", ")))
+                        .font(caption_style())
+                        .color(p.text_muted)
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .truncate(),
+                ),
+        );
+    }
+    dock_col.child(body).child(composer)
 }
 
 fn header(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit, layer: &mut Vec<El>) -> El {
@@ -231,6 +259,7 @@ fn header(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit, layer: &mut 
         .items_center()
         .gap(2.0)
         .child(trigger)
+        .child(crate::views::skills::skills_chip(state, p, k))
         .child(refresh)
         .child(new_session)
         .child(collapse)

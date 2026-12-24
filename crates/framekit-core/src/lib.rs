@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod agent_context;
 pub mod agent_prefs;
 pub mod bridge;
 pub mod components;
@@ -19,6 +20,7 @@ pub mod render_queue;
 pub mod scaffold;
 pub mod settings;
 pub mod setup;
+pub mod skills;
 pub mod store;
 pub mod timeline;
 pub mod tokens;

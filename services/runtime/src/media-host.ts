@@ -17,7 +17,6 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-
 import {
   BRIDGE_PROTOCOL_VERSION,
   decodeLine,
@@ -25,6 +24,7 @@ import {
   encodeLine,
   type RpcMessage,
 } from "./ipc.ts";
+import { ensureIsolatedHyperframesConfig } from "./media/hyperframes.ts";
 
 const runtimeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -218,6 +218,17 @@ export class MediaHost {
     if (this.config.cacheDir) env.HYPERFRAMES_CACHE_DIR = this.config.cacheDir;
     if (this.config.extractCacheDir)
       env.HYPERFRAMES_EXTRACT_CACHE_DIR = this.config.extractCacheDir;
+    const configDir = this.config.cacheDir
+      ? resolve(this.config.cacheDir, "..", "hyperframes-config")
+      : undefined;
+    if (configDir) {
+      env.HYPERFRAMES_CONFIG_DIR = ensureIsolatedHyperframesConfig(configDir);
+    }
+    env.HYPERFRAMES_NO_UPDATE_CHECK = "1";
+    env.HYPERFRAMES_NO_TELEMETRY = "1";
+    env.HYPERFRAMES_NO_AUTO_INSTALL = "1";
+    env.HYPERFRAMES_NO_PREVIEW_DISCOVERY = "1";
+    env.HYPERFRAMES_SKIP_SKILLS = "1";
     if (this.config.ffmpegPath) {
       const bin = dirname(this.config.ffmpegPath);
       env.PATH = `${bin}${process.platform === "win32" ? ";" : ":"}${env.PATH ?? ""}`;
@@ -560,6 +571,33 @@ export class MediaHost {
             ErrorCode.RenderFailed,
             `could not parse lint output: ${String(error)}`,
             { stdoutTail: tail(lint.stdout), stderrTail: tail(lint.stderr) },
+          );
+        }
+      }
+      case "project.check": {
+        const projectDir = requireString(params, "projectDir");
+        const check = await this.runHyperframes(
+          ["check", projectDir, "--json"],
+          { allowExit: [0, 1] },
+        );
+        try {
+          const parsed = JSON.parse(check.stdout.trim()) as Record<
+            string,
+            unknown
+          >;
+          return {
+            ok: parsed.ok === true && Number(parsed.errorCount ?? 0) === 0,
+            errorCount: parsed.errorCount ?? 0,
+            warningCount: parsed.warningCount ?? 0,
+            infoCount: parsed.infoCount ?? 0,
+            findings: parsed.findings ?? [],
+            raw: parsed,
+          };
+        } catch (error) {
+          throw new MediaHostError(
+            ErrorCode.RenderFailed,
+            `could not parse check output: ${String(error)}`,
+            { stdoutTail: tail(check.stdout), stderrTail: tail(check.stderr) },
           );
         }
       }

@@ -1,0 +1,23 @@
+{
+  "id": "framekit/hyperframes",
+  "version": "0.10.63",
+  "title": "HyperFrames",
+  "description": "Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.",
+  "source": "bundled:hyperframes@0.10.63",
+  "license": "Apache-2.0",
+  "requires": [
+    "framekit/core"
+  ],
+  "tags": [
+    "video",
+    "composition",
+    "hyperframes"
+  ],
+  "defaultEnabled": true,
+  "locked": true,
+  "priority": 10,
+  "tools": [
+    "framekit hf",
+    "framekit look"
+  ]
+}

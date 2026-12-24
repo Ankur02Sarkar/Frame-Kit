@@ -27,6 +27,12 @@ import {
   type PromptCapabilities,
 } from "./attachments.ts";
 import { normalizeCatalogResponse, normalizeConfigOptions } from "./catalog.ts";
+import {
+  type ContextSnapshot,
+  contextChangeLines,
+  parseAgentContext,
+  wrapContextNote,
+} from "./context.ts";
 import { loadGuidance, wrapGuidance } from "./guidance.ts";
 import type { SpawnPlan } from "./harness.ts";
 import { redactUnknown } from "./redact.ts";
@@ -85,6 +91,9 @@ export interface AgentMeta {
   model: string | null;
   sessionId: string;
   updatedAt: string;
+  guidanceSent?: boolean;
+  contextFingerprint?: string | null;
+  contextSnapshot?: ContextSnapshot | null;
 }
 
 export function readAgentMeta(projectDir: string): AgentMeta | null {
@@ -104,6 +113,15 @@ export function readAgentMeta(projectDir: string): AgentMeta | null {
       model: typeof parsed.model === "string" ? parsed.model : null,
       sessionId: parsed.sessionId,
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+      guidanceSent: parsed.guidanceSent === true,
+      contextFingerprint:
+        typeof parsed.contextFingerprint === "string"
+          ? parsed.contextFingerprint
+          : null,
+      contextSnapshot:
+        parsed.contextSnapshot && typeof parsed.contextSnapshot === "object"
+          ? (parsed.contextSnapshot as ContextSnapshot)
+          : null,
     };
   } catch {
     return null;
@@ -166,6 +184,7 @@ export interface OpenResult {
   capabilities: PromptCapabilities;
   resumed: boolean;
   displayCommand: string;
+  systemPromptMode: "native" | "first_message";
 }
 
 export class AgentSession {
@@ -177,6 +196,10 @@ export class AgentSession {
   configOptions: ConfigOption[];
   promptCapabilities: PromptCapabilities;
   guidanceSent = false;
+  contextFingerprint: string | null = null;
+  contextSnapshot: ContextSnapshot | null = null;
+  contextResend = false;
+  systemPromptNative = false;
   running = false;
   cancelled = false;
   closed = false;
@@ -185,6 +208,7 @@ export class AgentSession {
   private hooks: SessionHooks;
   private manager: SessionManager;
   private currentModel: string | null = null;
+  private systemGuidance: string;
 
   constructor(args: {
     sessionId: string;
@@ -197,6 +221,11 @@ export class AgentSession {
     manager: SessionManager;
     model: string | null;
     displayCommand: string;
+    systemGuidance: string;
+    systemPromptNative: boolean;
+    guidanceSent: boolean;
+    contextFingerprint: string | null;
+    contextSnapshot: ContextSnapshot | null;
   }) {
     this.sessionId = args.sessionId;
     this.harness = args.harness;
@@ -208,6 +237,11 @@ export class AgentSession {
     this.manager = args.manager;
     this.currentModel = args.model;
     this.displayCommand = args.displayCommand;
+    this.systemGuidance = args.systemGuidance;
+    this.systemPromptNative = args.systemPromptNative;
+    this.guidanceSent = args.guidanceSent;
+    this.contextFingerprint = args.contextFingerprint;
+    this.contextSnapshot = args.contextSnapshot;
   }
 
   private append(record: NormalizedEvent): void {
@@ -232,6 +266,9 @@ export class AgentSession {
       model: this.currentModel,
       sessionId: this.sessionId,
       updatedAt: new Date().toISOString(),
+      guidanceSent: this.guidanceSent,
+      contextFingerprint: this.contextFingerprint,
+      contextSnapshot: this.contextSnapshot,
     });
   }
 
@@ -342,6 +379,28 @@ export class AgentSession {
           updatedAt:
             typeof update.updatedAt === "string" ? update.updatedAt : null,
         };
+      case "compaction_update": {
+        const status =
+          typeof update.status === "string" ? update.status : "unknown";
+        const summary =
+          typeof update.summary === "string"
+            ? update.summary
+            : typeof update.content === "string"
+              ? update.content
+              : null;
+        if (status === "completed") this.contextResend = true;
+        return {
+          type: "compaction_update",
+          compactionId:
+            typeof update.compactionId === "string"
+              ? update.compactionId
+              : null,
+          status,
+          summary,
+        };
+      }
+      case "compaction_summary_chunk":
+        return null;
       case "notice": {
         const message =
           typeof update.message === "string"
@@ -420,6 +479,7 @@ export class AgentSession {
     text: string,
     attachments: AttachmentRequest[],
     guidance: string,
+    contextRaw?: unknown,
   ): Promise<{ stopReason: string }> {
     if (this.closed)
       throw new SessionError("session_closed", "Session is closed");
@@ -435,9 +495,31 @@ export class AgentSession {
       );
     }
     const blocks: PromptBlock[] = [];
-    if (!this.guidanceSent) {
+    if (!this.systemPromptNative && !this.guidanceSent) {
       blocks.push({ type: "text", text: wrapGuidance(guidance) });
       this.guidanceSent = true;
+      this.persistMeta();
+    }
+    const context = parseAgentContext(contextRaw);
+    if (context) {
+      const firstContext = this.contextFingerprint === null;
+      if (firstContext || this.contextResend) {
+        blocks.push({ type: "text", text: context.block });
+        this.contextFingerprint = context.fingerprint;
+        this.contextSnapshot = context.snapshot;
+        this.contextResend = false;
+        this.persistMeta();
+      } else if (this.contextFingerprint !== context.fingerprint) {
+        const lines = this.contextSnapshot
+          ? contextChangeLines(this.contextSnapshot, context.snapshot)
+          : [];
+        if (lines.length > 0) {
+          blocks.push({ type: "text", text: wrapContextNote(lines) });
+        }
+        this.contextFingerprint = context.fingerprint;
+        this.contextSnapshot = context.snapshot;
+        this.persistMeta();
+      }
     }
     if (trimmed) blocks.push({ type: "text", text: trimmed });
     const built = buildPromptBlocks(
@@ -531,6 +613,7 @@ export class AgentSession {
     this.running = false;
     this.promptActive = false;
     this.manager.cancelPermissionsFor(this.sessionId);
+    this.manager.cleanupSession(this.sessionId);
     const message = `Agent process exited unexpectedly (${signal ?? `code ${code ?? "unknown"}`})`;
     this.emit({
       type: "session_error",
@@ -600,6 +683,7 @@ export class SessionManager {
   private nextPermission = 1;
   private hooks: SessionHooks;
   private guidanceText: string;
+  private cleanups = new Map<string, () => void>();
 
   constructor(hooks: SessionHooks, guidancePath?: string) {
     this.hooks = hooks;
@@ -608,6 +692,22 @@ export class SessionManager {
 
   setGuidancePath(path?: string): void {
     this.guidanceText = loadGuidance(path);
+  }
+
+  registerCleanup(sessionId: string, cleanup: () => void): void {
+    this.cleanups.set(sessionId, cleanup);
+  }
+
+  cleanupSession(sessionId: string): void {
+    const cleanup = this.cleanups.get(sessionId);
+    if (cleanup) {
+      this.cleanups.delete(sessionId);
+      try {
+        cleanup();
+      } catch {
+        // best effort
+      }
+    }
   }
 
   session(sessionId: string): AgentSession | undefined {
@@ -717,7 +817,9 @@ export class SessionManager {
       const init = await withTimeout(
         ctx.request(acp.methods.agent.initialize, {
           protocolVersion: acp.PROTOCOL_VERSION,
-          clientCapabilities: { session: { configOptions: { boolean: {} } } },
+          clientCapabilities: {
+            session: { configOptions: { boolean: {} }, compaction: {} },
+          },
           clientInfo: { name: APP_NAME, version: APP_VERSION },
         }),
         15_000,
@@ -751,6 +853,18 @@ export class SessionManager {
       const sessionCapabilities = (capabilities.sessionCapabilities ??
         {}) as Record<string, unknown>;
       const supportsLoad = capabilities.loadSession === true;
+      const systemPromptSupported =
+        sessionCapabilities.systemPrompt !== undefined &&
+        sessionCapabilities.systemPrompt !== null;
+      const systemPromptRequest =
+        systemPromptSupported && this.guidanceText.trim().length > 0
+          ? {
+              systemPrompt: {
+                mode: "append",
+                content: [{ type: "text", text: this.guidanceText }],
+              },
+            }
+          : {};
       const promptCapabilitiesRaw = (capabilities.promptCapabilities ??
         {}) as Record<string, unknown>;
       const promptCapabilities: PromptCapabilities = {
@@ -770,6 +884,7 @@ export class SessionManager {
                 sessionId: params.resumeSessionId,
                 cwd,
                 mcpServers: [],
+                ...systemPromptRequest,
               }),
               20_000,
               "session/load",
@@ -793,6 +908,7 @@ export class SessionManager {
             ctx.request(acp.methods.agent.session.new, {
               cwd,
               mcpServers: [],
+              ...systemPromptRequest,
             }),
             20_000,
             "session/new",
@@ -821,6 +937,11 @@ export class SessionManager {
       }
       const configOptions = normalizeCatalogResponse(rawResponse);
       const model = modelFromOptions(configOptions);
+      const previousMeta = readAgentMeta(cwd);
+      const matchingMeta =
+        resumed && previousMeta && previousMeta.sessionId === sessionId
+          ? previousMeta
+          : null;
       session = new AgentSession({
         sessionId,
         harness: params.harness,
@@ -832,6 +953,11 @@ export class SessionManager {
         manager: this,
         model,
         displayCommand: params.plan.displayCommand,
+        systemGuidance: this.guidanceText,
+        systemPromptNative: systemPromptSupported,
+        guidanceSent: matchingMeta?.guidanceSent ?? false,
+        contextFingerprint: matchingMeta?.contextFingerprint ?? null,
+        contextSnapshot: matchingMeta?.contextSnapshot ?? null,
       });
       holder.session = session;
       this.sessions.set(sessionId, session);
@@ -863,6 +989,7 @@ export class SessionManager {
         capabilities: promptCapabilities,
         resumed,
         displayCommand: opened.displayCommand,
+        systemPromptMode: systemPromptSupported ? "native" : "first_message",
       };
     } catch (error) {
       if (session) {
@@ -898,9 +1025,10 @@ export class SessionManager {
     sessionId: string,
     text: string,
     attachments: AttachmentRequest[],
+    context?: unknown,
   ): Promise<{ stopReason: string }> {
     const session = this.requireSession(sessionId);
-    return session.prompt(text, attachments, this.guidanceText);
+    return session.prompt(text, attachments, this.guidanceText, context);
   }
 
   async cancel(sessionId: string): Promise<void> {
@@ -913,6 +1041,16 @@ export class SessionManager {
     if (!session) return;
     this.sessions.delete(sessionId);
     await session.close();
+    this.cleanupSession(sessionId);
+  }
+
+  async closeAll(): Promise<void> {
+    for (const sessionId of [...this.sessions.keys()]) {
+      await this.closeSession(sessionId);
+    }
+    for (const sessionId of [...this.cleanups.keys()]) {
+      this.cleanupSession(sessionId);
+    }
   }
 
   restore(projectDir: string): RestoreResult {
@@ -946,6 +1084,9 @@ export class SessionManager {
       pending.resolve({ outcome: { outcome: "cancelled" } });
     }
     this.pendingPermissions.clear();
+    for (const sessionId of [...this.cleanups.keys()]) {
+      this.cleanupSession(sessionId);
+    }
   }
 
   private requireSession(sessionId: string): AgentSession {

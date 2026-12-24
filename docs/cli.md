@@ -1,0 +1,81 @@
+# `framekit` CLI (for agents)
+
+Framekit puts a `framekit` executable on every agent session's `PATH` and creates a managed
+`<project>/node_modules/.bin/hyperframes` shim so `npx hyperframes` resolves locally offline.
+The CLI is implemented in `services/runtime/src/cli/` and works under Node 24 (no network).
+
+## Commands
+
+```
+framekit skill list [--json] [--project <dir>]
+framekit skill get <uid|name> [--json]
+framekit skill path <uid|name>
+framekit project info [--json] [--project <dir>]
+framekit hf <hyperframes args…>
+framekit look --at <seconds[,seconds…]> [--out <dir>] [--json] [--project <dir>]
+framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--json] [--project <dir>]
+```
+
+- Project commands resolve the nearest parent folder containing `.framekit/project.json`, or
+  use `--project <dir>`.
+- `skill list` prints only **active** skills in dependency order (`framekit/core` first) as
+  `uid — description`; `--json` returns `{ ok, count, skills: [{ uid, name, title, description,
+  version, source, requires, tools, locked, layer }] }`.
+- `skill get` prints the raw `SKILL.md`, followed by a footer with the skill uid, folder and
+  file list. `--json` returns `{ ok, uid, name, title, description, version, folder, body,
+  files }`. Lookup accepts an exact uid, a bare name (`hyperframes`) or a name suffix; ambiguous
+  names fail with the matching uids. Disabled or inactive skills return exit code 3.
+- `skill path` prints the skill folder.
+- `project info --json` returns `{ id, name, projectDir, aspect, width, height, fps, duration,
+  engine: { chromium, ffmpeg }, skills }`.
+- `hf` passes args to the bundled HyperFrames CLI (`node_modules/hyperframes/bin/hyperframes.mjs`)
+  with managed Chrome/FFmpeg paths and private caches. Network-oriented subcommands are blocked
+  (`cloud`, `lambda`, `cloudrun`, `share`, `publish`, `upgrade`, `update`, `usage`, `events`,
+  `feedback`, `skills`, `open`, `catch-up`, `login`, `auth`, `browser install`).
+- `look` runs `snapshot --at <times> --no-end --output <dir> --json --no-browser-gpu`, default
+  output `<project>/preview/looks`, and returns `{ ok, outputDir, frames, contactSheets }`.
+- `render` renders via HyperFrames to a temp `.part` file and renames atomically to `--output`
+  or a unique `renders/<slug>_<UTC timestamp>.mp4`. It never touches the preview cache or the
+  desktop export history. Quality defaults to `draft`, fps defaults to project fps.
+
+## Exit codes and errors
+
+| Exit | Meaning                                                                           |
+| ---- | --------------------------------------------------------------------------------- |
+| 0    | Success                                                                           |
+| 1    | Validation error, offline-blocked command, render/look failure                    |
+| 2    | Missing component or video engine (install from Framekit → Settings → Components) |
+| 3    | Skill not found, ambiguous or disabled                                            |
+
+With `--json`, failures print `{ "ok": false, "error": { "code", "message", "hint" } }` to
+stdout. Human mode writes `framekit: <code>: <message>` plus an optional `hint:` line to stderr.
+Codes include `validation_error`, `offline_command`, `component_missing`, `render_failed`,
+`not_found`, `skill_disabled`.
+
+## Environment
+
+| Variable                   | Purpose                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `FRAMEKIT_HOME`            | Data directory override (otherwise platform Application Support / APPDATA / XDG)                      |
+| `FRAMEKIT_APP_RESOURCES`   | App resources directory (contains `skills/`); defaults to the repo dev resources / packaged resources |
+| `FRAMEKIT_HYPERFRAMES_CLI` | Override the HyperFrames CLI entry (tests / packaging)                                                |
+
+`agent-host` creates a per-session shim directory under
+`<dataDir>/runtime/session-bin/<token>/` containing POSIX and `.cmd` wrappers for `framekit`
+and `hyperframes`, prepends it and Node's directory to the harness `PATH`, and sets
+`FRAMEKIT_HOME`, `FRAMEKIT_APP_RESOURCES` and `FRAMEKIT_PROJECT_DIR`. The directory is removed
+when the session closes, crashes, or when `agent-host` next starts. The project shim is refreshed
+only when missing or carrying the `# framekit-managed-shim` marker, so an existing local
+`hyperframes` binary is never overwritten.
+
+## Examples
+
+```sh
+framekit skill list --json
+framekit skill get framekit/hyperframes
+framekit project info --json
+framekit hf lint --json
+framekit hf check --json
+framekit look --at 0,1.5 --out preview/looks --json
+framekit render --quality draft --json
+```

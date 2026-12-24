@@ -80,6 +80,9 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &m
     if ws.export.dialog_open {
         export_dialog(state, ws, k, p, layer);
     }
+    if ws.issues_dialog_open {
+        issues_dialog(ws, k, p, layer);
+    }
     crate::views::agent_dock::build_overlays(state, k, p, layer);
 
     col()
@@ -295,8 +298,315 @@ fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
             )
             .key("workspace-agent-toggle"),
         )
+        .child(issues_pill(ws, p))
         .child(status)
         .child(right)
+}
+
+fn issues_pill(ws: &WorkspaceState, p: &Palette) -> El {
+    use crate::workspace::IssueStatus;
+    let (label, color) = match ws.issues.status {
+        IssueStatus::Idle => ("Issues".to_string(), p.text_faint),
+        IssueStatus::Checking => ("Checking…".to_string(), p.accent),
+        IssueStatus::Unavailable => ("Issues · engine needed".to_string(), p.warning),
+        IssueStatus::Error => ("Issues · check failed".to_string(), p.danger),
+        IssueStatus::Ready => {
+            let errors = ws.issues.error_count();
+            let warnings = ws.issues.warning_count();
+            if errors == 0 && warnings == 0 {
+                ("No issues".to_string(), p.success)
+            } else {
+                (
+                    format!("Issues {errors}E {warnings}W"),
+                    if errors > 0 { p.danger } else { p.warning },
+                )
+            }
+        }
+    };
+    row()
+        .key("workspace-issues")
+        .h(28.0)
+        .px(10.0)
+        .items_center()
+        .gap(7.0)
+        .radius(radius::PILL)
+        .fill(p.surface_raised)
+        .border(1.0, p.border)
+        .focusable(true)
+        .role("button")
+        .label(format!("Project issues: {label}"))
+        .help(label.as_str())
+        .on_press(|s: &mut AppState, _tx: &mut Tx| s.toggle_issues_dialog())
+        .on_key(|s: &mut AppState, ev: &KeyEvent, _tx| {
+            if crate::views::activation_key(ev) {
+                s.toggle_issues_dialog();
+                true
+            } else {
+                false
+            }
+        })
+        .child(el().size(7.0, 7.0).radius(3.5).fill(color))
+        .child(
+            text(&label)
+                .key("workspace-issues-label")
+                .font(style(font_size::LABEL, weight::MEDIUM, 16.0))
+                .color(p.text),
+        )
+}
+
+fn issues_dialog(ws: &WorkspaceState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    use crate::workspace::IssueStatus;
+    let mut body = col().key("issues-body").w_full().gap(12.0).pt(2.0);
+    let status_line = match ws.issues.status {
+        IssueStatus::Idle => "Run lint to check this project.".to_string(),
+        IssueStatus::Checking => "Checking the composition…".to_string(),
+        IssueStatus::Unavailable => ws
+            .issues
+            .error
+            .clone()
+            .unwrap_or_else(|| "Install the video engine to check the project.".into()),
+        IssueStatus::Error => ws
+            .issues
+            .error
+            .clone()
+            .unwrap_or_else(|| "The project check could not be completed.".into()),
+        IssueStatus::Ready => {
+            let errors = ws.issues.error_count();
+            let warnings = ws.issues.warning_count();
+            if errors == 0 && warnings == 0 {
+                "HyperFrames lint found no errors or warnings.".to_string()
+            } else {
+                format!("HyperFrames lint: {errors} error(s) · {warnings} warning(s)")
+            }
+        }
+    };
+    let status_color = match ws.issues.status {
+        IssueStatus::Ready if ws.issues.error_count() == 0 && ws.issues.warning_count() == 0 => {
+            p.success
+        }
+        IssueStatus::Ready if ws.issues.error_count() > 0 => p.danger,
+        IssueStatus::Ready => p.warning,
+        IssueStatus::Error => p.danger,
+        IssueStatus::Unavailable => p.warning,
+        _ => p.text_muted,
+    };
+    body = body.child(
+        row()
+            .key("issues-status")
+            .w_full()
+            .items_center()
+            .gap(8.0)
+            .child(el().size(8.0, 8.0).radius(4.0).fill(status_color))
+            .child(
+                text(status_line)
+                    .font(caption_style())
+                    .color(p.text_muted)
+                    .grow(1.0)
+                    .min_w(0.0)
+                    .wrap(),
+            ),
+    );
+    if let Some(error) = &ws.issues.check.error {
+        body = body.child(widgets::field_error(error, p).key("issues-check-error"));
+    }
+    if let Some(summary) = &ws.issues.check.summary {
+        let ok = ws.issues.check.ok.unwrap_or(false);
+        body = body.child(
+            row()
+                .key("issues-check-summary")
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .child(widgets::pill(
+                    p,
+                    if ok {
+                        p.success.alpha(0.16)
+                    } else {
+                        p.danger.alpha(0.14)
+                    },
+                    if ok { p.success } else { p.danger },
+                    if ok {
+                        "Check passed"
+                    } else {
+                        "Check needs attention"
+                    },
+                ))
+                .child(
+                    text(format!("Full check: {summary}"))
+                        .font(caption_style())
+                        .color(p.text_muted),
+                ),
+        );
+    }
+
+    let mut findings = col().key("issues-list").w_full().gap(8.0);
+    let mut shown = 0usize;
+    for (index, finding) in ws.issues.findings.iter().enumerate() {
+        if shown >= 30 {
+            break;
+        }
+        shown += 1;
+        let (badge_fill, badge_ink) = match finding.severity.as_str() {
+            "error" => (p.danger.alpha(0.14), p.danger),
+            "warning" => (p.warning.alpha(0.14), p.warning),
+            _ => (p.surface_overlay, p.text_muted),
+        };
+        let location = match (&finding.file, finding.line) {
+            (Some(file), Some(line)) => format!("{file}:{line}"),
+            (Some(file), None) => file.clone(),
+            _ => String::new(),
+        };
+        let mut card = col()
+            .key(format!("issue-row-{index}"))
+            .w_full()
+            .padding(10.0)
+            .radius(radius::MD)
+            .fill(p.surface_raised)
+            .border(1.0, p.border)
+            .gap(4.0)
+            .child(
+                row()
+                    .w_full()
+                    .items_center()
+                    .gap(7.0)
+                    .child(widgets::pill(
+                        p,
+                        badge_fill,
+                        badge_ink,
+                        &finding.severity.to_uppercase(),
+                    ))
+                    .child(
+                        text(&finding.code)
+                            .font(TextStyle::new(font_size::CAPTION, weight::MEDIUM).mono())
+                            .color(p.text_muted),
+                    )
+                    .child(el().grow(1.0).min_w(0.0))
+                    .child(
+                        text(location)
+                            .font(caption_style())
+                            .color(p.text_faint)
+                            .truncate(),
+                    ),
+            )
+            .child(
+                text(&finding.message)
+                    .font(style(font_size::LABEL, weight::MEDIUM, 17.0))
+                    .color(p.text)
+                    .wrap(),
+            );
+        if let Some(hint) = &finding.fix_hint {
+            card = card.child(text(hint).font(caption_style()).color(p.text_muted).wrap());
+        }
+        if let Some(snippet) = &finding.snippet {
+            card = card.child(
+                text(snippet.clone())
+                    .font(TextStyle::new(font_size::CAPTION, weight::REGULAR).mono())
+                    .color(p.text_faint)
+                    .truncate(),
+            );
+        }
+        findings = findings.child(card);
+    }
+    if ws.issues.findings.is_empty() {
+        findings = findings.child(
+            text(match ws.issues.status {
+                IssueStatus::Checking => "Lint is running…",
+                IssueStatus::Unavailable => {
+                    "The issue list appears once Chrome and FFmpeg are installed."
+                }
+                IssueStatus::Error => "Fix the error above and recheck.",
+                _ => "No findings to fix.",
+            })
+            .key("issues-empty")
+            .font(caption_style())
+            .color(p.text_muted)
+            .wrap(),
+        );
+    } else {
+        findings = findings.child(
+            text(format!(
+                "Showing {} of {} finding(s).",
+                shown,
+                ws.issues.findings.len()
+            ))
+            .font(caption_style())
+            .color(p.text_faint),
+        );
+    }
+    body = body.child(
+        row()
+            .key("issues-scroll")
+            .w_full()
+            .max_h(360.0)
+            .scroll(ScrollSpec {
+                stick_bottom: false,
+            })
+            .child(findings),
+    );
+
+    let footer = row()
+        .key("issues-footer")
+        .w_full()
+        .items_center()
+        .justify_between()
+        .px(18.0)
+        .py(12.0)
+        .child(
+            widgets::ghost_button("Close", None, k, *p, |s: &mut AppState, _| {
+                s.toggle_issues_dialog()
+            })
+            .key("issues-close"),
+        )
+        .child(
+            row()
+                .items_center()
+                .gap(8.0)
+                .child(
+                    widgets::secondary_button(
+                        if ws.issues.check.running {
+                            "Checking project…"
+                        } else {
+                            "Run full check"
+                        },
+                        None,
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.request_project_check(),
+                    )
+                    .key("issues-run-check"),
+                )
+                .child(
+                    widgets::ember_button(
+                        "Recheck lint",
+                        Some(&icons::REFRESH),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.request_lint(),
+                    )
+                    .key("issues-recheck"),
+                ),
+        );
+
+    Dialog::new("issues-dialog", "Project issues")
+        .description(
+            "HyperFrames lint and the optional full check surface problems the agent should fix.",
+        )
+        .open(true)
+        .fit()
+        .width(620.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.toggle_issues_dialog())
+        .on_key(|s: &mut AppState, ev: &KeyEvent, _tx| {
+            if matches!(ev.key, Key::Escape) {
+                s.toggle_issues_dialog();
+                true
+            } else {
+                false
+            }
+        })
+        .child(body)
+        .build(k, layer);
 }
 
 fn preview_status(ws: &WorkspaceState, p: &Palette) -> (String, Color) {
@@ -2530,12 +2840,21 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
         return true;
     }
     if matches!(event.key, Key::Escape) {
-        let has_dock_ui = state.agent_ui.dock.as_ref().is_some_and(|dock| {
-            dock.model_picker_open
-                || dock.harness_menu_open
-                || dock.option_menu_open.is_some()
-                || dock.current_permission().is_some()
-        });
+        let has_dock_ui = state.agent_ui.skills_popover_open
+            || state.agent_ui.dock.as_ref().is_some_and(|dock| {
+                dock.model_picker_open
+                    || dock.harness_menu_open
+                    || dock.option_menu_open.is_some()
+                    || dock.current_permission().is_some()
+            });
+        if state
+            .workspace
+            .as_ref()
+            .is_some_and(|ws| ws.issues_dialog_open)
+        {
+            state.toggle_issues_dialog();
+            return true;
+        }
         let editing =
             state.dialog != crate::state::ActiveDialog::None || state.onboarding.is_some();
         if editing {
@@ -2557,7 +2876,9 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
                 .dock
                 .as_ref()
                 .is_some_and(|dock| dock.option_menu_open.is_some());
-            if model_picker {
+            if state.agent_ui.skills_popover_open {
+                state.agent_ui.skills_popover_open = false;
+            } else if model_picker {
                 state.agent_close_model_picker();
             } else if harness_menu {
                 state.agent_close_harness_menu();

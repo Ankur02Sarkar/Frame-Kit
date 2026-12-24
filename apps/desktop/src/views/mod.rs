@@ -16,6 +16,7 @@ pub mod home;
 pub mod onboarding;
 pub mod placeholders;
 pub mod settings;
+pub mod skills;
 pub mod widgets;
 pub mod workspace;
 
@@ -34,7 +35,7 @@ pub fn view(state: &AppState, cx: &mut Cx<AppState>) -> El {
             placeholders::view(state, placeholders::Placeholder::Templates, &p, &k)
         }
         Screen::Voices => placeholders::view(state, placeholders::Placeholder::Voices, &p, &k),
-        Screen::Skills => placeholders::view(state, placeholders::Placeholder::Skills, &p, &k),
+        Screen::Skills => skills::view(state, &p, &k),
         Screen::Agents => agents::view(state, &p, &k),
         Screen::Settings => settings::view(state, &p, &k, cx),
     };

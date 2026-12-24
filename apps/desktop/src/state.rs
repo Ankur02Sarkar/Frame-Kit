@@ -220,6 +220,7 @@ pub struct AppState {
     pub agent_bg_tx: Sender<AgentBackgroundEvent>,
     pub agent_bg_rx: Receiver<AgentBackgroundEvent>,
     pub agent_ui: AgentUiState,
+    pub skills: crate::skills_state::SkillsUi,
 }
 
 impl AppState {
@@ -307,6 +308,7 @@ impl AppState {
             agent_bg_tx,
             agent_bg_rx,
             agent_ui: AgentUiState::default(),
+            skills: crate::skills_state::SkillsUi::default(),
         };
         state.refresh_setup();
 
@@ -348,6 +350,7 @@ impl AppState {
         for warning in warnings {
             state.push_toast(ToastKind::Error, "Framekit", Some(warning));
         }
+        state.refresh_skills();
         if state.screen == Screen::Project && state.selected.is_some() {
             crate::workspace::enter_workspace_public(&mut state);
         }
@@ -535,8 +538,8 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         .unwrap_or_default();
     for event in watch_events {
         match event {
-            framekit_core::watcher::ProjectWatchEvent::Changed(_) => {
-                state.handle_project_changed();
+            framekit_core::watcher::ProjectWatchEvent::Changed(paths) => {
+                state.handle_project_changed_paths(paths);
                 changed = true;
             }
             framekit_core::watcher::ProjectWatchEvent::Error(error) => {
@@ -621,7 +624,52 @@ pub fn scenes() -> &'static [Scene] {
         ("project", scene_project),
         ("templates", |s| scene_placeholder(s, Screen::Templates)),
         ("voices", |s| scene_placeholder(s, Screen::Voices)),
-        ("skills", |s| scene_placeholder(s, Screen::Skills)),
+        ("skills", scene_skills),
+        ("skills-hyperframes", |s| {
+            scene_skills(s);
+            s.select_skill("framekit/hyperframes");
+        }),
+        ("skills-extras", |s| {
+            scene_skills(s);
+            scene_skills_extra(s);
+        }),
+        ("skills-disabled", |s| {
+            scene_skills(s);
+            scene_skills_extra(s);
+            if let Some(entry) = s
+                .skills
+                .catalogue
+                .entries
+                .iter_mut()
+                .find(|entry| entry.uid == "acme/demo-style")
+            {
+                entry.enabled = false;
+            }
+            if let Some(entry) = s
+                .skills
+                .catalogue
+                .entries
+                .iter_mut()
+                .find(|entry| entry.uid == "framekit/core")
+            {
+                entry.enabled = true;
+            }
+            s.skills.selected_uid = Some("acme/demo-style".into());
+            s.skills.markdown = Some(
+                "---\nname: demo-style\ndescription: Demo user skill for layout previews.\n---\n\n# Demo Style\n\nUse warm gradients and bold editorial spacing.\n".into(),
+            );
+            s.skills.files = vec![
+                "SKILL.md".into(),
+                "framekit.json".into(),
+                "references/palette.md".into(),
+            ];
+        }),
+        ("skills-empty-extras", |s| {
+            scene_skills(s);
+            s.skills.selected_uid = None;
+            s.skills.markdown = None;
+            s.skills.files.clear();
+        }),
         ("agents", |s| crate::agent_state::scene_agents(s, "mix")),
         ("agents-signing-in", |s| {
             crate::agent_state::scene_agents(s, "signing-in")
@@ -659,6 +707,64 @@ pub fn scenes() -> &'static [Scene] {
         ("dock-missing", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "missing");
+        }),
+        ("dock-skills-popover", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+            s.refresh_skills();
+            s.agent_ui.skills_popover_open = true;
+        }),
+        ("dock-project-updated", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+            if let Some(ws) = &mut s.workspace {
+                ws.changed_files = vec!["index.html".into(), "compositions/intro.html".into()];
+            }
+        }),
+        ("issues-dialog", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+            if let Some(ws) = &mut s.workspace {
+                ws.issues.status = crate::workspace::IssueStatus::Ready;
+                ws.issues.findings = vec![
+                    crate::workspace::IssueFinding {
+                        code: "missing_timeline_registry".into(),
+                        severity: "error".into(),
+                        message: "Missing `window.__timelines` registration.".into(),
+                        fix_hint: Some(
+                            "Register each composition timeline on `window.__timelines[compositionId]`."
+                                .into(),
+                        ),
+                        file: Some("index.html".into()),
+                        line: Some(24),
+                        column: None,
+                        snippet: None,
+                    },
+                    crate::workspace::IssueFinding {
+                        code: "studio_missing_editable_id".into(),
+                        severity: "warning".into(),
+                        message: "A timed element has no id, so Studio cannot use a stable edit target.".into(),
+                        fix_hint: Some("Add a stable, human-readable id such as id=\"hero-title\".".into()),
+                        file: Some("compositions/intro.html".into()),
+                        line: Some(11),
+                        column: Some(7),
+                        snippet: Some("<section class=\"clip\" data-track-index=\"1\">".into()),
+                    },
+                ];
+                ws.issues.check.running = false;
+                ws.issues.check.ok = Some(false);
+                ws.issues.check.summary = Some("1 errors · 1 warnings".into());
+                ws.issues_dialog_open = true;
+            }
+        }),
+        ("issues-unavailable", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+            if let Some(ws) = &mut s.workspace {
+                ws.issues.status = crate::workspace::IssueStatus::Unavailable;
+                ws.issues.error = Some("Install the video engine to check the project.".into());
+                ws.issues_dialog_open = true;
+            }
         }),
         ("dock-outdated", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
@@ -763,6 +869,49 @@ fn scene_project(state: &mut AppState) {
     state.onboarding = None;
     state.dialog = ActiveDialog::None;
     crate::workspace::scene_workspace(state, crate::workspace::WorkspaceScene::Preview);
+}
+
+fn scene_skills(state: &mut AppState) {
+    state.seed_demo_projects();
+    state.screen = Screen::Skills;
+    state.settings.last_screen = Screen::Skills;
+    state.selected = None;
+    state.dialog = ActiveDialog::None;
+    state.skills.error = None;
+    state.refresh_skills();
+}
+
+fn scene_skills_extra(state: &mut AppState) {
+    let entry = framekit_core::skills::SkillEntry {
+        uid: "acme/demo-style".into(),
+        owner: "acme".into(),
+        name: "demo-style".into(),
+        title: "Demo Style".into(),
+        description: "Demo user skill for layout previews.".into(),
+        version: Some("1.0.0".into()),
+        source: "user".into(),
+        license: Some("MIT".into()),
+        requires: vec!["framekit/core".into()],
+        tags: vec!["style".into(), "demo".into()],
+        priority: 60,
+        tools: vec![],
+        locked: false,
+        enabled: true,
+        layer: framekit_core::skills::SkillLayer::User,
+        folder: "/Users/ankur/Library/Application Support/Framekit/skills/acme/demo-style".into(),
+        files: 3,
+    };
+    state.skills.catalogue.entries.push(entry);
+    state.skills.catalogue.active.push("acme/demo-style".into());
+    state.skills.selected_uid = Some("acme/demo-style".into());
+    state.skills.markdown = Some(
+        "---\nname: demo-style\ndescription: Demo user skill for layout previews.\n---\n\n# Demo Style\n\nUse warm gradients and bold editorial spacing.\n\n## Rules\n\n- Prefer ember and mint accents\n- Keep captions inside the title-safe area\n".into(),
+    );
+    state.skills.files = vec![
+        "SKILL.md".into(),
+        "framekit.json".into(),
+        "references/palette.md".into(),
+    ];
 }
 
 fn scene_placeholder(state: &mut AppState, screen: Screen) {

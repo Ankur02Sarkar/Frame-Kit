@@ -9,7 +9,6 @@
     "ignoreUnknown": true,
     "includes": [
       "**",
-      "!PLAN.md",
       "!apps/desktop/resources",
       "!crates/framekit-core/resources",
       "!apps/web/app/generated",

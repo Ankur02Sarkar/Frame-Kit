@@ -3,7 +3,14 @@
 // Version probing: `fake-harness --version` prints FAKE_HARNESS_VERSION.
 // Modes are controlled through environment variables set by the test wrapper executable.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
 import readline from "node:readline";
 
 const argv = process.argv.slice(2);
@@ -115,7 +122,23 @@ function configOptions(session) {
 }
 
 function defaultSession() {
-  return { model: "model-fast", thought: "low", mode: "ask" };
+  return {
+    model: "model-fast",
+    thought: "low",
+    mode: "ask",
+    systemPrompt: null,
+    cwd: "",
+  };
+}
+
+function recordReceived(entry) {
+  const file = process.env.FAKE_RECEIVED_FILE;
+  if (!file) return;
+  try {
+    appendFileSync(file, `${JSON.stringify(entry)}\n`);
+  } catch {
+    // recording is best-effort for tests
+  }
 }
 
 function send(message) {
@@ -215,6 +238,28 @@ async function handlePrompt(id, params) {
     respond(id, { stopReason });
   };
 
+  recordReceived({
+    method: "prompt",
+    sessionId,
+    prompt: blocks,
+    systemPrompt: session.systemPrompt,
+  });
+
+  if (userText.includes("[compact]")) {
+    sendUpdate(sessionId, {
+      sessionUpdate: "compaction_update",
+      compactionId: "cmp-1",
+      status: "completed",
+      summary: "Earlier turns summarized",
+    });
+    sendUpdate(sessionId, {
+      sessionUpdate: "agent_message_chunk",
+      content: { type: "text", text: "Context compacted." },
+    });
+    finish("end_turn");
+    return;
+  }
+
   if (userText.includes("[crash]")) {
     sendUpdate(sessionId, {
       sessionUpdate: "agent_message_chunk",
@@ -224,6 +269,47 @@ async function handlePrompt(id, params) {
       "fake harness crashed token=sk-secret1234567890 email test@example.com\n",
     );
     setTimeout(() => process.exit(7), 10);
+    return;
+  }
+
+  if (userText.includes("[skill-loop]")) {
+    const run = spawnSync(
+      "framekit",
+      ["skill", "get", "framekit/hyperframes"],
+      {
+        cwd: session.cwd,
+        env: process.env,
+        encoding: "utf8",
+      },
+    );
+    const skillOutput = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
+    sendUpdate(sessionId, {
+      sessionUpdate: "tool_call",
+      toolCallId: "call_skill",
+      title: "Read HyperFrames skill",
+      kind: "read",
+      status: "completed",
+      rawInput: { command: "framekit skill get framekit/hyperframes" },
+      rawOutput: {
+        exitCode: run.status,
+        hasCliNote: skillOutput.includes("Framekit CLI (offline)"),
+      },
+    });
+    try {
+      const indexPath = join(session.cwd, "index.html");
+      const html = readFileSync(indexPath, "utf8");
+      writeFileSync(indexPath, `${html}\n<!-- framekit-skill-loop -->\n`);
+    } catch {
+      // fixture project may not have index.html in some tests
+    }
+    sendUpdate(sessionId, {
+      sessionUpdate: "agent_message_chunk",
+      content: {
+        type: "text",
+        text: `Skill loop ran: exit=${run.status} note=${skillOutput.includes("Framekit CLI (offline)")}`,
+      },
+    });
+    finish("end_turn");
     return;
   }
 
@@ -387,8 +473,12 @@ rl.on("line", (line) => {
     case "initialize": {
       const agentCapabilities = {
         loadSession: process.env.FAKE_NO_LOAD !== "1",
-        sessionCapabilities:
-          process.env.FAKE_NO_OPTIONS === "1" ? {} : { options: {} },
+        sessionCapabilities: {
+          ...(process.env.FAKE_NO_OPTIONS === "1" ? {} : { options: {} }),
+          ...(process.env.FAKE_SYSTEM_PROMPT === "1"
+            ? { systemPrompt: {} }
+            : {}),
+        },
         auth:
           process.env.FAKE_NO_AUTH_STATUS === "1"
             ? {}
@@ -468,7 +558,14 @@ rl.on("line", (line) => {
       }
       const sessionId = process.env.FAKE_SESSION_ID ?? `sess_${nextSession++}`;
       const session = defaultSession();
+      session.systemPrompt = params.systemPrompt ?? null;
+      session.cwd = typeof params.cwd === "string" ? params.cwd : "";
       sessions.set(sessionId, session);
+      recordReceived({
+        method: "session/new",
+        sessionId,
+        systemPrompt: params.systemPrompt ?? null,
+      });
       if (layout === "legacy") {
         respond(id, {
           sessionId,
@@ -508,7 +605,14 @@ rl.on("line", (line) => {
       }
       const sessionId = params.sessionId ?? `sess_${nextSession++}`;
       const session = defaultSession();
+      session.systemPrompt = params.systemPrompt ?? null;
+      session.cwd = typeof params.cwd === "string" ? params.cwd : "";
       sessions.set(sessionId, session);
+      recordReceived({
+        method,
+        sessionId,
+        systemPrompt: params.systemPrompt ?? null,
+      });
       respond(id, { configOptions: configOptions(session) });
       break;
     }

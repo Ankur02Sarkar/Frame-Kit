@@ -4,25 +4,28 @@ Framekit is a native desktop studio for agent-made video, built with [Rune](http
 
 The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
 
-**Status:** Phase 3 complete — the Rune desktop studio now includes project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player with full transport controls, frame-strip timeline with tracks/waveforms, MP4 export, **ACP agent harnesses (OpenCode, Claude Code, Antigravity, Codex) with Terminal sign-in, real model catalogs/picker, streaming chat dock, tool activity, permission cards, transcripts and crash recovery**, plus Settings/onboarding wiring. Skills, templates, TTS and music arrive in their planned phases. See [PLAN.md](PLAN.md) and [docs/adr](docs/adr).
+**Status:** Phase 4 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, and the **Skills system**: bundled Framekit Core + official HyperFrames `0.10.63` skills (locked, offline-patched), user skills installed from folders, an agent-facing `framekit` CLI (`skill`, `hf`, `look`, `render`, `project`, with session/project shims), system guidance + `<framekit_context>` injection with change notes/compaction resend, live watcher timeline refresh, and a workspace **Project issues** lint/check panel. Templates, TTS and music arrive in their planned phases. See [docs/adr](docs/adr), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
 ```text
 apps/
-  desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock, Agents screen, export, settings, onboarding, media + agent supervisors
+  desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock/Project issues, Skills + Agents screens, export, settings, onboarding, media + agent supervisors; resources include fonts, system prompt and bundled skills
   web/       React Router 8 + Tailwind v4 + shadcn/ui + Outfit site (worker framekit-web)
   api/       Hono 5 API (worker framekit-api)
 crates/
-  framekit-core/  Pure Rust domain crate: paths, settings v3, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, agent prefs, setup, diagnostics, tokens
+  framekit-core/  Pure Rust domain crate: paths, settings v3, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, agent context, agent prefs, setup, diagnostics, tokens
 services/
-  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, transcripts), IPC, Phase 0 spikes
+  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts), `framekit` CLI (skill/hf/look/render/project + shims), IPC, Phase 0 spikes
 design/      tokens.json — single source for Rust and CSS design tokens
-scripts/     design token generator, future sync/license helpers
+scripts/     design token generator, HyperFrames skills sync/lock verifier, future license helpers
 docs/adr/    Architecture decision records
 docs/snapshots/phase-1/  Reviewed dark/light headless reference snapshots (shell)
 docs/snapshots/phase-2/  Reviewed workspace/player/timeline/export/engine snapshots
 docs/snapshots/phase-3/  Reviewed Agents/dock/chat/permission/model-picker snapshots
+docs/snapshots/phase-4/  Reviewed Skills/dock-skills/issues-dialog snapshots
+docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
+docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
 ```
 
@@ -52,6 +55,7 @@ Run from the repository root unless noted:
 | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bun run tokens:generate`                                                                                                           | Regenerate Rust + CSS tokens from `design/tokens.json`                                                                                                                                                                             |
 | `bun run tokens:check`                                                                                                              | Fail if generated tokens are stale                                                                                                                                                                                                 |
+| `bun run skills:check`                                                                                                              | Verify bundled HyperFrames skills lock/hashes/offline patches (`node scripts/sync-hyperframes-skills.mjs --check`)                                                                                                                 |
 | `bun run runtime:test`                                                                                                              | Run runtime tests (IPC, media-host lint/render/look/export/cancel/waveform, agent-host harness/ACP/session/permission/crash tests, Phase 0 spikes), serialized (`--test-concurrency=1`) because HyperFrames locks renders per user |
 | `cargo run -p framekit-desktop`                                                                                                     | Launch the Rune desktop window                                                                                                                                                                                                     |
 | `cargo test --workspace`                                                                                                            | Rust domain + headless Rune tests (store, settings, timeline parser, downloader, queue, player/timeline, Agents/dock UI, desktop→agent-host fake-harness roundtrip; opt-in real render roundtrip)                                  |
@@ -76,9 +80,9 @@ FRAMEKIT_HOME=/tmp/framekit-snap cargo run -p framekit-desktop -- \
   --snap target/snaps/home-dark.png --scene home-projects --size 1440x900 --scale 1 --theme dark --chrome
 ```
 
-Reviewed reference snapshots from Phase 1 live in [`docs/snapshots/phase-1/`](docs/snapshots/phase-1/), Phase 2 captures in [`docs/snapshots/phase-2/`](docs/snapshots/phase-2/), and Phase 3 Agents/dock snapshots in [`docs/snapshots/phase-3/`](docs/snapshots/phase-3/).
+Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/phase-1/), [`docs/snapshots/phase-2/`](docs/snapshots/phase-2/), [`docs/snapshots/phase-3/`](docs/snapshots/phase-3/) and [`docs/snapshots/phase-4/`](docs/snapshots/phase-4/).
 
-### Desktop app architecture (Phase 3)
+### Desktop app architecture (Phase 4)
 
 - `apps/desktop/src/main.rs` — `AppSpec`, scenes, native menu wiring, fonts and color scheme.
 - `apps/desktop/src/state.rs` — `AppState`, `Startup`, headless scenes, toast expiry and poll loop.
@@ -88,13 +92,19 @@ Reviewed reference snapshots from Phase 1 live in [`docs/snapshots/phase-1/`](do
 - `apps/desktop/src/media.rs` — Node media-host supervisor thread (stdin commands, stdout JSON-RPC, stderr log to `<dataDir>/logs/media-host.log`) and background event channel.
 - `apps/desktop/src/workspace.rs` — workspace state: preview cache key/auto render, render queue dispatch, native `Player` sync/time restore, transport actions, timeline zoom/scrub/follow, thumbnails, waveforms, export dialog/history, component install/verify/remove.
 - `apps/desktop/src/agent.rs` — Node `agent-host` supervisor thread (stdio JSON-RPC, stderr log to `<dataDir>/logs/agent-host.log`) and DTOs for harness cards/catalogs/sessions/events.
-- `apps/desktop/src/agent_state.rs` — harness cards/catalog state, dock session lifecycle, prompt send/cancel/permission/attachment actions, transcript restore, error mapping, Phase 3 scene fixtures.
+- `apps/desktop/src/agent_state.rs` — harness cards/catalog state, dock session lifecycle, prompt send/cancel/permission/attachment actions, context payload for prompts, transcript restore, error mapping, Phase 3 scene fixtures.
+- `apps/desktop/src/skills_state.rs` + `apps/desktop/src/views/skills.rs` — Skills screen state/actions (install from folder, enable/disable, remove) and dock skills chip/panel.
+- `crates/framekit-core/src/skills.rs` — skill front matter/manifest loading, validation, layers, dependency ordering, state, folder install/remove.
+- `crates/framekit-core/src/agent_context.rs` — deterministic `<framekit_context>` block, fingerprint, change diff.
+- `services/runtime/src/cli/` + `bin/framekit.mjs` — agent-facing CLI and shims; `src/media/hyperframes.ts` shares managed env/args with media-host.
+- `scripts/sync-hyperframes-skills.mjs` + `scripts/hyperframes-skills.lock.json` — pinned HyperFrames skill sync and drift check.
 - `apps/desktop/src/views/workspace.rs` — topbar (project actions, Agent toggle, preview status, Export…), Stage (player/error/no-preview/rendering/engine setup), compact-aware transport bar, timeline dock, export dialog, workspace keyboard shortcuts (incl. `Cmd/Ctrl+J` and Escape for dock popups/permissions).
 - `apps/desktop/src/views/agent_dock.rs` — workspace agent dock (harness menu, model picker trigger + searchable model dialog, dependent option menus, chat timeline, permission cards, composer/attachments) and its resize handle.
 - `apps/desktop/src/views/agents.rs` — Agents screen cards/actions/diagnostics and Settings Agents section.
 - `apps/desktop/src/views/` — custom titlebar-aware rail shell, Home/Projects, workspace + agent dock, Agents, Settings (Agents + Components), Onboarding (engine + agent steps), placeholders, dialogs (incl. Add link reference), shared widgets.
 - `apps/desktop/src/tests.rs` — Phase 1 headless UI tests (`T1-*`) and Phase 2 video pipeline tests (`T2-*`, incl. opt-in real desktop→media-host preview+export).
 - `apps/desktop/src/agent_tests.rs` — Phase 3 tests (`p3_*`): Agents/onboarding/settings wiring, dock layout/resize/collapse/shortcut, model picker, chat/tool/plan/permission/crash views, transcript restore, and a real desktop→agent-host roundtrip against the fake ACP harness.
+- `apps/desktop/src/phase4_tests.rs` — Phase 4 tests (`p4_*`): bundled catalogue/lock, folder install/enable/remove, Skills screen clicks, context payload, issues lint/check events, watcher timeline refresh, dock skills panel/notice, layout fit.
 
 ### Data and project folders
 
@@ -130,6 +140,14 @@ Reviewed reference snapshots from Phase 1 live in [`docs/snapshots/phase-1/`](do
 - **Workspace dock:** 360 px default, drag 300–520 px, collapse via header/View menu/`Cmd/Ctrl+J`; searchable grouped model picker (105+ models); harness/status menu; chat timeline with Markdown, collapsible thinking, expandable tool rows, plan, notices, usage, errors with Restart; permission cards (Allow once/Always allow/Deny/Dismiss); multiline composer (`Cmd/Ctrl+Enter` send, Enter newline), attach references (`references/` copy), add link; blocked states for signed-out/outdated/missing/error; transcript restore ("Resume & send"). Main-column transport compacts below 720 px so controls stay clear of the dock at 1120×720.
 - **Project files:** `.framekit/agent.json` (harness/model/sessionId), `.framekit/sessions/<sessionId>.jsonl` (append-only normalized transcript), `references/` (attachments, sanitized unique names, 25 MB / 10 per prompt).
 
+### Skills, offline CLI and context loop (Phase 4)
+
+- **Bundled skills:** `framekit/core` plus the official HyperFrames `0.10.63` core family (`framekit/hyperframes`, `-cli`, `-registry`, `media-use`) synced by `scripts/sync-hyperframes-skills.mjs` with recorded offline patches and a SHA-256 lockfile; all locked. See [docs/skills.md](docs/skills.md).
+- **User skills:** **Skills → Add skill…** validates a folder (`SKILL.md` + optional `framekit.json`), copies it into `<dataDir>/skills/<owner>/<name>`, enables it and injects it into context; disable/enable persists in `<dataDir>/skills-state.json`; removal moves to `<dataDir>/trash/skills/`. Dependencies (`requires`) are ordered topologically.
+- **`framekit` CLI (agent PATH):** `skill list/get/path`, `project info`, `hf <args>` (offline bundled HyperFrames wrapper with managed Chrome/FFmpeg, network subcommands blocked and telemetry/update checks disabled in an isolated config dir), `look --at` (still frames/contact sheet), `render` (atomic `renders/` output). `agent-host` creates per-session shims and a marked project `node_modules/.bin/hyperframes` shim so `npx hyperframes` works offline. See [docs/cli.md](docs/cli.md).
+- **Guidance and context:** `apps/desktop/resources/prompts/system.md` is sent natively when the harness advertises `sessionCapabilities.systemPrompt`, else as a first-message `<framekit_instructions>` block. `<framekit_context>` (project facts, active skills + mandatory HyperFrames policy, TTS not installed, references, selection) is sent on the first prompt; `<framekit_context_note>` only when it changes; the full block is resent after ACP compaction. Told state persists in `.framekit/agent.json`.
+- **Workspace loop:** watcher events refresh the timeline and mark preview stale, feed a “Project updated” dock notice, and trigger `project.lint` when the engine is installed. The topbar **Issues** pill opens a dialog with findings (severity, code, message, hint, relative file:line, snippet), **Recheck lint**, and a manual **Run full check** (`project.check`). The dock header shows a **Skills N** chip with an inline active-skills panel and link to the Skills screen.
+
 ### Phase 0 spikes
 
 Spikes live under `services/runtime/spikes/` and are documented in `docs/adr/`:
@@ -159,10 +177,12 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 
 ## Links
 
-- [PLAN.md](PLAN.md) — product, architecture, phases and test catalogue
 - [docs/snapshots/phase-1](docs/snapshots/phase-1) — reviewed headless shell snapshots
 - [docs/snapshots/phase-2](docs/snapshots/phase-2) — reviewed workspace/player/timeline/export/engine snapshots
 - [docs/snapshots/phase-3](docs/snapshots/phase-3) — reviewed Agents/dock/chat/permission/model-picker snapshots
+- [docs/snapshots/phase-4](docs/snapshots/phase-4) — reviewed Skills/issues/dock snapshots
+- [docs/skills.md](docs/skills.md) — skills system and authoring guide
+- [docs/cli.md](docs/cli.md) — agent-facing CLI reference
 - [docs/adr/0001-desktop-rune.md](docs/adr/0001-desktop-rune.md)
 - [docs/adr/0002-video-hyperframes.md](docs/adr/0002-video-hyperframes.md)
 - [docs/adr/0003-agent-acp-node-host.md](docs/adr/0003-agent-acp-node-host.md)
@@ -172,3 +192,4 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0007-rune-capabilities.md](docs/adr/0007-rune-capabilities.md)
 - [docs/adr/0008-video-pipeline.md](docs/adr/0008-video-pipeline.md)
 - [docs/adr/0009-agent-host.md](docs/adr/0009-agent-host.md)
+- [docs/adr/0010-skills-context-loop.md](docs/adr/0010-skills-context-loop.md)

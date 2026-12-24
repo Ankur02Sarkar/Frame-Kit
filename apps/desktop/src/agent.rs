@@ -445,11 +445,13 @@ fn log_stderr(stderr: impl std::io::Read, log_path: PathBuf) {
 pub fn agent_config(
     data_dir: &std::path::Path,
     guidance_path: &std::path::Path,
+    resources_dir: &std::path::Path,
     overrides: &BTreeMap<String, String>,
 ) -> Value {
     json!({
         "dataDir": data_dir.display().to_string(),
         "guidancePath": guidance_path.display().to_string(),
+        "resourcesDir": resources_dir.display().to_string(),
         "harnessOverrides": overrides,
         "protocolVersion": framekit_core::BRIDGE_PROTOCOL_VERSION,
         "clientVersion": framekit_core::APP_VERSION,

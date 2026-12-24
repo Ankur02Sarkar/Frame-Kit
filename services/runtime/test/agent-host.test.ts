@@ -35,6 +35,7 @@ import {
 } from "../src/agent/harness.ts";
 
 const runtimeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(runtimeRoot, "../..");
 const fakeHarnessPath = join(
   runtimeRoot,
   "test",
@@ -311,7 +312,7 @@ function initParams(
     dataDir,
     guidancePath: join(
       resolve(runtimeRoot, "../.."),
-      "apps/desktop/resources/prompts/agent-guidance.md",
+      "apps/desktop/resources/prompts/system.md",
     ),
     ...extra,
   };
@@ -1573,6 +1574,343 @@ test("attachments become image or resource links, validate paths and survive tra
     } finally {
       plainClient.close();
     }
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 4: system guidance, context block, notes, compaction and shims
+// ---------------------------------------------------------------------------
+
+function makeContext(overrides: Record<string, unknown> = {}) {
+  const baseSkills = [
+    {
+      uid: "framekit/core",
+      name: "core",
+      title: "Framekit Core",
+      description: "Policy",
+      version: "0.1.0",
+      tools: [],
+    },
+    {
+      uid: "framekit/hyperframes",
+      name: "hyperframes",
+      title: "HyperFrames",
+      description: "Render contract",
+      version: "0.10.63",
+      tools: ["framekit hf"],
+    },
+  ];
+  const snapshot = {
+    projectId: "project",
+    name: "Context Project",
+    aspect: "16:9",
+    width: 1920,
+    height: 1080,
+    fps: 30,
+    duration: 10,
+    skills: baseSkills,
+    tts: { installed: false, status: "Phase 6", defaultVoice: null },
+    references: [],
+    selection: null,
+    model: "model-fast",
+    ...overrides,
+  };
+  const fingerprint = JSON.stringify(snapshot);
+  return {
+    version: 1,
+    fingerprint,
+    snapshot,
+    block: `<framekit_context>\nProject: ${snapshot.name}\nfingerprint:${fingerprint.length}\n</framekit_context>`,
+  };
+}
+
+function receivedEntries(path: string): Array<Record<string, unknown>> {
+  if (!existsSync(path)) return [];
+  return readFileSync(path, "utf8")
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+function promptTexts(entry: Record<string, unknown>): string[] {
+  const blocks = Array.isArray(entry.prompt) ? entry.prompt : [];
+  return blocks
+    .filter(
+      (block): block is { type: string; text: string } =>
+        Boolean(block) &&
+        (block as { type?: string }).type === "text" &&
+        typeof (block as { text?: unknown }).text === "string",
+    )
+    .map((block) => block.text);
+}
+
+test("context block is sent once, change notes only on changes, compaction resends and told state persists", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-context-"));
+  const receivedPath = join(root, "received.jsonl");
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_RECEIVED_FILE: receivedPath },
+  });
+  const project = makeProject(root);
+  writeFileSync(
+    join(project, "index.html"),
+    "<html><body>Project</body></html>",
+  );
+  const guidancePath = join(root, "guidance.md");
+  writeFileSync(guidancePath, "Guide: load framekit/hyperframes first.");
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const opened = await openOpencode(client, project);
+    const sessionId = opened.sessionId;
+    const ctx1 = makeContext();
+
+    await client.request("session.prompt", {
+      sessionId,
+      text: "[skill-loop] one",
+      context: ctx1,
+    });
+    let prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    assert.equal(prompts.length, 1);
+    let texts = promptTexts(prompts[0]);
+    assert.ok(
+      texts[0].startsWith(
+        "<framekit_instructions>\nGuide: load framekit/hyperframes first.",
+      ),
+    );
+    assert.ok(texts[1].startsWith("<framekit_context>"));
+    assert.ok(texts.some((text) => text.includes("[skill-loop] one")));
+
+    // Same context: only the user text.
+    await client.request("session.prompt", {
+      sessionId,
+      text: "[skill-loop] two",
+      context: ctx1,
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[1]);
+    assert.equal(texts.length, 1);
+    assert.equal(texts[0], "[skill-loop] two");
+
+    // Changed context: a context note, not the full block.
+    const ctx2 = makeContext({
+      skills: [
+        ...(ctx1.snapshot.skills as Array<Record<string, unknown>>),
+        {
+          uid: "acme/style",
+          name: "style",
+          title: "Acme Style",
+          description: "House style",
+          version: "1.0.0",
+          tools: [],
+        },
+      ],
+      references: [
+        {
+          name: "ref.png",
+          kind: "image",
+          path: "references/ref.png",
+          sizeBytes: 12,
+        },
+      ],
+      selection: "clip-title 0.0–2.0s",
+    });
+    await client.request("session.prompt", {
+      sessionId,
+      text: "[skill-loop] three",
+      context: ctx2,
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[2]);
+    assert.ok(texts[0].startsWith("<framekit_context_note>"));
+    assert.match(texts[0], /Skills enabled: acme\/style/);
+    assert.match(texts[0], /References added: references\/ref\.png/);
+    assert.match(texts[0], /Timeline selection:/);
+    assert.ok(!texts.some((text) => text.includes("<framekit_context>")));
+
+    // Compaction completes -> the next prompt re-sends the full context block.
+    await client.request("session.prompt", {
+      sessionId,
+      text: "[compact]",
+      context: ctx2,
+    });
+    await client.waitForEvent(
+      sessionId,
+      "compaction_update",
+      (event) => event.status === "completed",
+    );
+    await client.request("session.prompt", {
+      sessionId,
+      text: "[skill-loop] four",
+      context: ctx2,
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[4]);
+    assert.ok(texts[0].startsWith("<framekit_context>"));
+    assert.ok(!texts.some((text) => text.includes("<framekit_instructions>")));
+
+    const meta = JSON.parse(
+      readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
+    ) as { guidanceSent?: boolean; contextFingerprint?: string };
+    assert.equal(meta.guidanceSent, true);
+    assert.equal(meta.contextFingerprint, ctx2.fingerprint);
+
+    // Resume the same agent session: told state persists, so nothing is repeated.
+    await client.request("session.close", { sessionId });
+    const resumed = await openOpencode(client, project, {
+      resumeSessionId: sessionId,
+    });
+    assert.equal(resumed.resumed, true);
+    assert.equal(resumed.sessionId, sessionId);
+    await client.request("session.prompt", {
+      sessionId: resumed.sessionId,
+      text: "[skill-loop] resumed",
+      context: ctx2,
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[5]);
+    assert.equal(texts.length, 1);
+    assert.equal(texts[0], "[skill-loop] resumed");
+
+    // A brand new session gets guidance and context again.
+    const fresh = await openOpencode(client, project);
+    assert.equal(fresh.resumed, false);
+    await client.request("session.prompt", {
+      sessionId: fresh.sessionId,
+      text: "[skill-loop] fresh",
+      context: ctx2,
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[6]);
+    assert.ok(texts[0].startsWith("<framekit_instructions>"));
+    assert.ok(texts[1].startsWith("<framekit_context>"));
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("harnesses advertising sessionCapabilities.systemPrompt receive native instructions", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-native-prompt-"));
+  const receivedPath = join(root, "received.jsonl");
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_RECEIVED_FILE: receivedPath, FAKE_SYSTEM_PROMPT: "1" },
+  });
+  const project = makeProject(root);
+  writeFileSync(
+    join(project, "index.html"),
+    "<html><body>Native</body></html>",
+  );
+  const guidancePath = join(root, "guidance.md");
+  writeFileSync(guidancePath, "Native guidance text.");
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const opened = (await openOpencode(client, project)) as {
+      sessionId: string;
+      systemPromptMode?: string;
+    };
+    assert.equal(opened.systemPromptMode, "native");
+    const newEntry = receivedEntries(receivedPath).find(
+      (entry) => entry.method === "session/new",
+    );
+    assert.ok(newEntry);
+    const systemPrompt = newEntry?.systemPrompt as {
+      mode: string;
+      content: Array<{ type: string; text: string }>;
+    };
+    assert.equal(systemPrompt.mode, "append");
+    assert.equal(systemPrompt.content[0].text, "Native guidance text.");
+
+    const ctx = makeContext();
+    await client.request("session.prompt", {
+      sessionId: opened.sessionId,
+      text: "[skill-loop] native",
+      context: ctx,
+    });
+    const promptEntry = receivedEntries(receivedPath).find(
+      (entry) => entry.method === "prompt",
+    );
+    assert.ok(promptEntry);
+    const texts = promptTexts(promptEntry);
+    assert.ok(!texts.some((text) => text.includes("<framekit_instructions>")));
+    assert.ok(texts.some((text) => text.startsWith("<framekit_context>")));
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("session PATH shims and project hyperframes shim drive the skill loop end to end", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-skill-loop-"));
+  const harness = makeFakeHarness(root, { name: "opencode" });
+  const project = makeProject(root);
+  writeFileSync(join(project, "index.html"), "<html><body>Old</body></html>");
+  const dataDir = join(root, "data");
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(dataDir, {
+        searchDirs: [harness.binDir],
+        guidancePath: join(root, "guidance.md"),
+        resourcesDir: join(repoRoot, "apps/desktop/resources"),
+      }),
+    );
+    const opened = await openOpencode(client, project);
+    const sessionId = opened.sessionId;
+    assert.ok(existsSync(join(project, "node_modules", ".bin", "hyperframes")));
+    const promptDone = client.request("session.prompt", {
+      sessionId,
+      text: "[skill-loop]",
+      context: makeContext(),
+    });
+    const message = await client.waitForEvent(
+      sessionId,
+      "message_chunk",
+      (event) => String(event.text ?? "").includes("Skill loop ran:"),
+      15000,
+    );
+    await promptDone;
+    assert.match(String(message.text), /exit=0/);
+    assert.match(String(message.text), /note=true/);
+    assert.match(
+      readFileSync(join(project, "index.html"), "utf8"),
+      /framekit-skill-loop/,
+    );
+    const skillDir = join(dataDir, "runtime", "session-bin");
+    assert.ok(existsSync(skillDir));
+    await client.request("session.close", { sessionId });
+    const leftovers = existsSync(skillDir) ? readdirSync(skillDir) : [];
+    assert.deepEqual(leftovers, []);
   } finally {
     client.close();
     rmSync(root, { recursive: true, force: true });

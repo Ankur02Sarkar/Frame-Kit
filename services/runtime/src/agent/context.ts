@@ -1,0 +1,247 @@
+// Framekit context payload handling: system prompt delivery decisions, first-message context
+// block, change notes between snapshots and compaction resend.
+
+export interface ContextSkill {
+  uid: string;
+  name: string;
+  title: string;
+  description: string;
+  version?: string | null;
+  tools?: string[];
+}
+
+export interface ContextReference {
+  name: string;
+  kind: string;
+  path: string;
+  sizeBytes: number;
+}
+
+export interface TtsContext {
+  installed: boolean;
+  status: string;
+  defaultVoice?: string | null;
+}
+
+export interface ContextSnapshot {
+  projectId: string;
+  name: string;
+  aspect: string;
+  width: number;
+  height: number;
+  fps: number;
+  duration: number;
+  skills: ContextSkill[];
+  tts: TtsContext;
+  references: ContextReference[];
+  selection: string | null;
+  model: string | null;
+}
+
+export interface AgentContextPayload {
+  version: number;
+  fingerprint: string;
+  snapshot: ContextSnapshot;
+  block: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function numberOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/** Strict-ish parser for the Rust-built AgentContext JSON; returns null when malformed. */
+export function parseAgentContext(raw: unknown): AgentContextPayload | null {
+  if (!isRecord(raw)) return null;
+  const snapshotRaw = raw.snapshot;
+  if (!isRecord(snapshotRaw)) return null;
+  const skillsRaw = Array.isArray(snapshotRaw.skills) ? snapshotRaw.skills : [];
+  const skills: ContextSkill[] = [];
+  for (const skill of skillsRaw) {
+    if (!isRecord(skill) || typeof skill.uid !== "string") continue;
+    skills.push({
+      uid: skill.uid,
+      name: typeof skill.name === "string" ? skill.name : skill.uid,
+      title: typeof skill.title === "string" ? skill.title : skill.uid,
+      description:
+        typeof skill.description === "string" ? skill.description : "",
+      version: stringOrNull(skill.version),
+      tools: Array.isArray(skill.tools)
+        ? skill.tools.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+    });
+  }
+  const referencesRaw = Array.isArray(snapshotRaw.references)
+    ? snapshotRaw.references
+    : [];
+  const references: ContextReference[] = [];
+  for (const reference of referencesRaw) {
+    if (!isRecord(reference) || typeof reference.path !== "string") continue;
+    references.push({
+      name:
+        typeof reference.name === "string" ? reference.name : reference.path,
+      kind: typeof reference.kind === "string" ? reference.kind : "file",
+      path: reference.path,
+      sizeBytes: numberOr(reference.sizeBytes, 0),
+    });
+  }
+  const ttsRaw = isRecord(snapshotRaw.tts) ? snapshotRaw.tts : {};
+  const snapshot: ContextSnapshot = {
+    projectId:
+      typeof snapshotRaw.projectId === "string" ? snapshotRaw.projectId : "",
+    name: typeof snapshotRaw.name === "string" ? snapshotRaw.name : "",
+    aspect:
+      typeof snapshotRaw.aspect === "string" ? snapshotRaw.aspect : "16:9",
+    width: numberOr(snapshotRaw.width, 1920),
+    height: numberOr(snapshotRaw.height, 1080),
+    fps: numberOr(snapshotRaw.fps, 30),
+    duration: numberOr(snapshotRaw.duration, 10),
+    skills,
+    tts: {
+      installed: ttsRaw.installed === true,
+      status:
+        typeof ttsRaw.status === "string" ? ttsRaw.status : "not installed",
+      defaultVoice: stringOrNull(ttsRaw.defaultVoice),
+    },
+    references,
+    selection: stringOrNull(snapshotRaw.selection),
+    model: stringOrNull(snapshotRaw.model),
+  };
+  const block =
+    typeof raw.block === "string" && raw.block.includes("<framekit_context>")
+      ? raw.block
+      : renderContextBlock(snapshot);
+  return {
+    version: numberOr(raw.version, 1),
+    fingerprint:
+      typeof raw.fingerprint === "string"
+        ? raw.fingerprint
+        : JSON.stringify(snapshot),
+    snapshot,
+    block,
+  };
+}
+
+export function renderContextBlock(snapshot: ContextSnapshot): string {
+  const lines: string[] = ["<framekit_context>"];
+  lines.push(
+    `Project: ${snapshot.name} (${snapshot.aspect}, ${snapshot.width}x${snapshot.height}, ${snapshot.fps} fps, ${snapshot.duration} s)`,
+  );
+  lines.push(
+    "Files: AGENTS.md (project brief), design.md (style brief), index.html (root composition)",
+  );
+  lines.push(
+    "Active skills (call `framekit skill get <uid>` for the full instructions):",
+  );
+  for (const skill of snapshot.skills) {
+    const version = skill.version ? ` v${skill.version}` : "";
+    lines.push(
+      `- ${skill.uid} — ${skill.title}${version} · ${skill.description}`,
+    );
+  }
+  lines.push(
+    "Mandatory: every video task must load `framekit/hyperframes` first (plus any relevant HyperFrames sibling skills) with `framekit skill get <uid>` before writing or editing composition HTML.",
+  );
+  lines.push(
+    snapshot.tts.installed
+      ? `TTS: installed${snapshot.tts.defaultVoice ? ` (default voice: ${snapshot.tts.defaultVoice})` : ""}`
+      : `TTS: Not installed (${snapshot.tts.status}); do not offer voiceovers yet`,
+  );
+  if (snapshot.references.length === 0) {
+    lines.push("References: none");
+  } else {
+    lines.push("References:");
+    for (const reference of snapshot.references) {
+      lines.push(
+        `- ${reference.path} (${reference.kind}, ${reference.sizeBytes} bytes)`,
+      );
+    }
+  }
+  lines.push(
+    `Timeline selection: ${snapshot.selection?.trim() ? snapshot.selection : "none"}`,
+  );
+  lines.push("</framekit_context>");
+  return lines.join("\n");
+}
+
+/** Returns the change lines between two snapshots (empty when nothing contextual changed). */
+export function contextChangeLines(
+  previous: ContextSnapshot,
+  next: ContextSnapshot,
+): string[] {
+  const lines: string[] = [];
+  if (previous.name !== next.name) {
+    lines.push(`Project renamed: ${previous.name} → ${next.name}`);
+  }
+  if (
+    previous.aspect !== next.aspect ||
+    previous.width !== next.width ||
+    previous.height !== next.height ||
+    previous.fps !== next.fps ||
+    Math.abs(previous.duration - next.duration) > 0.001
+  ) {
+    lines.push(
+      `Project settings: ${previous.aspect} ${previous.width}x${previous.height} ${previous.fps} fps ${previous.duration} s → ${next.aspect} ${next.width}x${next.height} ${next.fps} fps ${next.duration} s`,
+    );
+  }
+  const prevSkills = new Map(
+    previous.skills.map((skill) => [skill.uid, skill]),
+  );
+  const nextSkills = new Map(next.skills.map((skill) => [skill.uid, skill]));
+  const added = [...nextSkills.keys()].filter((uid) => !prevSkills.has(uid));
+  const removed = [...prevSkills.keys()].filter((uid) => !nextSkills.has(uid));
+  if (added.length > 0) lines.push(`Skills enabled: ${added.join(", ")}`);
+  if (removed.length > 0) {
+    lines.push(`Skills disabled/removed: ${removed.join(", ")}`);
+  }
+  for (const [uid, skill] of nextSkills) {
+    const old = prevSkills.get(uid);
+    if (
+      old &&
+      (old.description !== skill.description ||
+        old.version !== skill.version ||
+        old.title !== skill.title)
+    ) {
+      lines.push(`Skill updated: ${uid}`);
+    }
+  }
+  if (
+    previous.tts.installed !== next.tts.installed ||
+    previous.tts.defaultVoice !== next.tts.defaultVoice
+  ) {
+    lines.push(
+      `TTS: ${previous.tts.installed ? "installed" : "not installed"} → ${next.tts.installed ? (next.tts.defaultVoice ?? "installed") : "not installed"}`,
+    );
+  }
+  const prevRefs = previous.references.map((reference) => reference.path);
+  const nextRefs = next.references.map((reference) => reference.path);
+  if (prevRefs.join("\n") !== nextRefs.join("\n")) {
+    const addedRefs = nextRefs.filter((path) => !prevRefs.includes(path));
+    const removedRefs = prevRefs.filter((path) => !nextRefs.includes(path));
+    if (addedRefs.length > 0) {
+      lines.push(`References added: ${addedRefs.join(", ")}`);
+    }
+    if (removedRefs.length > 0) {
+      lines.push(`References removed: ${removedRefs.join(", ")}`);
+    }
+  }
+  if (previous.selection !== next.selection) {
+    lines.push(
+      `Timeline selection: ${previous.selection ?? "none"} → ${next.selection ?? "none"}`,
+    );
+  }
+  return lines;
+}
+
+export function wrapContextNote(lines: string[]): string {
+  return `<framekit_context_note>\n${lines.join("\n")}\n</framekit_context_note>`;
+}

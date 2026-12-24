@@ -1,0 +1,23 @@
+{
+  "id": "framekit/media-use",
+  "version": "0.10.63",
+  "title": "HyperFrames Media",
+  "description": "Get or make any media for a HyperFrames video - music, sound effects, images, icons, logos, voiceover, avatar and generated video, transcripts, cutouts, colour grades and looks - with HeyGen or free local tools, and mix placed audio. Also for footage that looks dark, flat or dull, or should be stylized or hidden.",
+  "source": "bundled:hyperframes@0.10.63",
+  "license": "Apache-2.0",
+  "requires": [
+    "framekit/core",
+    "framekit/hyperframes"
+  ],
+  "tags": [
+    "video",
+    "media",
+    "hyperframes"
+  ],
+  "defaultEnabled": true,
+  "locked": true,
+  "priority": 40,
+  "tools": [
+    "framekit hf"
+  ]
+}

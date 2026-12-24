@@ -16,7 +16,9 @@
     "desktop:lint": "cargo clippy --workspace --all-targets -- -D warnings",
     "desktop:fmt": "cargo fmt --all",
     "desktop:fmt:check": "cargo fmt --all -- --check",
-    "desktop:snap": "cargo run -p framekit-desktop -- --snap target/foundation-dark.png --scene dark --tree target/foundation-dark.json"
+    "desktop:snap": "cargo run -p framekit-desktop -- --snap target/foundation-dark.png --scene dark --tree target/foundation-dark.json",
+    "skills:sync": "node scripts/sync-hyperframes-skills.mjs --sync",
+    "skills:check": "node scripts/sync-hyperframes-skills.mjs --check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

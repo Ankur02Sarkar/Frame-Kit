@@ -478,6 +478,7 @@ pub struct AgentUiState {
     pub reference_error: Option<String>,
     pub scan_attempted: bool,
     pub expanded_diagnostics: Option<String>,
+    pub skills_popover_open: bool,
 }
 
 impl Default for AgentUiState {
@@ -499,6 +500,7 @@ impl Default for AgentUiState {
             reference_error: None,
             scan_attempted: false,
             expanded_diagnostics: None,
+            skills_popover_open: false,
         }
     }
 }
@@ -514,8 +516,31 @@ impl AppState {
 
     fn guidance_path(&self) -> PathBuf {
         let candidate =
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/prompts/agent-guidance.md");
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources/prompts/system.md");
         std::fs::canonicalize(&candidate).unwrap_or(candidate)
+    }
+
+    pub fn agent_resources_dir(&self) -> PathBuf {
+        self.app_resources
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources"))
+    }
+
+    pub fn agent_prompt_context(&self) -> Option<framekit_core::agent_context::AgentContext> {
+        let summary = self.selected.as_ref()?;
+        let resources = self.agent_resources_dir();
+        let model = self
+            .agent_ui
+            .dock
+            .as_ref()
+            .and_then(|dock| dock.model.as_deref());
+        framekit_core::agent_context::build_agent_context(
+            &summary.dir,
+            self.paths.data_dir(),
+            Some(&resources),
+            None,
+            model,
+        )
     }
 
     pub fn ensure_agent(&mut self) -> Result<AgentClient, String> {
@@ -552,6 +577,7 @@ impl AppState {
         let config = agent_config(
             self.paths.data_dir(),
             &self.guidance_path(),
+            &self.agent_resources_dir(),
             &self.settings.harness_overrides,
         );
         let launch = AgentLaunch {
@@ -1144,11 +1170,17 @@ impl AppState {
             dock.stopping = false;
             dock.error = None;
         }
-        let params = json!({
+        if let Some(ws) = &mut self.workspace {
+            ws.changed_files.clear();
+        }
+        let mut params = json!({
             "sessionId": session_id,
             "text": pending.text,
             "attachments": value_from_serde(&pending.attachments),
         });
+        if let Some(context) = self.agent_prompt_context() {
+            params["context"] = value_from_serde(&context);
+        }
         if !self.agent_send_request("prompt", "session.prompt", params)
             && let Some(dock) = &mut self.agent_ui.dock
         {

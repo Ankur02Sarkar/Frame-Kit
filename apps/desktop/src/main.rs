@@ -8,6 +8,8 @@
 mod actions;
 mod agent;
 mod agent_state;
+mod skills_state;
+
 #[cfg(test)]
 mod agent_tests;
 #[cfg(all(test, feature = "spike"))]
@@ -15,6 +17,8 @@ mod capabilities_spike;
 mod icons;
 mod media;
 mod menu;
+#[cfg(test)]
+mod phase4_tests;
 mod state;
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,23 @@
+{
+  "id": "framekit/hyperframes-cli",
+  "version": "0.10.63",
+  "title": "HyperFrames CLI",
+  "description": "HyperFrames CLI - scaffold, check frames, edit timelines, preview, render, share and project history; read JSON and recover from failures.",
+  "source": "bundled:hyperframes@0.10.63",
+  "license": "Apache-2.0",
+  "requires": [
+    "framekit/core",
+    "framekit/hyperframes"
+  ],
+  "tags": [
+    "video",
+    "cli",
+    "hyperframes"
+  ],
+  "defaultEnabled": true,
+  "locked": true,
+  "priority": 20,
+  "tools": [
+    "framekit hf"
+  ]
+}

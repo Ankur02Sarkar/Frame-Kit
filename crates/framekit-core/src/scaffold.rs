@@ -250,9 +250,9 @@ video; every project is a plain HyperFrames composition folder.
 
 ## Must-read before editing
 
-1. Load the **HyperFrames core composition skill** and the **HyperFrames CLI skill** (Framekit
-   bundles them; when the skill manager is available run `framekit skill list` and
-   `framekit skill get <name>`).
+1. Load the bundled HyperFrames skills before editing: run `framekit skill list`, then
+   `framekit skill get framekit/hyperframes` and read the sibling skills it points to
+   (`framekit/hyperframes-cli`, `framekit/hyperframes-registry`, `framekit/media-use`).
 2. Read `design.md` for the project's palette, typography and motion direction.
 3. Read `index.html` before changing anything; it is the source of truth for the timeline.
 
@@ -274,9 +274,10 @@ video; every project is a plain HyperFrames composition folder.
 - Put generated media in `assets/` (music in `assets/music/`, voiceovers in `assets/voice/`).
 - Never delete or overwrite `design.md`, `AGENTS.md` or `.framekit/` unless the user asks;
   append project decisions instead.
-- Verify changes with HyperFrames lint/snapshot tools before claiming a video is ready.
-  Framekit exposes `framekit hf ...`, `framekit look ...`, and `framekit render ...` in later
-  phases; until then use the bundled HyperFrames CLI.
+- Verify changes offline with the bundled CLI before claiming a video is ready:
+  `framekit hf lint --json`, `framekit look --at 0,2 --out preview/looks`, and
+  `framekit render --quality draft` when a rendered check is needed. Never run `npx` or fetch
+  remote assets; Framekit supplies managed Chrome and FFmpeg to `framekit hf`.
 - When the user asks for music or a voiceover, store audio under `assets/` and add a root-level
   `<audio>` clip with `data-start`, `data-duration`, `data-track-index` and `data-volume`.
 - Keep the composition deterministic: no `Math.random`, real-time clocks, or network fetches.
