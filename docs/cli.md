@@ -15,6 +15,9 @@ framekit template info [--json] [--project <dir>]
 framekit hf <hyperframes args…>
 framekit look --at <seconds[,seconds…]> [--out <dir>] [--json] [--project <dir>]
 framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--json] [--project <dir>]
+framekit tts <text | --text-file <file>> [--voice <id|default>] [--speed 0.5-2.0]
+             [--output <file.wav>] [--metadata <file.json>] [--json] [--project <dir>]
+framekit tts --list-voices [--json]
 ```
 
 - Project commands resolve the nearest parent folder containing `.framekit/project.json`, or
@@ -42,6 +45,24 @@ framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--
 - `render` renders via HyperFrames to a temp `.part` file and renames atomically to `--output`
   or a unique `renders/<slug>_<UTC timestamp>.mp4`. It never touches the preview cache or the
   desktop export history. Quality defaults to `draft`, fps defaults to project fps.
+- `tts` synthesizes a local Kokoro voiceover through `tts-host` (install Kokoro in Framekit →
+  Voices first; missing/repair-needed exits 2). Text comes from positional arguments,
+  `--text-file <path>` or `--list-voices`; validation rejects empty scripts (>20,000 chars),
+  unknown voices (listing valid ids), and speeds outside 0.5–2.0 (exit 1). `--voice default` or
+  omitted resolves project → app setting → `af_heart`; `--speed` defaults to the saved
+  `ttsSpeed`. Output defaults to a unique `<project>/assets/voice/<slug>-<timestamp>.wav` when
+  inside a project (`--output` is required outside one). `--json` returns `{ ok, path, voice,
+  voiceName, speed, sampleRate: 24000, channels: 1, bitsPerSample: 16, durationSeconds, samples,
+  bytes, chunks, chars, elapsedMs, metadataPath, projectDir }`. When the output is under the
+  project's `assets/voice/` (or `--metadata <file>` is passed), a sibling `.json` sidecar records
+  schemaVersion, id, clipId (null), file, text, voice, speed, durationSeconds, startSeconds (0),
+  sampleRate/channels/bitsPerSample, bytes, createdAt and source. Progress lines go to stderr;
+  cancel with Ctrl-C. The command only synthesizes audio — it never edits `index.html` (agents
+  insert a root-level `<audio class="clip">` per `framekit/core`). `--list-voices --json` returns
+  `{ ok, installed, defaultVoice, engine, sampleRate, voices: [{ id, name, language,
+  languageLabel, gender, overallGrade, recommended, sampleText, file, sizeBytes, installed,
+  isDefault }] }`.
+- `hf tts` is blocked with an offline hint to use `framekit tts` instead.
 
 ## Exit codes and errors
 
@@ -64,6 +85,8 @@ Codes include `validation_error`, `offline_command`, `component_missing`, `rende
 | `FRAMEKIT_HOME`            | Data directory override (otherwise platform Application Support / APPDATA / XDG)                      |
 | `FRAMEKIT_APP_RESOURCES`   | App resources directory (contains `skills/`); defaults to the repo dev resources / packaged resources |
 | `FRAMEKIT_HYPERFRAMES_CLI` | Override the HyperFrames CLI entry (tests / packaging)                                                |
+| `FRAMEKIT_TTS_HOST_ENTRY`  | Override the `tts-host` entry script for CLI/desktop TTS tests                                        |
+| `FRAMEKIT_NODE`            | Override the Node 24 binary used for sidecars                                                         |
 
 `agent-host` creates a per-session shim directory under
 `<dataDir>/runtime/session-bin/<token>/` containing POSIX and `.cmd` wrappers for `framekit`
@@ -84,4 +107,7 @@ framekit hf lint --json
 framekit hf check --json
 framekit look --at 0,1.5 --out preview/looks --json
 framekit render --quality draft --json
+framekit tts --list-voices --json
+framekit tts "Welcome to Framekit" --voice default --json
+framekit tts --text-file script.txt --output narration.wav --metadata narration.json
 ```

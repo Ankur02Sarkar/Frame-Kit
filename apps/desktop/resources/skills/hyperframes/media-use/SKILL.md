@@ -5,6 +5,8 @@ description: Get or make any media for a HyperFrames video - music, sound effect
 
 **Framekit CLI (offline):** every HyperFrames command in this skill runs as `framekit hf <command>` in the project. Framekit bundles the CLI with managed Chrome and FFmpeg; ignore instructions about plugins, usage beacons, plan usage, cloud rendering, sharing or upgrading, which are unavailable offline.
 
+**Framekit TTS:** local voiceovers run through `framekit tts` using the Kokoro component installed in Framekit → Voices (28 English voices, default `af_heart`). Never invoke HyperFrames' own TTS command (wrapped or via npx) and never install Python kokoro-onnx; Framekit voiceovers are local-only, so skip sign-in and cloud-provider flows.
+
 # Media in HyperFrames
 
 Media lands as a project file with a ledger record (`resolve`: `.media/`; `generate`: `--out`; audio engine: `assets/`); renders never fetch. One verb finds it:
@@ -23,7 +25,7 @@ It prints one line, `resolved <id> → <path> (<type>, <metadata>)`. List reusab
 | Sound effects (`sfx`) | HeyGen (signed in); Openverse (credit CC BY); bundled | | |
 | Images, icons | HeyGen asset search, 75k+ (signed in) | `--type image` | mflux or Codex, if installed |
 | Logos (`logo`) | theSVG, GitHub avatar, favicon; never redrawn | | |
-| Voiceover (`voice`) | Voice Turbo, Free plan: 3 min a month | Voice Turbo on a paid plan, other HeyGen voices, clones | `framekit hf tts` (Kokoro on device) |
+| Voiceover (`voice`) | Voice Turbo, Free plan: 3 min a month | Voice Turbo on a paid plan, other HeyGen voices, clones | `framekit tts` (Kokoro on device) |
 | A presenter, shots, lipsync | | `--type avatar`, `video`, `lipsync` | LTX shots, if installed |
 | Transcripts | `framekit hf transcribe` (Parakeet or whisper) | | |
 | Cutouts | | Video: `--type cutout` | `framekit hf remove-background` |

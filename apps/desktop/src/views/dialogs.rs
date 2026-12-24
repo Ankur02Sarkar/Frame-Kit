@@ -8,7 +8,7 @@ use rune_kit::{Dialog, Kit, TextInput};
 use crate::icons;
 use crate::state::{ActiveDialog, AppState};
 use crate::theme::Palette;
-use crate::views::widgets::{self, caption_style, label_style, style};
+use crate::views::widgets::{self, body_style, caption_style, label_style, style};
 
 pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
     match &state.dialog {
@@ -21,6 +21,8 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         ActiveDialog::UseTemplate(_) => {
             crate::views::templates::build_use_dialog(state, k, p, layer)
         }
+        ActiveDialog::ConfirmRemoveKokoro => confirm_remove_kokoro_dialog(state, k, p, layer),
+        ActiveDialog::Voiceover => crate::views::voices::build_voiceover_dialog(state, k, p, layer),
     }
 }
 
@@ -530,4 +532,56 @@ fn delete_broken_dialog(
         .on_close(|s: &mut AppState| s.close_dialog())
         .child(body)
         .build(k, layer);
+}
+
+fn confirm_remove_kokoro_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let body = col()
+        .w_full()
+        .gap(8.0)
+        .child(
+            text("Kokoro model and voice files are removed from this device. Voiceovers already saved in projects stay untouched; generating new ones needs a reinstall.")
+                .font(body_style())
+                .color(p.text_muted)
+                .wrap(),
+        );
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("remove-kokoro-cancel"),
+        )
+        .child(
+            widgets::danger_button(
+                "Remove Kokoro",
+                Some(&icons::TRASH),
+                k,
+                *p,
+                |s: &mut AppState, _| s.confirm_remove_kokoro(),
+            )
+            .key("remove-kokoro-confirm"),
+        );
+    Dialog::new("remove-kokoro-dialog", "Remove Kokoro local TTS?")
+        .open(true)
+        .width(460.0)
+        .fit()
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
+        .on_key(|s: &mut AppState, ev: &rune::KeyEvent, _tx| match ev.key {
+            Key::Escape => {
+                s.close_dialog();
+                true
+            }
+            _ => false,
+        })
+        .child(body)
+        .build(k, layer);
+    let _ = state;
 }

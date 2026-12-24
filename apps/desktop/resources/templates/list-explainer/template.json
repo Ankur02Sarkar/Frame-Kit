@@ -26,7 +26,7 @@
     {
       "id": "tts",
       "required": false,
-      "description": "Optional voiceover generation when local Kokoro TTS is installed (arrives in Phase 6)."
+      "description": "Optional voiceover generation when Kokoro local TTS is installed in Framekit → Voices. The script is used by the voiceover dialog or your agent."
     }
   ],
   "license": "Original work (Framekit); fonts under SIL OFL",
@@ -166,7 +166,7 @@
       "description": "Optional narration script kept for the agent or a future TTS pass. It is not rendered into the video by this template.",
       "required": false,
       "default": "",
-      "placeholder": "Paste a voiceover script for your explainer\u2026",
+      "placeholder": "Paste a voiceover script for your explainer…",
       "maxLength": 2000,
       "group": "Optional"
     }

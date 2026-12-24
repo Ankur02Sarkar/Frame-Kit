@@ -26,6 +26,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, _cx: &mut Cx<AppState>) -> E
         .child(appearance_card(state, p, k))
         .child(projects_dir_card(state, p, k))
         .child(agents::settings_section(state, p, k))
+        .child(voice_card(state, p, k))
         .child(components_card(state, p, k))
         .child(onboarding_card(p, k))
         .child(diagnostics_card(state, p, k))
@@ -170,6 +171,73 @@ fn projects_dir_card(state: &AppState, p: &Palette, k: &Kit) -> El {
         card = card.child(widgets::field_error(error, p).key("settings-dir-error"));
     }
     card
+}
+
+fn voice_card(state: &AppState, p: &Palette, k: &Kit) -> El {
+    let (status, color) = if state.tts_ready() {
+        ("Installed", p.success)
+    } else if state.tts.status_reason().is_some() {
+        ("Repair needed", p.warning)
+    } else {
+        ("Not installed", p.text_muted)
+    };
+    let default_voice = state
+        .tts
+        .catalog
+        .describe(&state.settings.default_voice)
+        .unwrap_or_else(|| state.settings.default_voice.clone());
+    let detail = if state.tts_ready() {
+        format!(
+            "Kokoro local TTS · {} English voices · default voice {default_voice}",
+            state.tts.available_voices.len().max(28)
+        )
+    } else {
+        "Install Kokoro-82M in Voices to generate local voiceovers and give your agent framekit tts."
+            .to_string()
+    };
+    widgets::shadow_card(p)
+        .key("settings-voice")
+        .w_full()
+        .padding(18.0)
+        .gap(10.0)
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap(12.0)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(3.0)
+                        .child(card_title(p, "Voice"))
+                        .child(
+                            text(detail)
+                                .font(caption_style())
+                                .color(p.text_muted)
+                                .wrap(),
+                        ),
+                )
+                .child(
+                    row()
+                        .items_center()
+                        .gap(8.0)
+                        .child(widgets::pill(p, color.alpha(0.14), color, status))
+                        .child(
+                            widgets::secondary_button(
+                                "Manage voices",
+                                Some(&icons::MIC),
+                                k,
+                                *p,
+                                |s: &mut AppState, _| {
+                                    s.navigate(framekit_core::settings::Screen::Voices)
+                                },
+                            )
+                            .key("settings-manage-voices"),
+                        ),
+                ),
+        )
 }
 
 fn components_card(state: &AppState, p: &Palette, k: &Kit) -> El {

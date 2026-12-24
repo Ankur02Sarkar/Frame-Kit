@@ -5,7 +5,7 @@ When no recorded voiceover exists, generate one and obtain word-level caption ti
 ## Path A — HeyGen (single call, no Whisper)
 
 HeyGen returns word timestamps in the same response as the audio. Use the
-bundled REST helper (the `hyperframes tts` command is Kokoro-only):
+bundled REST helper (the `framekit tts` command is Kokoro-only):
 
 ```bash
 node <SKILL_DIR>/audio/scripts/heygen-tts.mjs \
@@ -24,7 +24,7 @@ request in [Text to speech](tts.md#gemini-narration), then consume
 For a standalone local Kokoro generation, generate the audio, then transcribe:
 
 ```bash
-framekit hf tts script.txt --voice af_heart --output narration.wav
+framekit tts script.txt --voice af_heart --output narration.wav
 framekit hf transcribe narration.wav --model small.en   # voice af_heart is American English
 ```
 

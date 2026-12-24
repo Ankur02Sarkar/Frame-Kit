@@ -38,6 +38,10 @@ impl SetupStatus {
     }
 
     pub fn from_states(video_engine_ready: bool, agent_ready: bool) -> Self {
+        Self::from_all(video_engine_ready, agent_ready, false)
+    }
+
+    pub fn from_all(video_engine_ready: bool, agent_ready: bool, voice_ready: bool) -> Self {
         Self {
             video_engine: SetupItem {
                 kind: SetupItemKind::VideoEngine,
@@ -64,9 +68,13 @@ impl SetupStatus {
             voice: SetupItem {
                 kind: SetupItemKind::Voice,
                 label: "Voice",
-                detail: "Kokoro local TTS arrives in Phase 6",
+                detail: if voice_ready {
+                    "Kokoro local TTS is installed — generate voiceovers in Voices or the workspace"
+                } else {
+                    "Install Kokoro local TTS in Voices to generate voiceovers"
+                },
                 phase: 6,
-                ready: false,
+                ready: voice_ready,
             },
         }
     }
@@ -103,5 +111,9 @@ mod tests {
         assert_eq!(with_agent.ready_count(), 2);
         assert!(with_agent.agent.ready);
         assert!(with_agent.agent.detail.contains("connected"));
+        let all = SetupStatus::from_all(true, true, true);
+        assert_eq!(all.ready_count(), 3);
+        assert!(all.voice.ready);
+        assert!(all.voice.detail.contains("Kokoro"));
     }
 }

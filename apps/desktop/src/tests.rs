@@ -250,7 +250,7 @@ fn t1_ui_nav_script_clicks_through_every_rail_destination() {
 
     for (key, screen, expected_key) in [
         ("nav-templates", Screen::Templates, "templates-layout"),
-        ("nav-voices", Screen::Voices, "placeholder-title"),
+        ("nav-voices", Screen::Voices, "voices-hero-title"),
         ("nav-skills", Screen::Skills, "skills-summary"),
         ("nav-agents", Screen::Agents, "agents-auth-note"),
         ("nav-settings", Screen::Settings, "settings-diagnostics"),
@@ -1276,6 +1276,7 @@ fn installed_status(
             version: version.to_string(),
             dir: std::path::PathBuf::from("/tmp/framekit-test-component"),
             executables: map,
+            files: std::collections::BTreeMap::new(),
             total_bytes: 1,
         },
     )

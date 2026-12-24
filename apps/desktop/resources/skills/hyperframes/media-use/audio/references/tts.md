@@ -1,6 +1,8 @@
 # Text To Speech
 
-`framekit hf tts` synthesizes locally with Kokoro. It does not accept a
+> **Framekit local TTS:** generate voiceovers with `framekit tts "text" --voice <id|default> --output assets/voice/<name>.wav` (list voices with `framekit tts --list-voices --json`). Install Kokoro in Framekit → Voices first. Skip sign-in and cloud-provider paths; HyperFrames' own TTS command and Python installs are unavailable in Framekit.
+
+`framekit tts` synthesizes locally with Kokoro. It does not accept a
 `--provider` or `--words` flag. For HeyGen audio plus word timestamps, use the
 bundled `heygen-tts.mjs` script below.
 
@@ -48,12 +50,12 @@ to HeyGen sign-in. Read the Gemini section for its credential requirement.
 
 ```bash
 # Local Kokoro CLI
-framekit hf tts "Welcome to HyperFrames" -o narration.wav
+framekit tts "Welcome to HyperFrames" -o narration.wav
 ```
 
 ## Self-contained HeyGen (no CLI) — `scripts/heygen-tts.mjs`
 
-The published `hyperframes tts` CLI synthesizes locally with Kokoro only. When you
+The published `framekit tts` CLI synthesizes locally with Kokoro only. When you
 want HeyGen specifically — best quality **plus** word timestamps in one call — use
 the skill's bundled script, which calls the HeyGen v3 REST API directly and needs
 no CLI provider plumbing:
@@ -122,7 +124,7 @@ node <SKILL_DIR>/audio/scripts/heygen-voice.mjs delete <voice_id>
 
 ## Gemini narration
 
-Use the shared audio engine, not `hyperframes tts`. Authenticate with either:
+Use the shared audio engine, not `framekit tts`. Authenticate with either:
 
 - `GEMINI_API_KEY` or `GOOGLE_API_KEY` (first set key wins).
 - A service-account JSON file at `GOOGLE_APPLICATION_CREDENTIALS`, or injected
@@ -210,7 +212,7 @@ Default `af_heart`. Curated picks:
 | Documentation     | `bf_emma`, `bm_george` |
 | Casual / social   | `af_heart`, `af_sky`   |
 
-Run `framekit hf tts --list` for the bundled set.
+Run `framekit tts --list` for the bundled set.
 
 ## Multilingual (Kokoro voice prefix → language)
 
@@ -229,8 +231,8 @@ The first letter of a Kokoro voice ID picks the phonemizer language; `--lang` ov
 | `z`    | Mandarin             |
 
 ```bash
-framekit hf tts "La reunión empieza a las nueve" --voice ef_dora
-framekit hf tts "Today is a nice day" --voice af_heart
+framekit tts "La reunión empieza a las nueve" --voice ef_dora
+framekit tts "Today is a nice day" --voice af_heart
 ```
 
 Valid `--lang` codes (only needed to override the voice's auto-detected language): `en-us`, `en-gb`, `es`, `fr-fr`, `hi`, `it`, `pt-br`, `ja`, `zh`.
@@ -244,7 +246,7 @@ Non-English phonemization requires `espeak-ng` system-wide (`brew install espeak
 - `1.1-1.15` — intros, transitions, upbeat content
 - outside `0.85-1.15` the voice stops sounding natural: change the script or move the slot instead
 
-The `hyperframes tts` command honors `--speed` for Kokoro. Provider-specific
+The `framekit tts` command honors `--speed` for Kokoro. Provider-specific
 helpers document their own pacing controls.
 
 ## Long scripts

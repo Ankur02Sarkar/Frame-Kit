@@ -209,6 +209,16 @@ icon_def!(
     r#"<path d="M4 10L8 6L12 10" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
 );
 icon_def!(
+    CHEVRON_LEFT,
+    "fk-chevron-left",
+    r#"<path d="M10 4L6 8L10 12" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
+    CHEVRON_RIGHT,
+    "fk-chevron-right",
+    r#"<path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#
+);
+icon_def!(
     LOCK,
     "fk-lock",
     r#"<rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M5.5 7V5.2C5.5 3.7 6.6 2.6 8 2.6C9.4 2.6 10.5 3.7 10.5 5.2V7" stroke="currentColor" stroke-width="1.2" fill="none"/>"#

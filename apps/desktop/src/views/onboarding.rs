@@ -239,7 +239,7 @@ fn checklist_body(state: &AppState, p: &Palette, k: &Kit) -> El {
         match item.kind {
             SetupItemKind::VideoEngine => list = list.child(engine_setup_item(state, item, p, k)),
             SetupItemKind::Agent => list = list.child(agent_setup_item(state, item, p, k)),
-            _ => list = list.child(checklist_item(item, p)),
+            SetupItemKind::Voice => list = list.child(voice_setup_item(state, item, p, k)),
         }
     }
     col()
@@ -247,7 +247,7 @@ fn checklist_body(state: &AppState, p: &Palette, k: &Kit) -> El {
         .gap(9.0)
         .child(list)
         .child(
-            text("Chrome and FFmpeg install into Framekit's private app-data folder and can be removed any time. Agent setup is optional now and live in the Agents screen; voice setup arrives in Phase 6.")
+            text("Chrome, FFmpeg and Kokoro install into Framekit's private app-data folder and can be removed any time. Agent setup is optional and lives in the Agents screen; voice setup lives in Voices.")
                 .font(caption_style())
                 .color(p.text_faint)
                 .wrap(),
@@ -779,18 +779,9 @@ fn engine_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) ->
     )
 }
 
-fn checklist_item(item: SetupItem, p: &Palette) -> El {
-    let icon_def: &'static Icon = match item.kind {
-        SetupItemKind::VideoEngine => &icons::FILM,
-        SetupItemKind::Agent => &icons::AGENTS,
-        SetupItemKind::Voice => &icons::MIC,
-    };
-    let status = match item.kind {
-        SetupItemKind::VideoEngine => "Not set up",
-        SetupItemKind::Agent => "Not connected",
-        SetupItemKind::Voice => "Not installed",
-    };
-    row()
+fn voice_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) -> El {
+    let mut card = row()
+        .key("onboarding-voice-card")
         .w_full()
         .items_center()
         .gap(11.0)
@@ -804,7 +795,11 @@ fn checklist_item(item: SetupItem, p: &Palette) -> El {
                 .radius(radius::SM)
                 .fill(p.surface_overlay)
                 .center()
-                .child(icons::render(icon_def, 16.0, p.text_muted)),
+                .child(icons::render(
+                    &icons::MIC,
+                    16.0,
+                    if item.ready { p.success } else { p.text_muted },
+                )),
         )
         .child(
             col()
@@ -812,9 +807,19 @@ fn checklist_item(item: SetupItem, p: &Palette) -> El {
                 .min_w(0.0)
                 .gap(2.0)
                 .child(
-                    text(item.label)
-                        .font(style(font_size::BODY, weight::SEMIBOLD, 19.0))
-                        .color(p.text),
+                    row()
+                        .items_center()
+                        .gap(6.0)
+                        .child(
+                            text(item.label)
+                                .font(style(font_size::BODY, weight::SEMIBOLD, 19.0))
+                                .color(p.text),
+                        )
+                        .child(if item.ready {
+                            widgets::pill(p, p.success.alpha(0.16), p.success, "Ready")
+                        } else {
+                            widgets::pill(p, p.surface_overlay, p.text_muted, "Not installed")
+                        }),
                 )
                 .child(
                     text(item.detail)
@@ -822,18 +827,23 @@ fn checklist_item(item: SetupItem, p: &Palette) -> El {
                         .color(p.text_muted)
                         .wrap(),
                 ),
+        );
+    card = card.child(
+        widgets::secondary_button(
+            if item.ready {
+                "Manage voices"
+            } else {
+                "Open Voices"
+            },
+            Some(&icons::MIC),
+            k,
+            *p,
+            |s: &mut AppState, _| s.open_voices_from_onboarding(),
         )
-        .child(
-            col()
-                .items_end()
-                .gap(5.0)
-                .child(widgets::phase_badge(p, &format!("Phase {}", item.phase)))
-                .child(
-                    text(status)
-                        .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
-                        .color(p.text_faint),
-                ),
-        )
+        .key("onboarding-open-voices"),
+    );
+    let _ = state;
+    card
 }
 
 fn finish_body(state: &AppState, p: &Palette) -> El {

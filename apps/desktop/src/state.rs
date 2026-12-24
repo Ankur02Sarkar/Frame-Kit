@@ -9,7 +9,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 
 use framekit_core::components::{
     CHROMIUM_COMPONENT, ComponentManager, ComponentStatus, ComponentsManifest, FFMPEG_COMPONENT,
-    InstallProgress,
+    InstallProgress, KOKORO_COMPONENT,
 };
 use framekit_core::paths::Paths;
 use framekit_core::project::Aspect;
@@ -117,6 +117,8 @@ pub enum ActiveDialog {
     ConfirmDeleteBroken(PathBuf),
     AddReference,
     UseTemplate(String),
+    ConfirmRemoveKokoro,
+    Voiceover,
 }
 
 pub struct NewProjectForm {
@@ -209,6 +211,7 @@ pub struct AppState {
     pub components: ComponentManager,
     pub chromium_status: ComponentStatus,
     pub ffmpeg_status: ComponentStatus,
+    pub kokoro_status: ComponentStatus,
     pub component_install: Option<ComponentInstallUi>,
     pub component_cancel: Option<Arc<AtomicBool>>,
     pub engine_setup_queue: VecDeque<String>,
@@ -220,6 +223,9 @@ pub struct AppState {
     pub timeline_resize_start: Option<f32>,
     pub agent_bg_tx: Sender<AgentBackgroundEvent>,
     pub agent_bg_rx: Receiver<AgentBackgroundEvent>,
+    pub tts_bg_tx: Sender<crate::tts::TtsBackgroundEvent>,
+    pub tts_bg_rx: Receiver<crate::tts::TtsBackgroundEvent>,
+    pub tts: crate::tts_state::TtsUi,
     pub agent_ui: AgentUiState,
     pub skills: crate::skills_state::SkillsUi,
     pub templates: crate::templates_state::TemplatesUi,
@@ -267,10 +273,15 @@ impl AppState {
         let components = ComponentManager::new(manifest, paths.runtime_dir().join("components"));
         let chromium_status = components.status(CHROMIUM_COMPONENT);
         let ffmpeg_status = components.status(FFMPEG_COMPONENT);
+        let kokoro_status = components.status(KOKORO_COMPONENT);
         let (bg_tx, bg_rx) = mpsc::channel();
         let (agent_bg_tx, agent_bg_rx) = mpsc::channel();
+        let (tts_bg_tx, tts_bg_rx) = mpsc::channel();
         let templates =
             crate::templates_state::TemplatesUi::from_resources(app_resources.as_deref());
+        let mut tts = crate::tts_state::TtsUi::from_resources(app_resources.as_deref());
+        tts.selected_voice = settings.default_voice.clone();
+        tts.speed = settings.tts_speed;
         let mut state = Self {
             paths,
             app_resources,
@@ -300,6 +311,7 @@ impl AppState {
             components,
             chromium_status,
             ffmpeg_status,
+            kokoro_status,
             component_install: None,
             component_cancel: None,
             engine_setup_queue: VecDeque::new(),
@@ -311,10 +323,14 @@ impl AppState {
             timeline_resize_start: None,
             agent_bg_tx,
             agent_bg_rx,
+            tts_bg_tx,
+            tts_bg_rx,
+            tts,
             agent_ui: AgentUiState::default(),
             skills: crate::skills_state::SkillsUi::default(),
             templates,
         };
+        state.sync_tts_status();
         state.refresh_setup();
 
         state.reload_projects();
@@ -522,6 +538,21 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
             Err(mpsc::TryRecvError::Disconnected) => break,
         }
     }
+    // TTS host events (preview/synthesis/status) and audio playback clocks.
+    loop {
+        match state.tts_bg_rx.try_recv() {
+            Ok(event) => {
+                if state.handle_tts_background_event(event) {
+                    changed = true;
+                }
+            }
+            Err(mpsc::TryRecvError::Empty) => break,
+            Err(mpsc::TryRecvError::Disconnected) => break,
+        }
+    }
+    if state.poll_tts() {
+        changed = true;
+    }
     let agent_screen = state.screen == Screen::Agents
         || state.screen == Screen::Home
         || state.onboarding.as_ref().is_some_and(|flow| flow.step == 1)
@@ -581,7 +612,8 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         || state.agent_ui.cards.iter().any(|card| card.sign_in_active)
         || (state.agent_ui.catalog_loading && state.agent_ui.catalog_harness.is_some());
     let template_preview = state.screen == Screen::Templates && state.templates.preview_active();
-    let pace = if template_preview {
+    let tts_fast = state.tts_busy() || state.tts.preview_loading;
+    let pace = if template_preview || tts_fast {
         PollPace::Fast
     } else if let Some(ws) = &state.workspace {
         if ws.playing
@@ -655,7 +687,27 @@ pub fn scenes() -> &'static [Scene] {
         }),
         ("templates-empty", |s| s.template_scene_fixture("empty")),
         ("templates-error", |s| s.template_scene_fixture("error")),
-        ("voices", |s| scene_placeholder(s, Screen::Voices)),
+        ("voices", |s| s.voice_scene_fixture("installed")),
+        ("voices-missing", |s| s.voice_scene_fixture("missing")),
+        ("voices-installing", |s| s.voice_scene_fixture("installing")),
+        ("voices-repair", |s| s.voice_scene_fixture("repair")),
+        ("voices-preview", |s| s.voice_scene_fixture("preview")),
+        ("voices-generating", |s| s.voice_scene_fixture("generating")),
+        ("voices-result", |s| s.voice_scene_fixture("result")),
+        ("voices-error", |s| s.voice_scene_fixture("error")),
+        ("voices-remove-confirm", |s| {
+            s.voice_scene_fixture("remove-confirm")
+        }),
+        ("voiceover-dialog", |s| {
+            s.voice_scene_fixture("voiceover-dialog")
+        }),
+        ("voiceover-result", |s| {
+            s.voice_scene_fixture("voiceover-result")
+        }),
+        ("voiceover-unavailable", |s| {
+            s.voice_scene_fixture("voiceover-unavailable")
+        }),
+        ("home-setup-voice", |s| s.voice_scene_fixture("home-setup")),
         ("skills", scene_skills),
         ("skills-hyperframes", |s| {
             scene_skills(s);
@@ -944,15 +996,6 @@ fn scene_skills_extra(state: &mut AppState) {
         "framekit.json".into(),
         "references/palette.md".into(),
     ];
-}
-
-fn scene_placeholder(state: &mut AppState, screen: Screen) {
-    state.seed_demo_projects();
-    state.screen = screen;
-    state.settings.last_screen = screen;
-    state.settings.last_project_id = None;
-    state.selected = None;
-    state.dialog = ActiveDialog::None;
 }
 
 fn scene_settings(state: &mut AppState) {

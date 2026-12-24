@@ -146,7 +146,11 @@ impl ProjectStore {
         });
         broken.sort_by(|left, right| left.folder_name.cmp(&right.folder_name));
         let mut out = Vec::with_capacity(valid.len() + broken.len());
-        out.extend(valid.into_iter().map(ProjectListEntry::Ok));
+        out.extend(
+            valid
+                .into_iter()
+                .map(|summary| ProjectListEntry::Ok(Box::new(summary))),
+        );
         out.extend(broken.into_iter().map(ProjectListEntry::Broken));
         Ok(out)
     }
@@ -156,7 +160,7 @@ impl ProjectStore {
         Ok(entries
             .into_iter()
             .filter_map(|entry| match entry {
-                ProjectListEntry::Ok(summary) => Some(summary),
+                ProjectListEntry::Ok(summary) => Some(*summary),
                 ProjectListEntry::Broken(_) => None,
             })
             .find(|summary| summary.meta.id == id))
@@ -254,6 +258,28 @@ impl ProjectStore {
             return Err(error);
         }
         Ok(ProjectSummary::new(meta, dir))
+    }
+
+    /// Sets or clears a project's default TTS voice override.
+    pub fn set_default_voice(&self, id: &str, voice: Option<&str>) -> CoreResult<ProjectSummary> {
+        let mut summary = self
+            .find(id)?
+            .ok_or_else(|| CoreError::NotFound(id.to_string()))?;
+        match voice.map(str::trim).filter(|value| !value.is_empty()) {
+            Some(value) => {
+                if !crate::tts::VoiceCatalog::bundled().is_valid(value) {
+                    return Err(CoreError::Voice(format!(
+                        "unknown voice '{value}'. {}",
+                        crate::tts::VoiceCatalog::bundled().valid_ids_message()
+                    )));
+                }
+                summary.meta.default_voice = Some(value.to_string());
+            }
+            None => summary.meta.default_voice = None,
+        }
+        summary.meta.updated_at = now_iso();
+        summary.meta.save_in(&summary.dir)?;
+        Ok(summary)
     }
 
     /// Moves a project to the app-managed trash (`<dataDir>/trash/`).

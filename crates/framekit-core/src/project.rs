@@ -212,6 +212,9 @@ pub struct ProjectMeta {
     pub duration: f64,
     #[serde(default)]
     pub template: Option<ProjectTemplateRef>,
+    /// Optional per-project TTS voice override (Kokoro voice id).
+    #[serde(default)]
+    pub default_voice: Option<String>,
 }
 
 fn default_schema_version() -> u32 {
@@ -245,6 +248,7 @@ impl ProjectMeta {
             fps,
             duration,
             template: None,
+            default_voice: None,
         })
     }
 
@@ -293,6 +297,11 @@ impl ProjectMeta {
             || parse_timestamp(&self.updated_at).is_none()
         {
             return Err("invalid timestamps".into());
+        }
+        if let Some(voice) = &self.default_voice
+            && !crate::tts::VoiceCatalog::bundled().is_valid(voice)
+        {
+            return Err(format!("unknown default voice {voice}"));
         }
         Ok(())
     }
@@ -355,7 +364,7 @@ pub struct BrokenProject {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ProjectListEntry {
-    Ok(ProjectSummary),
+    Ok(Box<ProjectSummary>),
     Broken(BrokenProject),
 }
 

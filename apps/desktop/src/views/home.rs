@@ -140,7 +140,7 @@ fn setup_strip(state: &AppState, p: &Palette, k: &Kit) -> El {
                         )
                         .child(
                             text(format!(
-                                "{} of 3 ready — the video engine sets up now; agent and voice arrive in later phases.",
+                                "{} of 3 ready — video engine, agent and voice.",
                                 state.setup.ready_count()
                             ))
                             .key("setup-summary")
@@ -148,13 +148,16 @@ fn setup_strip(state: &AppState, p: &Palette, k: &Kit) -> El {
                             .color(p.text_muted),
                         ),
                 )
-                .child(widgets::secondary_button(
-                    "Run setup",
-                    Some(&icons::REFRESH),
-                    k,
-                    *p,
-                    |s: &mut AppState, _| s.open_onboarding(),
-                ).key("setup-run")),
+                .child(
+                    widgets::secondary_button(
+                        "Run setup",
+                        Some(&icons::REFRESH),
+                        k,
+                        *p,
+                        |s: &mut AppState, _| s.open_onboarding(),
+                    )
+                    .key("setup-run"),
+                ),
         )
         .child(items_row)
 }
@@ -202,7 +205,7 @@ fn setup_item(item: SetupItem, p: &Palette) -> El {
                         .child(if item.ready {
                             widgets::pill(p, p.success.alpha(0.16), p.success, "Ready")
                         } else {
-                            widgets::phase_badge(p, &format!("Phase {}", item.phase))
+                            widgets::pill(p, p.surface_overlay, p.text_muted, "Not ready")
                         }),
                 )
                 .child(

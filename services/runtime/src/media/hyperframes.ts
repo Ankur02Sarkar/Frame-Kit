@@ -75,6 +75,59 @@ export function resolveManagedComponents(dataDir: string): ManagedComponents {
   };
 }
 
+export interface KokoroComponentInfo {
+  version: string;
+  dir: string;
+  /** Relative file paths recorded in the install receipt. */
+  files: string[];
+  missing: string[];
+  present: boolean;
+}
+
+/** Resolves the installed Kokoro component directory and checks its receipt files exist. */
+export function resolveKokoroComponent(
+  dataDir: string,
+): KokoroComponentInfo | null {
+  const root = join(dataDir, "runtime", "components", "kokoro");
+  if (!existsSync(root)) return null;
+  let versions: string[] = [];
+  try {
+    versions = readdirSync(root).sort();
+  } catch {
+    return null;
+  }
+  for (const version of versions.reverse()) {
+    const dir = join(root, version);
+    const receiptPath = join(dir, ".framekit-component.json");
+    if (!existsSync(receiptPath)) continue;
+    try {
+      const receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as {
+        component?: string;
+        version?: string;
+        files?: Array<{ path?: string }>;
+      };
+      if (receipt.component !== "kokoro") continue;
+      const files = (receipt.files ?? [])
+        .map((file) => file.path)
+        .filter((path): path is string => typeof path === "string");
+      const missing = files.filter((path) => {
+        const full = join(dir, path);
+        return !existsSync(full) || !statSync(full).isFile();
+      });
+      return {
+        version: String(receipt.version ?? version),
+        dir,
+        files,
+        missing,
+        present: missing.length === 0 && files.length > 0,
+      };
+    } catch {
+      // try the next version folder
+    }
+  }
+  return null;
+}
+
 export function hyperframesCliPath(): string {
   return (
     process.env.FRAMEKIT_HYPERFRAMES_CLI ??
@@ -256,6 +309,14 @@ export function preflightHfArgs(
       code: "offline_command",
       message: `\`framekit hf ${command}\` is not available in offline Framekit sessions`,
       hint: "Use local HyperFrames commands only (lint, check, snapshot, render, timeline, info).",
+    };
+  }
+  if (command === "tts") {
+    return {
+      ok: false,
+      code: "offline_command",
+      message: "`framekit hf tts` is not available — use `framekit tts`",
+      hint: 'Run `framekit tts "text" --output assets/voice/<name>.wav` (Framekit\'s local Kokoro engine). Python kokoro-onnx is never used.',
     };
   }
   if (BROWSER_COMMANDS.has(command) && !components.chromePath) {

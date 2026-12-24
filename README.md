@@ -4,19 +4,19 @@ Framekit is a native desktop studio for agent-made video, built with [Rune](http
 
 The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
 
-**Status:** Phase 5 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), and **Templates**: four original HyperFrames templates (Launch Promo, Social Reel, Kinetic Title, List Explainer) with real covers/playable previews, a searchable/filterable gallery, looping detail preview, typed use-template form with media pickers, safe value baking into cloned projects, template-aware agent context and `framekit template info`. TTS and music arrive in their planned phases. See [docs/adr](docs/adr), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
+**Status:** Phase 6 complete — the Rune desktop studio now includes the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates with covers/previews, gallery, typed use-template form, value baking, template-aware context, `framekit template info`) and **Local TTS**: one-click Kokoro-82M q8 ONNX install (32 SHA-256-pinned files, verify/repair/remove), 28 English voices with `af_heart` default, native audio previews, a script composer with speed control and generated-result playback, `framekit tts` CLI, template-aware context and `framekit tts` guidance, agent context/change notes for TTS, and voiceover insertion into projects as root `<audio class="clip">` clips with `assets/voice/*.wav` + `.json` metadata and timeline voice tracks. Music and timeline editing arrive in their planned phases. See [docs/adr](docs/adr), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
 ```text
 apps/
-  desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock/Project issues, Templates + Skills + Agents screens, export, settings, onboarding, media + agent supervisors; resources include fonts, system prompt, bundled skills and four templates
+  desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock/Project issues/voiceover dialog, Templates + Voices + Skills + Agents screens, export, settings, onboarding, media + agent + tts supervisors; resources include fonts, system prompt, bundled skills, four templates and the Kokoro voice catalog
   web/       React Router 8 + Tailwind v4 + shadcn/ui + Outfit site (worker framekit-web)
   api/       Hono 5 API (worker framekit-api)
 crates/
-  framekit-core/  Pure Rust domain crate: paths, settings v3, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, templates, agent context, agent prefs, setup, diagnostics, tokens
+  framekit-core/  Pure Rust domain crate: paths, settings v4, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, templates, tts, voiceover, agent context, agent prefs, setup, diagnostics, tokens
 services/
-  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts), `framekit` CLI (skill/hf/look/render/project/template + shims), IPC, Phase 0 spikes
+  runtime/   @framekit/runtime (Node 24): stdio JSON-RPC media-host (HyperFrames render/check/lint/look, audio), agent-host (ACP harness detection, auth, catalogs, sessions, permissions, context/compaction, transcripts), tts-host (offline Kokoro-82M q8 synthesis, preview cache, chunking, PCM16 WAV), `framekit` CLI (skill/hf/look/render/project/template/tts + shims), IPC, Phase 0 spikes
 design/      tokens.json — single source for Rust and CSS design tokens
 scripts/     design token generator, HyperFrames skills sync/lock verifier, template preview renderer, future license helpers
 docs/adr/    Architecture decision records
@@ -26,6 +26,7 @@ docs/snapshots/phase-3/  Reviewed Agents/dock/chat/permission/model-picker snaps
 docs/snapshots/phase-4/  Reviewed Skills/dock-skills/issues-dialog snapshots
 docs/snapshots/phase-5/  Reviewed Templates gallery/detail/form/empty/error snapshots
 docs/templates.md         Template authoring, variable schema, clone semantics and previews
+docs/tts.md               Local Kokoro TTS component, voice catalog, tts-host, CLI, voiceovers
 docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
 docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
@@ -73,7 +74,7 @@ Run from the repository root unless noted:
 
 ### Desktop scenes and reference snapshots
 
-Headless scenes (`--list-scenes` prints them): Phase 1 shell scenes (`home-empty`, `home-projects`, `home-broken`, `project`, `templates`, `voices`, `skills`, `agents`, `settings`, `onboarding`, `onboarding-step2`, `onboarding-step3`, `new-project`, `rename`, `confirm-delete`, `toast`) plus Phase 2 (`workspace-no-engine`, `workspace-installing`, `workspace-no-preview`, `workspace-preview`, `workspace-playing`, `workspace-rendering`, `workspace-stale`, `workspace-error`, `export-dialog`, `export-progress`, `settings-components`, `settings-components-installed`, `onboarding-engine`) and Phase 3 (`agents-signing-in`, `agents-diagnostics`, `agents-error`, `onboarding-agent`, `settings-agents`, `dock-empty`, `dock-chat`, `dock-streaming`, `dock-permission`, `dock-model-picker`, `dock-signed-out`, `dock-missing`, `dock-outdated`, `dock-error`, `dock-crash`), Phase 4 (`skills-hyperframes`, `skills-extras`, `skills-disabled`, `skills-empty-extras`, `dock-skills-popover`, `dock-project-updated`, `issues-dialog`, `issues-unavailable`) and Phase 5 (`templates-detail`, `templates-social`, `templates-list-detail`, `templates-filter`, `templates-form`, `templates-form-errors`, `templates-form-media`, `templates-form-large`, `templates-empty`, `templates-error`). The bare `agents`, `skills` and `templates` scenes render the real Agents, Skills and Templates screens.
+Headless scenes (`--list-scenes` prints them): Phase 1 shell scenes (`home-empty`, `home-projects`, `home-broken`, `project`, `templates`, `voices`, `skills`, `agents`, `settings`, `onboarding`, `onboarding-step2`, `onboarding-step3`, `new-project`, `rename`, `confirm-delete`, `toast`) plus Phase 2 (`workspace-no-engine`, `workspace-installing`, `workspace-no-preview`, `workspace-preview`, `workspace-playing`, `workspace-rendering`, `workspace-stale`, `workspace-error`, `export-dialog`, `export-progress`, `settings-components`, `settings-components-installed`, `onboarding-engine`) and Phase 3 (`agents-signing-in`, `agents-diagnostics`, `agents-error`, `onboarding-agent`, `settings-agents`, `dock-empty`, `dock-chat`, `dock-streaming`, `dock-permission`, `dock-model-picker`, `dock-signed-out`, `dock-missing`, `dock-outdated`, `dock-error`, `dock-crash`), Phase 4 (`skills-hyperframes`, `skills-extras`, `skills-disabled`, `skills-empty-extras`, `dock-skills-popover`, `dock-project-updated`, `issues-dialog`, `issues-unavailable`) and Phase 5 (`templates-detail`, `templates-social`, `templates-list-detail`, `templates-filter`, `templates-form`, `templates-form-errors`, `templates-form-media`, `templates-form-large`, `templates-empty`, `templates-error`) and Phase 6 (`voices-missing`, `voices-installing`, `voices-repair`, `voices-preview`, `voices-generating`, `voices-result`, `voices-error`, `voices-remove-confirm`, `voiceover-dialog`, `voiceover-result`, `voiceover-unavailable`, `home-setup-voice`). The bare `agents`, `skills`, `templates` and `voices` scenes render the real Agents, Skills, Templates and Voices screens.
 
 Use an isolated data folder for snapshots so they never touch your real library:
 
@@ -111,6 +112,7 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - `apps/desktop/src/agent_tests.rs` — Phase 3 tests (`p3_*`): Agents/onboarding/settings wiring, dock layout/resize/collapse/shortcut, model picker, chat/tool/plan/permission/crash views, transcript restore, and a real desktop→agent-host roundtrip against the fake ACP harness.
 - `apps/desktop/src/phase4_tests.rs` — Phase 4 tests (`p4_*`): bundled catalogue/lock, folder install/enable/remove, Skills screen clicks, context payload, issues lint/check events, watcher timeline refresh, dock skills panel/notice, layout fit.
 - `apps/desktop/src/phase5_tests.rs` — Phase 5 tests (`p5_*`): gallery/filter/detail/empty/error, form validation/media copy/clone → workspace with pre-filled agent prompt, Escape/Enter, large-form scroll, scene fit.
+- `apps/desktop/src/phase6_tests.rs` — Phase 6 tests (`p6_*`): Voices screen states/search/default/speed/remove/setup/onboarding/settings wiring, voiceover insertion into a workspace project (clip, lanes, duration extension, rollback), dialog prefill/Escape/unavailable, and a real tts-host roundtrip (generate → preview cache → insert) when the cached Kokoro model is available.
 
 ### Data and project folders
 
@@ -162,6 +164,14 @@ Reviewed reference snapshots live in [`docs/snapshots/phase-1/`](docs/snapshots/
 - **Clone:** values are baked into root `data-composition-variables` and safe fallbacks (HTML/JSON escaped), written to `.framekit/template.json`, and listed in AGENTS.md; source templates are never modified. Project metadata carries `template: {id, name, version}`.
 - **Agent loop:** `<framekit_context>` lists template values and change notes report template value changes; after cloning the workspace opens with the agent dock expanded and the template prompt pre-filled in the composer (not sent). `framekit template info [--json]` reads the record.
 
+### Local TTS and voiceovers (Phase 6)
+
+- **Component:** managed `kokoro` component (Kokoro-82M q8 ONNX, pinned HF revision, 32 files: 4 model/tokenizer + 28 voice `.bin`s) at `<dataDir>/runtime/components/kokoro/1.0.0/` with per-file SHA-256, progress/cancel, verify/repair/remove. Manifest adds multi-file component support and `.hf.co`/`huggingface.co` hosts. See [docs/tts.md](docs/tts.md).
+- **`tts-host`:** Node 24 sidecar loads `kokoro-js` fully offline with the `patches/kokoro-js@1.2.1.patch` voices-dir patch (`FRAMEKIT_KOKORO_VOICES_DIR`), chunks scripts under 600 chars/120 words, synthesizes with 180 ms pauses, writes canonical 24 kHz mono PCM16 WAV without FFmpeg, caches previews under `tts-cache/previews/`, and supports cooperative cancel.
+- **Voices screen:** missing hero with one-click install, installing progress/cancel, repair card, installed status (Verify/Remove), searchable voice library (28 English voices grouped by language, recommended/default badges, per-voice preview with cache), composer (default voice, speed presets + slider, script count, generate/cancel progress, result playback, project picker + start seconds + insert). Settings gains a Voice card; Home/onboarding show real voice readiness.
+- **Workspace dialog:** `Voiceover…` opens a composer at the playhead (template `voiceover_script` prefill; blocked state opens Voices). Insertion adds a root-level `<audio class="clip">` before the root closing tag, copies the WAV + sidecar JSON to `assets/voice/`, chooses/reuses a non-overlapping track lane, extends root/project duration when needed, and refreshes workspace timeline/waveform/lint/preview.
+- **Agent/CLI:** `framekit tts` (`--voice default`, `--speed`, `--output`, `--text-file`, `--metadata`, `--list-voices`, `--json`), blocked `framekit hf tts`, context `TTS:` lines + change notes, and patched vendored `media-use` TTS guidance.
+
 ### Phase 0 spikes
 
 Spikes live under `services/runtime/spikes/` and are documented in `docs/adr/`:
@@ -197,6 +207,7 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/snapshots/phase-4](docs/snapshots/phase-4) — reviewed Skills/issues/dock snapshots
 - [docs/snapshots/phase-5](docs/snapshots/phase-5) — reviewed Templates gallery/detail/form/empty/error snapshots
 - [docs/templates.md](docs/templates.md) — template authoring, variable schema, cloning and previews
+- [docs/tts.md](docs/tts.md) — local Kokoro TTS component/voices, tts-host, CLI and voiceover insertion
 - [docs/skills.md](docs/skills.md) — skills system and authoring guide
 - [docs/cli.md](docs/cli.md) — agent-facing CLI reference
 - [docs/adr/0001-desktop-rune.md](docs/adr/0001-desktop-rune.md)
@@ -210,3 +221,4 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0009-agent-host.md](docs/adr/0009-agent-host.md)
 - [docs/adr/0010-skills-context-loop.md](docs/adr/0010-skills-context-loop.md)
 - [docs/adr/0011-templates.md](docs/adr/0011-templates.md)
+- [docs/adr/0012-tts-host.md](docs/adr/0012-tts-host.md)

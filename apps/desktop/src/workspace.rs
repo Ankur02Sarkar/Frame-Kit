@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use framekit_core::components::{
     CHROMIUM_COMPONENT, ComponentError, ComponentStatus, FFMPEG_COMPONENT, InstallOptions,
-    InstallProgress, InstalledComponent, sha256_file,
+    InstallProgress, InstalledComponent, KOKORO_COMPONENT, sha256_file,
 };
 use framekit_core::exports::{
     ExportHistory, ExportQuality, ExportRecord, append_export_record, load_export_history,
@@ -555,12 +555,15 @@ impl AppState {
     pub fn refresh_setup(&mut self) {
         let engine = self.engine_ready();
         let agent = self.agent_ready();
-        self.setup = framekit_core::setup::SetupStatus::from_states(engine, agent);
+        let voice = self.tts_ready();
+        self.setup = framekit_core::setup::SetupStatus::from_all(engine, agent, voice);
     }
 
     pub fn refresh_component_statuses(&mut self) {
         self.chromium_status = self.components.status(CHROMIUM_COMPONENT);
         self.ffmpeg_status = self.components.status(FFMPEG_COMPONENT);
+        self.kokoro_status = self.components.status(KOKORO_COMPONENT);
+        self.sync_tts_status();
         self.refresh_setup();
     }
 
@@ -568,6 +571,7 @@ impl AppState {
         match id {
             CHROMIUM_COMPONENT => self.chromium_status.is_installed(),
             FFMPEG_COMPONENT => self.ffmpeg_status.is_installed(),
+            KOKORO_COMPONENT => self.kokoro_status.is_installed(),
             _ => false,
         }
     }
@@ -576,6 +580,7 @@ impl AppState {
         match id {
             CHROMIUM_COMPONENT => &self.chromium_status,
             FFMPEG_COMPONENT => &self.ffmpeg_status,
+            KOKORO_COMPONENT => &self.kokoro_status,
             _ => &self.ffmpeg_status,
         }
     }
@@ -663,6 +668,9 @@ impl AppState {
         match self.components.remove(id) {
             Ok(()) => {
                 self.refresh_component_statuses();
+                if id == framekit_core::components::KOKORO_COMPONENT {
+                    self.tts_after_component_change();
+                }
                 let ready = self.engine_ready();
                 if let Some(ws) = &mut self.workspace {
                     ws.engine_ready = ready;
@@ -1262,9 +1270,15 @@ impl AppState {
             BackgroundEvent::ComponentDone { component, result } => {
                 self.component_install = None;
                 self.component_cancel = None;
+                if component == framekit_core::components::KOKORO_COMPONENT {
+                    self.tts_after_component_change();
+                }
                 match result {
                     Ok(installed) => {
                         self.refresh_component_statuses();
+                        if component == framekit_core::components::KOKORO_COMPONENT {
+                            self.tts_after_component_change();
+                        }
                         let name = self
                             .components
                             .component_def(&component)
@@ -2251,6 +2265,7 @@ pub fn fake_installed(component: &str, path: &str) -> ComponentStatus {
             .unwrap_or(std::path::Path::new("/"))
             .to_path_buf(),
         executables,
+        files: std::collections::BTreeMap::new(),
         total_bytes: 123_456_789,
     })
 }

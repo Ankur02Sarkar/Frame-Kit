@@ -116,7 +116,7 @@ Events include two fingerprint properties used to distinguish managed-sandbox ru
 ## Asset Preprocessing
 
 ```bash
-framekit hf tts
+framekit tts
 framekit hf transcribe
 framekit hf remove-background
 ```

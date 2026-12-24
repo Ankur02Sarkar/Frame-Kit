@@ -28,6 +28,7 @@ import {
   resolveSkill,
   skillFiles,
 } from "./skills.ts";
+import { commandTts } from "./tts.ts";
 
 export const CLI_VERSION = "0.1.0";
 
@@ -61,12 +62,25 @@ function parseArgs(args: string[]): ParsedArgs {
       project = arg.slice("--project=".length);
       continue;
     }
+    if (arg === "-o") {
+      const value = args[index + 1];
+      if (!value || value.startsWith("--")) {
+        throw rejected("-o needs a file path");
+      }
+      flags.set("output", value);
+      index += 1;
+      continue;
+    }
     if (
       arg === "--at" ||
       arg === "--out" ||
       arg === "--output" ||
       arg === "--quality" ||
-      arg === "--fps"
+      arg === "--fps" ||
+      arg === "--voice" ||
+      arg === "--speed" ||
+      arg === "--text-file" ||
+      arg === "--metadata"
     ) {
       const value = args[index + 1];
       if (!value || (value.startsWith("--") && arg !== "--at")) {
@@ -562,6 +576,9 @@ Usage:
   framekit hf <hyperframes args…>
   framekit look --at <seconds[,seconds…]> [--out <dir>] [--json] [--project <dir>]
   framekit render [--quality draft|looks|delivery] [--fps N] [--output <file>] [--json] [--project <dir>]
+  framekit tts <text | --text-file <file>> [--voice <id|default>] [--speed 0.5-2.0]
+               [--output <file.wav>] [--metadata <file.json>] [--json] [--project <dir>]
+  framekit tts --list-voices [--json]
 
 Exit codes: 0 ok · 1 validation/offline error · 2 missing component/engine · 3 skill not found/disabled
 `;
@@ -603,6 +620,7 @@ export async function main(argv: string[]): Promise<number> {
     }
     if (command === "look") return await commandLook(parsed);
     if (command === "render") return await commandRender(parsed);
+    if (command === "tts") return await commandTts(parsed);
     throw rejected(`unknown command: ${command}`, "Run `framekit --help`.");
   } catch (error) {
     if (error instanceof CliError) {

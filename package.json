@@ -38,5 +38,8 @@
     "apps/*",
     "packages/*",
     "services/*"
-  ]
+  ],
+  "patchedDependencies": {
+    "kokoro-js@1.2.1": "patches/kokoro-js@1.2.1.patch"
+  }
 }

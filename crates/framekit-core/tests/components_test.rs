@@ -158,6 +158,7 @@ fn manifest_for(url: String, zip: &[u8], sha: String) -> ComponentsManifest {
                 archive: ArchiveKind::Zip,
                 binary_name: None,
             }],
+            files: Vec::new(),
         }],
     }
 }
@@ -359,6 +360,43 @@ fn bundled_manifest_pins_https_artifacts_for_every_target() {
         manifest.component("chromium").unwrap().version,
         "158.0.8127.107"
     );
+
+    // Kokoro is a file-based component pinned to a Hugging Face revision.
+    let kokoro = manifest.component("kokoro").expect("kokoro component");
+    assert!(kokoro.artifacts.is_empty());
+    assert!(!kokoro.files.is_empty());
+    assert!(
+        kokoro
+            .source
+            .contains("1939ad2a8e416c0acfeecc08a694d14ef25f2231")
+    );
+    for file in &kokoro.files {
+        assert!(file.url.starts_with("https://"));
+        assert!(
+            file.url
+                .contains("1939ad2a8e416c0acfeecc08a694d14ef25f2231")
+        );
+        assert!(file.size_bytes > 0);
+        assert_eq!(file.sha256.len(), 64);
+        assert!(file.sha256.chars().all(|ch| ch.is_ascii_hexdigit()));
+        assert!(!file.path.starts_with('/') && !file.path.contains(".."));
+        let host = url::Url::parse(&file.url)
+            .expect("url")
+            .host_str()
+            .expect("host")
+            .to_string();
+        let host_lower = host.to_ascii_lowercase();
+        assert!(
+            manifest.allowed_hosts.iter().any(|entry| {
+                entry == &host
+                    || entry.strip_prefix('.').is_some_and(|suffix| {
+                        host_lower == suffix.to_ascii_lowercase()
+                            || host_lower.ends_with(&format!(".{}", suffix.to_ascii_lowercase()))
+                    })
+            }),
+            "{host} not allowed"
+        );
+    }
 }
 
 /// Opt-in real download test: `cargo test -p framekit-core --test components_test real_install

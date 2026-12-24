@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 3;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 4;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -45,13 +45,9 @@ pub enum Screen {
 }
 
 impl Screen {
+    /// Screens that used to be placeholders no longer carry a phase badge.
     pub fn phase_label(self) -> Option<&'static str> {
-        match self {
-            Self::Templates => Some("Phase 5"),
-            Self::Voices => Some("Phase 6"),
-            Self::Skills => Some("Phase 4"),
-            Self::Home | Self::Project | Self::Agents | Self::Settings => None,
-        }
+        None
     }
 }
 
@@ -83,6 +79,10 @@ pub struct AppSettings {
     pub harness_overrides: BTreeMap<String, String>,
     pub agent_dock_width: f32,
     pub agent_dock_collapsed: bool,
+    /// Default Kokoro TTS voice id (voiceovers use this unless overridden per project/request).
+    pub default_voice: String,
+    /// Default TTS speaking speed (0.5–2.0, 1.0 normal).
+    pub tts_speed: f32,
 }
 
 impl Default for AppSettings {
@@ -107,6 +107,8 @@ impl Default for AppSettings {
             harness_overrides: BTreeMap::new(),
             agent_dock_width: layout::AGENT_DOCK_WIDTH,
             agent_dock_collapsed: false,
+            default_voice: crate::tts::KOKORO_DEFAULT_VOICE.to_string(),
+            tts_speed: crate::tts::KOKORO_SPEED_DEFAULT,
         }
     }
 }
@@ -144,6 +146,17 @@ impl AppSettings {
             .retain(|key, value| !key.trim().is_empty() && !value.trim().is_empty());
         self.harness_overrides
             .retain(|key, value| !key.trim().is_empty() && !value.trim().is_empty());
+        if !crate::tts::VoiceCatalog::bundled().is_valid(self.default_voice.trim()) {
+            self.default_voice = crate::tts::KOKORO_DEFAULT_VOICE.to_string();
+        } else {
+            self.default_voice = self.default_voice.trim().to_string();
+        }
+        if !self.tts_speed.is_finite() {
+            self.tts_speed = crate::tts::KOKORO_SPEED_DEFAULT;
+        }
+        self.tts_speed = self
+            .tts_speed
+            .clamp(crate::tts::KOKORO_SPEED_MIN, crate::tts::KOKORO_SPEED_MAX);
         self
     }
 
@@ -528,8 +541,13 @@ mod tests {
         .expect("write v2");
         let loaded = SettingsStore::new(&path).load();
         assert!(loaded.warning.is_none());
-        assert_eq!(loaded.settings.schema_version, 3);
+        assert_eq!(loaded.settings.schema_version, SETTINGS_SCHEMA_VERSION);
         assert_eq!(loaded.settings.agent_harness, None);
+        assert_eq!(
+            loaded.settings.default_voice,
+            crate::tts::KOKORO_DEFAULT_VOICE
+        );
+        assert_eq!(loaded.settings.tts_speed, 1.0);
         assert_eq!(loaded.settings.agent_dock_width, layout::AGENT_DOCK_WIDTH);
         assert!(!loaded.settings.agent_dock_collapsed);
 

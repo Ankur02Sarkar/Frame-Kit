@@ -22,6 +22,7 @@ pub const COMPONENTS_MANIFEST_JSON: &str = include_str!("../resources/components
 pub const RECEIPT_FILE: &str = ".framekit-component.json";
 pub const CHROMIUM_COMPONENT: &str = "chromium";
 pub const FFMPEG_COMPONENT: &str = "ffmpeg";
+pub const KOKORO_COMPONENT: &str = "kokoro";
 
 #[derive(Clone, Debug)]
 pub enum ComponentError {
@@ -169,6 +170,19 @@ pub struct ArtifactDef {
     pub binary_name: Option<String>,
 }
 
+/// A standalone data file downloaded directly into the install folder (e.g. Kokoro model and
+/// voice files). Not tied to a platform target; the same files are used on every target.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ComponentFileDef {
+    pub id: String,
+    pub url: String,
+    /// Safe relative path inside the install folder (for example `voices/af_heart.bin`).
+    pub path: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentDef {
@@ -179,8 +193,12 @@ pub struct ComponentDef {
     pub source: String,
     /// Estimated total download + extracted footprint, used for the disk-space check.
     pub install_bytes: u64,
+    #[serde(default)]
     pub executables: Vec<String>,
+    #[serde(default)]
     pub artifacts: Vec<ArtifactDef>,
+    #[serde(default)]
+    pub files: Vec<ComponentFileDef>,
 }
 
 impl ComponentDef {
@@ -198,10 +216,17 @@ impl ComponentDef {
     }
 
     pub fn download_bytes(&self, target: Target) -> u64 {
-        self.artifacts_for(target)
+        let artifacts: u64 = self
+            .artifacts_for(target)
             .iter()
             .map(|artifact| artifact.size_bytes)
-            .sum()
+            .sum();
+        let files: u64 = self.files.iter().map(|file| file.size_bytes).sum();
+        artifacts + files
+    }
+
+    pub fn expected_file_paths(&self) -> Vec<String> {
+        self.files.iter().map(|file| file.path.clone()).collect()
     }
 }
 
@@ -287,6 +312,15 @@ pub struct ExecutableReceipt {
     pub sha256: String,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FileReceipt {
+    pub id: String,
+    pub path: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentReceipt {
@@ -297,6 +331,8 @@ pub struct ComponentReceipt {
     pub total_bytes: u64,
     pub artifacts: Vec<String>,
     pub executables: Vec<ExecutableReceipt>,
+    #[serde(default)]
+    pub files: Vec<FileReceipt>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -305,12 +341,18 @@ pub struct InstalledComponent {
     pub version: String,
     pub dir: PathBuf,
     pub executables: BTreeMap<String, PathBuf>,
+    /// Relative (posix) path -> absolute file path for manifest `files` entries.
+    pub files: BTreeMap<String, PathBuf>,
     pub total_bytes: u64,
 }
 
 impl InstalledComponent {
     pub fn executable(&self, name: &str) -> Option<&Path> {
         self.executables.get(name).map(PathBuf::as_path)
+    }
+
+    pub fn file(&self, relative: &str) -> Option<&Path> {
+        self.files.get(relative).map(PathBuf::as_path)
     }
 }
 
@@ -458,12 +500,50 @@ impl ComponentManager {
                 });
             }
         }
+        let mut files = BTreeMap::new();
+        for def in &component.files {
+            let normalized = def.path.replace('\\', "/");
+            let Some(entry) = receipt.files.iter().find(|file| file.path == normalized) else {
+                return Ok(ComponentStatus::RepairNeeded {
+                    reason: format!("receipt does not list {}", def.path),
+                });
+            };
+            if entry.size_bytes != def.size_bytes {
+                return Ok(ComponentStatus::RepairNeeded {
+                    reason: format!("{} has an unexpected size", def.path),
+                });
+            }
+            let path = dir.join(&normalized);
+            let metadata = match fs::metadata(&path) {
+                Ok(metadata) => metadata,
+                Err(_) => {
+                    return Ok(ComponentStatus::RepairNeeded {
+                        reason: format!("{} is missing", def.path),
+                    });
+                }
+            };
+            if metadata.len() != def.size_bytes {
+                return Ok(ComponentStatus::RepairNeeded {
+                    reason: format!("{} has an unexpected size", def.path),
+                });
+            }
+            if deep {
+                let actual = sha256_file(&path)?;
+                if !actual.eq_ignore_ascii_case(&def.sha256) {
+                    return Ok(ComponentStatus::RepairNeeded {
+                        reason: format!("{} failed checksum verification", def.path),
+                    });
+                }
+            }
+            files.insert(normalized, path);
+        }
         let total_bytes = receipt.total_bytes;
         Ok(ComponentStatus::Installed(InstalledComponent {
             component: component.id.clone(),
             version: component.version.clone(),
             dir,
             executables,
+            files,
             total_bytes,
         }))
     }
@@ -479,11 +559,24 @@ impl ComponentManager {
     ) -> Result<InstalledComponent, ComponentError> {
         let component = self.component_def(id)?;
         let artifacts = component.artifacts_for(self.target);
-        if artifacts.is_empty() {
+        let files_def = &component.files;
+        if artifacts.is_empty() && files_def.is_empty() {
             return Err(ComponentError::UnsupportedPlatform {
                 component: component.id.clone(),
                 target: self.target.as_str().to_string(),
             });
+        }
+        let mut validated_files: Vec<(&ComponentFileDef, PathBuf)> =
+            Vec::with_capacity(files_def.len());
+        for file in files_def {
+            let relative = safe_entry_path(&file.path)?;
+            if relative.as_os_str().is_empty() {
+                return Err(ComponentError::Manifest(format!(
+                    "file entry {} has an empty path",
+                    file.id
+                )));
+            }
+            validated_files.push((file, relative));
         }
         let final_dir = self.install_dir(id)?;
         let parent = final_dir
@@ -492,7 +585,12 @@ impl ComponentManager {
             .unwrap_or_else(|| self.components_dir.clone());
         fs::create_dir_all(&parent).map_err(|error| ComponentError::io(&parent, error))?;
 
-        let download_total: u64 = artifacts.iter().map(|artifact| artifact.size_bytes).sum();
+        let download_total: u64 = artifacts
+            .iter()
+            .map(|artifact| artifact.size_bytes)
+            .sum::<u64>()
+            + files_def.iter().map(|file| file.size_bytes).sum::<u64>();
+        let unit_count = artifacts.len() + files_def.len();
         let needed = component
             .install_bytes
             .max(download_total.saturating_mul(2));
@@ -516,12 +614,12 @@ impl ComponentManager {
         };
         let cleanup = || {
             let _ = fs::remove_dir_all(&staging);
-            for index in 0..artifacts.len() {
+            for index in 0..unit_count {
                 let _ = fs::remove_file(part_for(index));
             }
         };
         let _ = fs::remove_dir_all(&staging);
-        let artifact_count = artifacts.len();
+        let artifact_count = unit_count;
 
         let result = (|| -> Result<InstalledComponent, ComponentError> {
             fs::create_dir_all(&staging).map_err(|error| ComponentError::io(&staging, error))?;
@@ -542,10 +640,14 @@ impl ComponentManager {
                     artifact_index,
                     artifact_count,
                 });
-                download_artifact(
+                download_url(
                     &self.manifest,
-                    artifact,
-                    &part,
+                    DownloadTarget {
+                        url: &artifact.url,
+                        expected_size: artifact.size_bytes,
+                        expected_sha256: &artifact.sha256,
+                        part: &part,
+                    },
                     options,
                     cancel,
                     |downloaded, _total| {
@@ -609,6 +711,84 @@ impl ComponentManager {
                 artifact_hashes.push(artifact.sha256.clone());
             }
 
+            let mut file_receipts: Vec<FileReceipt> = Vec::with_capacity(validated_files.len());
+            for (offset, (file, relative)) in validated_files.iter().enumerate() {
+                if cancel.load(Ordering::SeqCst) {
+                    return Err(ComponentError::Cancelled);
+                }
+                let unit_index = artifacts.len() + offset;
+                let part = part_for(unit_index);
+                progress(InstallProgress {
+                    component: component.id.clone(),
+                    phase: InstallPhase::Downloading,
+                    downloaded_bytes: completed_bytes,
+                    total_bytes: download_total,
+                    percent: if download_total > 0 {
+                        (completed_bytes as f64 / download_total as f64 * 100.0) as f32
+                    } else {
+                        0.0
+                    },
+                    artifact_index: unit_index,
+                    artifact_count,
+                });
+                download_url(
+                    &self.manifest,
+                    DownloadTarget {
+                        url: &file.url,
+                        expected_size: file.size_bytes,
+                        expected_sha256: &file.sha256,
+                        part: &part,
+                    },
+                    options,
+                    cancel,
+                    |downloaded, _total| {
+                        let overall = completed_bytes + downloaded.min(file.size_bytes);
+                        let pct = if download_total > 0 {
+                            (overall as f64 / download_total as f64 * 100.0).min(100.0) as f32
+                        } else {
+                            0.0
+                        };
+                        progress(InstallProgress {
+                            component: component.id.clone(),
+                            phase: InstallPhase::Downloading,
+                            downloaded_bytes: overall,
+                            total_bytes: download_total,
+                            percent: pct,
+                            artifact_index: unit_index,
+                            artifact_count,
+                        });
+                    },
+                )?;
+                if cancel.load(Ordering::SeqCst) {
+                    let _ = fs::remove_file(&part);
+                    return Err(ComponentError::Cancelled);
+                }
+                let target = staging.join(relative);
+                if let Some(parent) = target.parent() {
+                    fs::create_dir_all(parent)
+                        .map_err(|error| ComponentError::io(parent, error))?;
+                }
+                fs::rename(&part, &target)
+                    .or_else(|_| {
+                        fs::copy(&part, &target)
+                            .map(|_| ())
+                            .and_then(|()| fs::remove_file(&part))
+                    })
+                    .map_err(|error| ComponentError::io(&target, error))?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt as _;
+                    let _ = fs::set_permissions(&target, fs::Permissions::from_mode(0o644));
+                }
+                completed_bytes += file.size_bytes;
+                file_receipts.push(FileReceipt {
+                    id: file.id.clone(),
+                    path: file.path.replace('\\', "/"),
+                    size_bytes: file.size_bytes,
+                    sha256: file.sha256.to_ascii_lowercase(),
+                });
+            }
+
             progress(InstallProgress {
                 component: component.id.clone(),
                 phase: InstallPhase::Finalizing,
@@ -653,6 +833,7 @@ impl ComponentManager {
                 total_bytes,
                 artifacts: artifact_hashes,
                 executables,
+                files: file_receipts,
             };
             let receipt_bytes = serde_json::to_vec_pretty(&receipt)
                 .map_err(|error| ComponentError::Archive(error.to_string()))?;
@@ -670,11 +851,17 @@ impl ComponentManager {
                 let rel = path.strip_prefix(&staging).unwrap_or(&path).to_path_buf();
                 installed_executables.insert(name, final_dir.join(rel));
             }
+            let mut installed_files = BTreeMap::new();
+            for (_, relative) in &validated_files {
+                let key = relative.to_string_lossy().replace('\\', "/");
+                installed_files.insert(key, final_dir.join(relative));
+            }
             Ok(InstalledComponent {
                 component: component.id.clone(),
                 version: component.version.clone(),
                 dir: final_dir.clone(),
                 executables: installed_executables,
+                files: installed_files,
                 total_bytes,
             })
         })();
@@ -726,21 +913,33 @@ impl ComponentManager {
     }
 }
 
-fn download_artifact(
+struct DownloadTarget<'a> {
+    url: &'a str,
+    expected_size: u64,
+    expected_sha256: &'a str,
+    part: &'a Path,
+}
+
+fn download_url(
     manifest: &ComponentsManifest,
-    artifact: &ArtifactDef,
-    part: &Path,
+    target: DownloadTarget<'_>,
     options: &InstallOptions,
     cancel: &AtomicBool,
     mut on_progress: impl FnMut(u64, u64),
 ) -> Result<(), ComponentError> {
+    let DownloadTarget {
+        url: url_str,
+        expected_size,
+        expected_sha256,
+        part,
+    } = target;
     let agent = ureq::AgentBuilder::new()
         .redirects(0)
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(120))
         .build();
-    let mut url = url::Url::parse(&artifact.url)
-        .map_err(|error| ComponentError::Http(format!("invalid URL {}: {error}", artifact.url)))?;
+    let mut url = url::Url::parse(url_str)
+        .map_err(|error| ComponentError::Http(format!("invalid URL {url_str}: {error}")))?;
     let existing = if options.resume && part.exists() {
         fs::metadata(part)
             .map(|metadata| metadata.len())
@@ -794,8 +993,8 @@ fn download_artifact(
         .header("content-length")
         .and_then(|value| value.parse::<u64>().ok())
         .map(|length| start_offset + length)
-        .unwrap_or(artifact.size_bytes)
-        .max(artifact.size_bytes);
+        .unwrap_or(expected_size)
+        .max(expected_size);
     let mut file = if append {
         fs::OpenOptions::new()
             .append(true)
@@ -830,10 +1029,10 @@ fn download_artifact(
     on_progress(downloaded, total);
 
     let actual = sha256_file(part)?;
-    if !actual.eq_ignore_ascii_case(&artifact.sha256) {
+    if !actual.eq_ignore_ascii_case(expected_sha256) {
         let _ = fs::remove_file(part);
         return Err(ComponentError::ChecksumMismatch {
-            expected: artifact.sha256.clone(),
+            expected: expected_sha256.to_string(),
             actual,
         });
     }
@@ -848,10 +1047,18 @@ fn validate_url(
     let host = url
         .host_str()
         .ok_or_else(|| ComponentError::Http("URL has no host".into()))?;
-    let allowed = manifest
-        .allowed_hosts
-        .iter()
-        .any(|entry| host.eq_ignore_ascii_case(entry) || entry == "*");
+    let allowed = manifest.allowed_hosts.iter().any(|entry| {
+        if entry == "*" {
+            return true;
+        }
+        if let Some(suffix) = entry.strip_prefix('.') {
+            let host_lower = host.to_ascii_lowercase();
+            let suffix_lower = suffix.to_ascii_lowercase();
+            host_lower == suffix_lower || host_lower.ends_with(&format!(".{suffix_lower}"))
+        } else {
+            host.eq_ignore_ascii_case(entry)
+        }
+    });
     if !allowed {
         return Err(ComponentError::HostNotAllowed(host.to_string()));
     }

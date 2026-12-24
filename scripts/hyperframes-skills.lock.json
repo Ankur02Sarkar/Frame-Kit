@@ -9,6 +9,10 @@
     {
       "id": "framekit-offline-cli-v1",
       "description": "Rewrite npx hyperframes to framekit hf, remove plugin/usage-beacon/community-install lines from SKILL.md, inject the offline Framekit CLI note."
+    },
+    {
+      "id": "framekit-tts-override-v1",
+      "description": "Rewrite hyperframes/framekit hf tts to framekit tts in markdown, replace Python kokoro-onnx install instructions with the Framekit Kokoro component note and inject Framekit local-TTS notes into media-use SKILL.md and TTS reference docs."
     }
   ],
   "licenseSha256": "4259155fb06f127687ee7b0a8a3682d45132db0f2da26cbc0b7a2d1e796436b8",
@@ -27,7 +31,7 @@
     "hyperframes-cli/references/lint-validate-inspect.md": "1e35e5047589f5e5ce3255dd43e4e09c8fe68b7291a87dada8a6e8e080f511b3",
     "hyperframes-cli/references/preview-render.md": "ef0adfcf4224ebd36f48920ac69efc562a113a55f230aae8ddeb8b4d4b2aa63f",
     "hyperframes-cli/references/unattended.md": "ce3ca24e1a4dd4c3b41435ef8628d93493477af64a9bf9feac57b263d75881a0",
-    "hyperframes-cli/references/upgrade-info-misc.md": "a8ab7644d2f8554d6b203bb5d2861f91b40f1932ed7ca9f640bea4e07b899580",
+    "hyperframes-cli/references/upgrade-info-misc.md": "c4bf2893b16597963b09a433ab5a1a87d6c9cc2bbfad0fa25d16502491d70408",
     "hyperframes-registry/SKILL.md": "08886eef00db52d756f2ab753d572a3be494bffea00ba36ffee10b4d90729a6e",
     "hyperframes-registry/examples/add-block.md": "4e244daefc958fc24b86507867607ea0b33a8b21377bf476ecf87ea1067c9958",
     "hyperframes-registry/examples/add-component.md": "ec9262c06c3a3b2c392827a11d0e4c0b5e5ab02054c66856928f6ddf2fd60b26",
@@ -131,7 +135,7 @@
     "hyperframes/scripts/plugin-cli.mjs": "66bb9a63f4d3e613db278a61e8b5410ed4654f692e16fc7fa13635786dc26919",
     "hyperframes/scripts/plugin-cli.test.mjs": "796d6cf80c6991a7a49d5f93c3da8460f246b8f3fec403a345f0f106cf25dfb9",
     "media-use/.gitignore": "a299ec0fcdb6bc6670cf9fb22eefe3fcc37730e2e554b7f54e25de88be1ede02",
-    "media-use/SKILL.md": "81b5866b733d543f354e0e7ff363dc6a49f2b944ccb4d34bd489e50d9a506f86",
+    "media-use/SKILL.md": "fae5100e38e942e9a92b0cb1ca7e73ba5119d3818247cdbec07dd7cea8bae2f3",
     "media-use/audio/assets/sfx/CREDITS.md": "79590c7738b0427b10f362f76b02cfd2643158a40e1d5fd787f9ac6b33bcf4ce",
     "media-use/audio/assets/sfx/chime.mp3": "74823b1b27703c56e0652db838f503c150ce9c2442d47d27430af3d5121d6d12",
     "media-use/audio/assets/sfx/click-soft.mp3": "075e17bdac5c13662a1c9530050e0046f81d4138e00eb3bf30427a7b4404103d",
@@ -158,11 +162,11 @@
     "media-use/audio/references/captions/motion.md": "ee1b89fc53e7433e1c1192c24e09365a3894bae653d8061c2bbc4202c097250f",
     "media-use/audio/references/captions/transcript-handling.md": "c2d8987195ce6513dedea4220a12e9db87a5d9205f847fd42ee707517237c2e1",
     "media-use/audio/references/remove-background.md": "a3e8c0e93310b0c4b9c30ca2a0656dd0fd3ed4d7e7910529e14c805361ee24b8",
-    "media-use/audio/references/requirements.md": "36c25d7e5254e9e76498d56e8fda884e06db8e563f04fe507e440b4fc7ee4693",
+    "media-use/audio/references/requirements.md": "cfe56d0b1707fd597d1a4fe0343061eb0043068dabe13e42783d5508eee8d900",
     "media-use/audio/references/sfx.md": "8c1a4c7dbb4505034c519d9043092803634d47c0825d9653b2bec8a325481d20",
     "media-use/audio/references/transcribe.md": "1ff606df0e91c787cb95e7d9d056e6b7b29a1a8c933d9aa9bf2ada708feb7c9c",
-    "media-use/audio/references/tts-to-captions.md": "5a9bd83ceabe3f35a9699ddd43344e409d6c2377f56cb7baff2abd5d59ebb35b",
-    "media-use/audio/references/tts.md": "2084dbd1b012fa442a8ef3d2fa0d87fde1cfacc5e32038244d7bb6bd26e516b9",
+    "media-use/audio/references/tts-to-captions.md": "09ca92305a2c64c99d386c6c611ba6e00f62d9c8785abc07d5632f9d1e96c7d3",
+    "media-use/audio/references/tts.md": "f295cc52bf19a4644ad413d8dcfa765772c6d01fe29f084f86ffe007c1738ff2",
     "media-use/audio/scripts/audio.mjs": "34a015c06d42daca47f791bf317679e5e5303b370e8f87092c0026219c8f3fd7",
     "media-use/audio/scripts/audio.test.mjs": "d993d5121c1410e84431421d2a05c4d79e6a19de548d260ceac2b0cfb6ea5020",
     "media-use/audio/scripts/carve.mjs": "fe85ed38b0176f158c77b74f10aedee6c7c1229173bc5e0c9c9082bc9f82e81d",
@@ -231,7 +235,7 @@
     "media-use/references/mixing.md": "53fa6e99238480d406bf29bc9204a7f1702bab6a4a1dd0713491fc6d332b6046",
     "media-use/references/operations.md": "bf759f0c29c67dccfac4c77b87b5f17c13bc7d0bb4206f238274e2f7700925c1",
     "media-use/references/resolve.md": "b2008706f9610e94e2c2fcc9fbf0a20dd345ec73e631f1b641397ef4425b7b8b",
-    "media-use/references/setup-providers.md": "558ccdbfa8f1df009e0074dfca4df80ab3358ccb4888888da4d1c29af102543b",
+    "media-use/references/setup-providers.md": "2c87f7c6e1c5cf8b0bb6c0157c37f3c99ab9311457c884a36dd5ca227aaa9ac7",
     "media-use/references/telemetry-dashboard.md": "bdc30ad1ff84ebe7f5ca835acb9f47b33717e041ea79b41c6f0db489b86094a7",
     "media-use/scripts/audio-duck.mjs": "829ec336c53c25b2629ef551cb990264e478a3a131a43a90d50f474de47ed741",
     "media-use/scripts/compatibility.test.mjs": "3263a2e82b06560d2c0ea9f7e41b3fe46bec624b70c539ccb121b880dae2250e",

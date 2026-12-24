@@ -21,6 +21,9 @@ export interface TtsContext {
   installed: boolean;
   status: string;
   defaultVoice?: string | null;
+  engine?: string | null;
+  voiceName?: string | null;
+  voicesCount?: number | null;
 }
 
 export interface ContextTemplateValue {
@@ -160,6 +163,13 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
       status:
         typeof ttsRaw.status === "string" ? ttsRaw.status : "not installed",
       defaultVoice: stringOrNull(ttsRaw.defaultVoice),
+      engine: stringOrNull(ttsRaw.engine),
+      voiceName: stringOrNull(ttsRaw.voiceName),
+      voicesCount:
+        typeof ttsRaw.voicesCount === "number" &&
+        Number.isFinite(ttsRaw.voicesCount)
+          ? ttsRaw.voicesCount
+          : null,
     },
     references,
     selection: stringOrNull(snapshotRaw.selection),
@@ -209,11 +219,24 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
   lines.push(
     "Mandatory: every video task must load `framekit/hyperframes` first (plus any relevant HyperFrames sibling skills) with `framekit skill get <uid>` before writing or editing composition HTML.",
   );
-  lines.push(
-    snapshot.tts.installed
-      ? `TTS: installed${snapshot.tts.defaultVoice ? ` (default voice: ${snapshot.tts.defaultVoice})` : ""}`
-      : `TTS: Not installed (${snapshot.tts.status}); do not offer voiceovers yet`,
-  );
+  if (snapshot.tts.installed) {
+    const engine = snapshot.tts.engine ?? "Kokoro-82M q8";
+    const voice = snapshot.tts.defaultVoice
+      ? `${snapshot.tts.defaultVoice}${snapshot.tts.voiceName ? ` (${snapshot.tts.voiceName})` : ""}`
+      : "no default voice";
+    const voices =
+      typeof snapshot.tts.voicesCount === "number"
+        ? ` · ${snapshot.tts.voicesCount} English voices`
+        : "";
+    lines.push(`TTS: installed · ${engine} · default voice ${voice}${voices}`);
+    lines.push(
+      'TTS command: framekit tts "text" --voice default --output assets/voice/<name>.wav --json (or omit --voice for the default). Insert voiceovers as a root-level <audio id="voice-…" class="clip" src="assets/voice/…" data-start="0" data-duration="<seconds>" data-track-index="<free lane>" data-volume="1"></audio>. Never run `npx hyperframes tts` or `framekit hf tts`.',
+    );
+  } else {
+    lines.push(
+      `TTS: Not installed (${snapshot.tts.status}). Do not promise voiceovers; tell the user to install Kokoro in Voices.`,
+    );
+  }
   if (snapshot.references.length === 0) {
     lines.push("References: none");
   } else {
@@ -272,13 +295,16 @@ export function contextChangeLines(
       lines.push(`Skill updated: ${uid}`);
     }
   }
-  if (
-    previous.tts.installed !== next.tts.installed ||
-    previous.tts.defaultVoice !== next.tts.defaultVoice
-  ) {
+  if (previous.tts.installed !== next.tts.installed) {
     lines.push(
       `TTS: ${previous.tts.installed ? "installed" : "not installed"} → ${next.tts.installed ? (next.tts.defaultVoice ?? "installed") : "not installed"}`,
     );
+  } else if (previous.tts.defaultVoice !== next.tts.defaultVoice) {
+    lines.push(
+      `TTS default voice: ${previous.tts.defaultVoice ?? "none"} → ${next.tts.defaultVoice ?? "none"}`,
+    );
+  } else if (previous.tts.status !== next.tts.status) {
+    lines.push(`TTS status: ${previous.tts.status} → ${next.tts.status}`);
   }
   const prevRefs = previous.references.map((reference) => reference.path);
   const nextRefs = next.references.map((reference) => reference.path);

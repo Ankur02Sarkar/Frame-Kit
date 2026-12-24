@@ -361,7 +361,7 @@ fn p4_skills_context_payload_tracks_skills_references_and_selection() {
             .block
             .contains("Mandatory: every video task must load `framekit/hyperframes` first")
     );
-    assert!(first.block.contains("TTS: Not installed (Phase 6)"));
+    assert!(first.block.contains("TTS: Not installed (not installed)"));
     assert!(first.block.contains("References: none"));
     assert!(first.block.contains("Timeline selection: none"));
 

@@ -300,6 +300,16 @@ fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
         )
         .child(issues_pill(ws, p))
         .child(status)
+        .child(
+            widgets::secondary_button(
+                "Voiceover…",
+                Some(&icons::MIC),
+                k,
+                *p,
+                |s: &mut AppState, _| s.open_voiceover_dialog(),
+            )
+            .key("workspace-voiceover"),
+        )
         .child(right)
 }
 

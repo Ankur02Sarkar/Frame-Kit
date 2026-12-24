@@ -41,6 +41,12 @@ pub struct TtsContext {
     pub installed: bool,
     pub status: String,
     pub default_voice: Option<String>,
+    #[serde(default)]
+    pub engine: Option<String>,
+    #[serde(default)]
+    pub voice_name: Option<String>,
+    #[serde(default)]
+    pub voices_count: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -215,20 +221,34 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
     }
     out.push_str(SkillCatalogue::policy_line());
     out.push('\n');
-    let tts = if snapshot.tts.installed {
-        snapshot
+    if snapshot.tts.installed {
+        let engine = snapshot
             .tts
-            .default_voice
-            .as_ref()
-            .map(|voice| format!("installed (default voice: {voice})"))
-            .unwrap_or_else(|| "installed".to_string())
+            .engine
+            .clone()
+            .unwrap_or_else(|| "Kokoro-82M q8".into());
+        let voice = match (&snapshot.tts.default_voice, &snapshot.tts.voice_name) {
+            (Some(id), Some(name)) => format!("{id} ({name})"),
+            (Some(id), None) => id.clone(),
+            (None, _) => "no default voice".into(),
+        };
+        let voices = snapshot
+            .tts
+            .voices_count
+            .map(|count| format!(" · {count} English voices"))
+            .unwrap_or_default();
+        out.push_str(&format!(
+            "TTS: installed · {engine} · default voice {voice}{voices}\n"
+        ));
+        out.push_str(
+            "TTS command: framekit tts \"text\" --voice default --output assets/voice/<name>.wav --json (or omit --voice for the default). Insert voiceovers as a root-level <audio id=\"voice-…\" class=\"clip\" src=\"assets/voice/…\" data-start=\"0\" data-duration=\"<seconds>\" data-track-index=\"<free lane>\" data-volume=\"1\"></audio>. Never run `npx hyperframes tts` or `framekit hf tts`.\n",
+        );
     } else {
-        format!(
-            "Not installed ({}); do not offer voiceovers yet",
+        out.push_str(&format!(
+            "TTS: Not installed ({}). Do not promise voiceovers; tell the user to install Kokoro in Voices.\n",
             snapshot.tts.status
-        )
-    };
-    out.push_str(&format!("TTS: {tts}\n"));
+        ));
+    }
     if snapshot.references.is_empty() {
         out.push_str("References: none\n");
     } else {
@@ -250,7 +270,7 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
     out
 }
 
-/// Builds the current context for a project. TTS is intentionally "Not installed" until Phase 6.
+/// Builds the current context for a project, including real local TTS availability.
 pub fn build_agent_context(
     project_dir: &Path,
     data_dir: &Path,
@@ -285,6 +305,48 @@ pub fn build_agent_context(
             })
             .collect(),
     });
+    let tts_context = {
+        let catalog = crate::tts::VoiceCatalog::from_resources(app_resources);
+        let app_settings = crate::settings::SettingsStore::new(data_dir.join("settings.json"))
+            .load()
+            .settings;
+        let state = crate::tts::detect_tts_status(data_dir);
+        match state {
+            crate::tts::TtsState::Installed { voice_count, .. } => {
+                let voice = crate::tts::resolve_voice(
+                    &catalog,
+                    None,
+                    meta.default_voice.as_deref(),
+                    Some(&app_settings.default_voice),
+                );
+                let info = catalog.voice(&voice);
+                TtsContext {
+                    installed: true,
+                    status: "installed".into(),
+                    default_voice: Some(voice),
+                    engine: Some(catalog.engine.clone()),
+                    voice_name: info.map(|voice| voice.name.clone()),
+                    voices_count: Some(voice_count as u32),
+                }
+            }
+            crate::tts::TtsState::RepairNeeded { reason } => TtsContext {
+                installed: false,
+                status: format!("repair needed: {reason}"),
+                default_voice: None,
+                engine: Some(catalog.engine.clone()),
+                voice_name: None,
+                voices_count: None,
+            },
+            crate::tts::TtsState::Missing => TtsContext {
+                installed: false,
+                status: "not installed".into(),
+                default_voice: None,
+                engine: Some(catalog.engine.clone()),
+                voice_name: None,
+                voices_count: None,
+            },
+        }
+    };
     let snapshot = ContextSnapshot {
         project_id: meta.id.clone(),
         name: meta.name.clone(),
@@ -294,11 +356,7 @@ pub fn build_agent_context(
         fps: meta.fps,
         duration: meta.duration,
         skills,
-        tts: TtsContext {
-            installed: false,
-            status: "Phase 6".to_string(),
-            default_voice: None,
-        },
+        tts: tts_context,
         references,
         selection: selection.map(str::to_string),
         model: model.map(str::to_string),
@@ -390,19 +448,32 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
         }
     }
     if previous.tts != next.tts {
-        lines.push(format!(
-            "TTS: {} → {}",
-            if previous.tts.installed {
-                "installed"
-            } else {
-                "not installed"
-            },
-            if next.tts.installed {
-                next.tts.default_voice.as_deref().unwrap_or("installed")
-            } else {
-                "not installed"
-            }
-        ));
+        if previous.tts.installed != next.tts.installed {
+            lines.push(format!(
+                "TTS: {} → {}",
+                if previous.tts.installed {
+                    "installed"
+                } else {
+                    "not installed"
+                },
+                if next.tts.installed {
+                    next.tts.default_voice.as_deref().unwrap_or("installed")
+                } else {
+                    "not installed"
+                }
+            ));
+        } else if previous.tts.default_voice != next.tts.default_voice {
+            lines.push(format!(
+                "TTS default voice: {} → {}",
+                previous.tts.default_voice.as_deref().unwrap_or("none"),
+                next.tts.default_voice.as_deref().unwrap_or("none")
+            ));
+        } else if previous.tts.status != next.tts.status {
+            lines.push(format!(
+                "TTS status: {} → {}",
+                previous.tts.status, next.tts.status
+            ));
+        }
     }
     let prev_refs: Vec<&str> = previous
         .references
@@ -530,7 +601,7 @@ mod tests {
                 .contains("Project: Context Film (16:9, 1920x1080, 30 fps, 10 s)")
         );
         assert!(first.block.contains(K_POLICY));
-        assert!(first.block.contains("TTS: Not installed (Phase 6)"));
+        assert!(first.block.contains("TTS: Not installed (not installed)"));
         assert!(first.block.contains("Timeline selection: none"));
         assert!(first.block.contains("</framekit_context>"));
         let _ = fs::remove_dir_all(root);

@@ -730,8 +730,8 @@ test("terminal sign-in launches argv safely, polls to ready and handles timeout/
         initParams(join(timeoutRoot, "data"), {
           searchDirs: [timeoutBin],
           terminalOpener: makeTerminalOpener(timeoutRoot),
-          signInPollMs: 40,
-          signInTimeoutMs: 120,
+          signInPollMs: 150,
+          signInTimeoutMs: 600,
         }),
       );
       await timeoutClient.request("harness.scan", {});

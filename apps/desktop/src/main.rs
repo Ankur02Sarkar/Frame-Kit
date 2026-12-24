@@ -10,6 +10,8 @@ mod agent;
 mod agent_state;
 mod skills_state;
 mod templates_state;
+mod tts;
+mod tts_state;
 
 #[cfg(test)]
 mod agent_tests;
@@ -22,6 +24,8 @@ mod menu;
 mod phase4_tests;
 #[cfg(test)]
 mod phase5_tests;
+#[cfg(test)]
+mod phase6_tests;
 mod state;
 #[cfg(test)]
 mod tests;

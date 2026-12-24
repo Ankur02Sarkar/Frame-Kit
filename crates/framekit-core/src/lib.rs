@@ -25,6 +25,8 @@ pub mod store;
 pub mod templates;
 pub mod timeline;
 pub mod tokens;
+pub mod tts;
+pub mod voiceover;
 pub mod watcher;
 
 /// Product name shown in window titles and generated metadata.

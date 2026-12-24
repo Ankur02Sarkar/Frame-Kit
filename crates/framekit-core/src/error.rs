@@ -23,6 +23,7 @@ pub enum CoreError {
     InvalidProjectsDir(String),
     ProjectExists(String),
     Template(String),
+    Voice(String),
 }
 
 impl CoreError {
@@ -64,6 +65,7 @@ impl fmt::Display for CoreError {
             Self::InvalidProjectsDir(message) => write!(f, "{message}"),
             Self::ProjectExists(path) => write!(f, "project folder already exists: {path}"),
             Self::Template(message) => write!(f, "{message}"),
+            Self::Voice(message) => write!(f, "{message}"),
         }
     }
 }

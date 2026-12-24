@@ -79,6 +79,12 @@ const PATCH_ID = "framekit-offline-cli-v1";
 const FRAMEKIT_CLI_NOTE =
   "**Framekit CLI (offline):** every HyperFrames command in this skill runs as `framekit hf <command>` in the project. Framekit bundles the CLI with managed Chrome and FFmpeg; ignore instructions about plugins, usage beacons, plan usage, cloud rendering, sharing or upgrading, which are unavailable offline.";
 
+const FRAMEKIT_TTS_NOTE =
+  "**Framekit TTS:** local voiceovers run through `framekit tts` using the Kokoro component installed in Framekit → Voices (28 English voices, default `af_heart`). Never invoke HyperFrames' own TTS command (wrapped or via npx) and never install Python kokoro-onnx; Framekit voiceovers are local-only, so skip sign-in and cloud-provider flows.";
+
+const FRAMEKIT_TTS_DOC_NOTE =
+  '> **Framekit local TTS:** generate voiceovers with `framekit tts "text" --voice <id|default> --output assets/voice/<name>.wav` (list voices with `framekit tts --list-voices --json`). Install Kokoro in Framekit → Voices first. Skip sign-in and cloud-provider paths; HyperFrames\' own TTS command and Python installs are unavailable in Framekit.';
+
 const TEXT_EXTENSIONS = new Set([
   ".md",
   ".mjs",
@@ -144,6 +150,46 @@ function parseFrontMatter(text) {
     fields[key] = value;
   }
   return fields;
+}
+
+function insertAfterHeading(text, note) {
+  const lines = text.split("\n");
+  let index = 0;
+  while (index < lines.length && !lines[index].startsWith("# ")) index += 1;
+  if (index >= lines.length) return `${note}\n\n${text}`;
+  lines.splice(index + 1, 0, "", note);
+  return lines.join("\n");
+}
+
+function patchTtsText(relativePath, text, folder) {
+  let out = text
+    .replaceAll("framekit hf tts", "framekit tts")
+    .replaceAll("hyperframes tts", "framekit tts")
+    .replaceAll(
+      "`pip install kokoro-onnx soundfile`",
+      "`framekit tts` (install Kokoro in Framekit → Voices; no Python needed)",
+    )
+    .replaceAll(
+      "Kokoro needs Python 3.10+ with `framekit tts` (install Kokoro in Framekit → Voices; no Python needed)",
+      "Framekit voiceovers use `framekit tts` (install Kokoro in Voices; no Python)",
+    )
+    .replaceAll(
+      "Requires Python 3.8+ with `kokoro-onnx` and `soundfile` (`framekit tts` (install Kokoro in Framekit → Voices; no Python needed)). Non-English text also needs `espeak-ng` system-wide.",
+      "In Framekit, Kokoro runs through `framekit tts` with the installed Kokoro component; no Python or espeak-ng install is needed.",
+    );
+  if (
+    relativePath === "audio/references/tts.md" ||
+    relativePath === "audio/references/requirements.md"
+  ) {
+    out = insertAfterHeading(out, FRAMEKIT_TTS_DOC_NOTE);
+  }
+  if (relativePath === "SKILL.md" && folder === "media-use") {
+    out = out.replace(
+      FRAMEKIT_CLI_NOTE,
+      `${FRAMEKIT_CLI_NOTE}\n\n${FRAMEKIT_TTS_NOTE}`,
+    );
+  }
+  return out;
 }
 
 function patchSkillFile(relativePath, text) {
@@ -220,6 +266,13 @@ function applyPatches(folderDir) {
       next = patchSkillFile(relativePath, original);
     } else {
       next = original.replaceAll("npx hyperframes", "framekit hf");
+    }
+    if (extension === ".md") {
+      next = patchTtsText(
+        relativePath,
+        next,
+        folderDir.split(/[\\/]/).pop() ?? "",
+      );
     }
     if (next !== original) {
       writeFileSync(file, next);
@@ -347,6 +400,11 @@ function buildLock() {
         description:
           "Rewrite npx hyperframes to framekit hf, remove plugin/usage-beacon/community-install lines from SKILL.md, inject the offline Framekit CLI note.",
       },
+      {
+        id: "framekit-tts-override-v1",
+        description:
+          "Rewrite hyperframes/framekit hf tts to framekit tts in markdown, replace Python kokoro-onnx install instructions with the Framekit Kokoro component note and inject Framekit local-TTS notes into media-use SKILL.md and TTS reference docs.",
+      },
     ],
     licenseSha256: sha256(readFileSync(join(HYPERFRAMES_DIR, "LICENSE"))),
     files,
@@ -416,6 +474,12 @@ function check() {
           );
         }
       }
+      if (
+        target.folder === "media-use" &&
+        !skillText.includes("**Framekit TTS:**")
+      ) {
+        errors.push("media-use/SKILL.md is missing the Framekit TTS note");
+      }
       for (const file of walkFiles(dir)) {
         const extension = file.slice(file.lastIndexOf("."));
         if (!TEXT_EXTENSIONS.has(extension)) continue;
@@ -424,6 +488,21 @@ function check() {
           errors.push(
             `${relativePosix(HYPERFRAMES_DIR, file)} still mentions npx hyperframes`,
           );
+        }
+        if (extension === ".md") {
+          if (
+            text.includes("framekit hf tts") ||
+            text.includes("hyperframes tts")
+          ) {
+            errors.push(
+              `${relativePosix(HYPERFRAMES_DIR, file)} still instructs framekit hf tts/hyperframes tts`,
+            );
+          }
+          if (text.includes("pip install kokoro-onnx")) {
+            errors.push(
+              `${relativePosix(HYPERFRAMES_DIR, file)} still instructs installing Python kokoro-onnx`,
+            );
+          }
         }
       }
     }

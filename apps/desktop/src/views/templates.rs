@@ -429,7 +429,8 @@ fn detail_panel(state: &AppState, template: &Template, p: &Palette, k: &Kit) -> 
                 .child(
                     col().grow(1.0).min_w(0.0).child(
                         text(if capability.description.is_empty() {
-                            "Optional local voiceover (Phase 6).".to_string()
+                            "Optional local voiceover — install Kokoro in Voices or ask your agent."
+                                .to_string()
                         } else {
                             capability.description.clone()
                         })

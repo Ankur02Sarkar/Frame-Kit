@@ -33,7 +33,7 @@ impl AppState {
                 let mut broken = Vec::new();
                 for entry in entries {
                     match entry {
-                        ProjectListEntry::Ok(summary) => projects.push(summary),
+                        ProjectListEntry::Ok(summary) => projects.push(*summary),
                         ProjectListEntry::Broken(problem) => broken.push(problem),
                     }
                 }
@@ -90,6 +90,12 @@ impl AppState {
         self.templates.form = None;
         if screen == Screen::Templates {
             self.open_templates_screen();
+        }
+        if screen == Screen::Voices {
+            self.open_voices_screen();
+        } else if self.screen != Screen::Voices {
+            // Leaving Voices stops preview/result audio playback but keeps generated results.
+            self.voices_stop_audio();
         }
         self.persist_settings();
         if screen == Screen::Project && self.workspace.is_none() {
@@ -401,6 +407,13 @@ impl AppState {
     pub fn choose_projects_dir(&mut self, path: &Path) {
         self.settings_input = TextEdit::new(path.display().to_string());
         self.apply_projects_dir();
+    }
+
+    pub fn open_voices_from_onboarding(&mut self) {
+        self.onboarding = None;
+        self.settings.onboarding_complete = true;
+        self.persist_settings();
+        self.navigate(Screen::Voices);
     }
 
     pub fn open_onboarding(&mut self) {

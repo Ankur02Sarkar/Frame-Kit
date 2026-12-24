@@ -385,7 +385,10 @@ fn p3_settings_and_onboarding_agent_surfaces_are_live() {
     let setup = SettingsStore::new(root.path().join("settings.json"))
         .load()
         .settings;
-    assert_eq!(setup.schema_version, 3);
+    assert_eq!(
+        setup.schema_version,
+        framekit_core::settings::SETTINGS_SCHEMA_VERSION
+    );
 
     // Make Claude ready and pick it; selection persists without spawning a host in headless tests.
     rt.state.agent_ui.cards = agent_state::demo_cards();

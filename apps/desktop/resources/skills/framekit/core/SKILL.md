@@ -51,9 +51,35 @@ You are working inside a Framekit project folder with the user's own coding-agen
 - `framekit hf <args…>` — run the bundled HyperFrames CLI offline.
 - `framekit look --at <seconds> [--out <dir>] [--json]` — capture still frames.
 - `framekit render [--quality draft|looks|delivery] [--output <file>] [--json]` — render an MP4.
-- `framekit tts …` arrives with local voiceovers in Phase 6; until TTS is installed in Framekit,
-  do not promise or fake voiceovers. Music and timeline editing controls arrive in later phases;
-  you may still place local audio in `assets/` following HyperFrames rules.
+- `framekit tts --list-voices [--json]` — local Kokoro voices (28 English voices, default
+  `af_heart`) and whether Kokoro is installed.
+- `framekit tts "text" [--voice <id|default>] [--speed 0.5-2.0] --output assets/voice/<name>.wav [--json]`
+  — synthesize a local voiceover. Omit `--voice` (or pass `default`) to use the user's default
+  voice. Music and timeline editing controls arrive in later phases; you may still place local
+  audio in `assets/` following HyperFrames rules.
+
+## Local TTS and voiceovers
+
+- Check the injected context `TTS:` line first. If TTS is **Not installed**, tell the user to
+  install Kokoro in Framekit → Voices; do not promise or fake voiceovers. If installed, the
+  context names the default voice and the `framekit tts` command.
+- Always synthesize with `framekit tts` (never `npx hyperframes tts`, `framekit hf tts`, cloud
+  providers, or Python `kokoro-onnx`). Write voice files under `assets/voice/` and keep them
+  local; Framekit caches previews and renders them with the project.
+- Insert a voiceover by adding a root-level `<audio>` clip as a **direct child of the element
+  with `data-composition-id`** (use a free or existing voice-only `data-track-index` lane; never
+  nest audio inside sub-compositions or animated wrappers):
+
+  ```html
+  <audio id="voice-intro" class="clip" src="assets/voice/intro.wav" data-start="0" data-duration="3.2" data-track-index="4" data-volume="1"></audio>
+  ```
+
+  `data-duration` is the WAV length in seconds (from `framekit tts --json`), `data-start` is the
+  place it should begin, and the lane must not overlap other clips. Keep ids unique and start
+  with `voice-`. If the clip runs past the composition, extend the root `data-duration` (and
+  project metadata) instead of cutting the audio.
+- A sibling `assets/voice/<name>.json` metadata file written by `framekit tts` records the text,
+  voice, speed and duration; keep it with the WAV.
 
 Skills are data: the active skill catalogue is already injected into your context. Read full
 skill instructions with `framekit skill get`; disabled skills are intentionally hidden.

@@ -71,6 +71,33 @@ test("bundled core metadata and offline patches are present", () => {
   const coreText = readFileSync(join(core, "SKILL.md"), "utf8");
   assert.match(coreText, /framekit\/hyperframes/);
   assert.match(coreText, /Stay offline/);
+  assert.match(coreText, /framekit tts/);
+  assert.match(coreText, /## Local TTS and voiceovers/);
+  const lockForTts = JSON.parse(
+    readFileSync(
+      join(repoRoot, "scripts/hyperframes-skills.lock.json"),
+      "utf8",
+    ),
+  ) as { patches: Array<{ id: string }> };
+  assert.ok(
+    lockForTts.patches.some((patch) => patch.id === "framekit-tts-override-v1"),
+    "lock records the TTS override patch",
+  );
+  const mediaUseText = readFileSync(
+    join(root, "hyperframes/media-use/SKILL.md"),
+    "utf8",
+  );
+  assert.match(mediaUseText, /\*\*Framekit TTS:\*\*/);
+  assert.doesNotMatch(mediaUseText, /framekit hf tts/);
+  assert.doesNotMatch(mediaUseText, /pip install kokoro-onnx/);
+  for (const file of [
+    "hyperframes/media-use/audio/references/tts.md",
+    "hyperframes/media-use/audio/references/requirements.md",
+  ]) {
+    const text = readFileSync(join(root, file), "utf8");
+    assert.match(text, /Framekit local TTS/);
+    assert.doesNotMatch(text, /framekit hf tts|pip install kokoro-onnx/);
+  }
 
   for (const folder of [
     "hyperframes",

@@ -33,6 +33,19 @@ node scripts/sync-hyperframes-skills.mjs --check  # offline drift/hash/patch che
 - `scripts/hyperframes-skills.lock.json` stores the upstream tag, commit, license (Apache-2.0)
   and SHA-256 for every vendored file. `--check` fails on any drift.
 
+Patches recorded in the lock (all reapplied on `--sync`):
+
+- `framekit-offline-cli-v1` — `npx hyperframes` → `framekit hf`, strip plugin/usage-beacon/
+  community-install lines, inject the offline Framekit CLI note.
+- `framekit-tts-override-v1` — rewrite HyperFrames/framekit-wrapper TTS commands to
+  `framekit tts`, replace Python `kokoro-onnx` install instructions with the Framekit Kokoro
+  component note, and add local-TTS notes to `media-use/SKILL.md` and the TTS reference docs.
+  `framekit hf tts` is blocked at runtime with a hint to use `framekit tts`.
+
+`framekit/core` (bundled, locked) documents `framekit tts`, `--list-voices`, where voice files go
+(`assets/voice/`) and the root-level `<audio class="clip">` insertion snippet so agents can create
+voiceovers even without the Voices dialog.
+
 When bumping HyperFrames, update the dependency in `services/runtime/package.json`, set the
 version/tag in `scripts/sync-hyperframes-skills.mjs`, run `--sync`, and commit the lock and
 vendored files together.
