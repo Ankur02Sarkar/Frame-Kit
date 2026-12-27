@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T11:05:04.922Z",
+  "generatedAt": "2026-12-27T13:33:02.636Z",
   "platform": "darwin-x64",
   "chromePath": "chrome-headless-shell",
   "ffmpegPath": "ffmpeg",
@@ -27,8 +27,8 @@
       "maxPeakRssMb": 900
     },
     "summary": {
-      "medianCaptureMs": 63.5,
-      "p95CaptureMs": 79.6,
+      "medianCaptureMs": 68,
+      "p95CaptureMs": 80.9,
       "averagePsnrDb": 31.84,
       "averageSsim": 0.9787,
       "fixturesPassed": 3,
@@ -39,14 +39,16 @@
     {
       "id": "render",
       "open": {
-        "sessionId": "live-my1gfyxl-430a5136",
+        "sessionId": "live-my5w1r11-d0fd2006",
         "width": 640,
         "height": 360,
         "duration": 2,
-        "timelineKeys": ["render-fixture"],
+        "timelineKeys": [
+          "render-fixture"
+        ],
         "runtimeInjected": true,
         "playerMode": "runtime",
-        "readyMs": 389,
+        "readyMs": 469,
         "viewport": {
           "width": 640,
           "height": 360
@@ -59,47 +61,58 @@
       },
       "samples": 12,
       "captureMs": [
-        67.3, 64, 61, 60.3, 61.3, 56.3, 61.1, 64.2, 63.1, 63.7, 62.3, 63.5
+        65.4,
+        68,
+        56.2,
+        61.4,
+        64.2,
+        64.3,
+        64.5,
+        61.8,
+        60,
+        60.6,
+        60.7,
+        59.9
       ],
-      "medianMs": 62.3,
-      "p95Ms": 67.3,
-      "maxMs": 67.3,
+      "medianMs": 61.4,
+      "p95Ms": 68,
+      "maxMs": 68,
       "fidelity": [
         {
           "time": 0,
           "psnrDb": 46.88,
           "ssim": 0.9982,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-00-at-0s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/render/frame-00-at-0s.png"
         },
         {
           "time": 0.25,
           "psnrDb": 23.18,
           "ssim": 0.9726,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-01-at-0.25s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/render/frame-01-at-0.25s.png"
         },
         {
           "time": 0.5,
           "psnrDb": 22.64,
           "ssim": 0.9735,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-02-at-0.5s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/render/frame-02-at-0.5s.png"
         },
         {
           "time": 0.9,
           "psnrDb": 22.63,
           "ssim": 0.9727,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-03-at-0.9s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/render/frame-03-at-0.9s.png"
         },
         {
           "time": 1.4,
           "psnrDb": 22.63,
           "ssim": 0.9727,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-04-at-1.4s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/render/frame-04-at-1.4s.png"
         },
         {
           "time": 1.8,
           "psnrDb": 22.63,
           "ssim": 0.9727,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/render/frame-05-at-1.8s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/render/frame-05-at-1.8s.png"
         }
       ],
       "averagePsnrDb": 26.77,
@@ -107,22 +120,22 @@
       "averageSsim": 0.9771,
       "minSsim": 0.9726,
       "frameBytesAverage": 5361,
-      "peakRssMb": 50.4,
-      "averageCpuPercent": 6.7,
+      "peakRssMb": 51.6,
+      "averageCpuPercent": 6.4,
       "passed": true,
       "failures": []
     },
     {
       "id": "tracks",
       "open": {
-        "sessionId": "live-my1gg090-42ff7c90",
+        "sessionId": "live-my5w1sjs-dd7b1a45",
         "width": 960,
         "height": 540,
         "duration": 4,
         "timelineKeys": [],
         "runtimeInjected": true,
         "playerMode": "runtime",
-        "readyMs": 518,
+        "readyMs": 603,
         "viewport": {
           "width": 960,
           "height": 540
@@ -135,11 +148,22 @@
       },
       "samples": 12,
       "captureMs": [
-        67.5, 63.5, 62.2, 64.3, 63.3, 62.9, 64.9, 65.5, 63.2, 62.6, 63.1, 62
+        67.3,
+        76.5,
+        75.8,
+        76.7,
+        60.8,
+        75.5,
+        60.3,
+        63.1,
+        75.6,
+        75,
+        76.9,
+        77.4
       ],
-      "medianMs": 63.2,
-      "p95Ms": 67.5,
-      "maxMs": 67.5,
+      "medianMs": 75.5,
+      "p95Ms": 77.4,
+      "maxMs": 77.4,
       "fidelity": [
         {
           "time": 0,
@@ -184,8 +208,8 @@
       "minSsim": null,
       "note": "nested-composition runtime/latency fixture; snapshot reference renders blank",
       "frameBytesAverage": 4133,
-      "peakRssMb": 51.2,
-      "averageCpuPercent": 12.3,
+      "peakRssMb": 52.4,
+      "averageCpuPercent": 12.2,
       "referenceError": "reference disabled",
       "passed": true,
       "failures": []
@@ -193,14 +217,16 @@
     {
       "id": "launch-promo",
       "open": {
-        "sessionId": "live-my1gg4xc-06046fe4",
+        "sessionId": "live-my5w1ygd-a236d536",
         "width": 960,
         "height": 540,
         "duration": 20,
-        "timelineKeys": ["main"],
+        "timelineKeys": [
+          "main"
+        ],
         "runtimeInjected": true,
         "playerMode": "runtime",
-        "readyMs": 348,
+        "readyMs": 442,
         "viewport": {
           "width": 960,
           "height": 540
@@ -213,54 +239,66 @@
       },
       "samples": 14,
       "captureMs": [
-        67.1, 64.7, 50.9, 63.7, 73.3, 64.2, 61.5, 71.7, 64.3, 62.7, 65.6, 64.4,
-        80.5, 79.6
+        64.5,
+        67.8,
+        67.8,
+        80.9,
+        71.6,
+        77.3,
+        80.5,
+        85.4,
+        75.7,
+        75.9,
+        76.6,
+        80.1,
+        69.1,
+        71.9
       ],
-      "medianMs": 64.4,
-      "p95Ms": 80.5,
-      "maxMs": 80.5,
+      "medianMs": 75.7,
+      "p95Ms": 85.4,
+      "maxMs": 85.4,
       "fidelity": [
         {
           "time": 0.5,
           "psnrDb": 41.73,
           "ssim": 0.9879,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-00-at-0.5s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-00-at-0.5s.png"
         },
         {
           "time": 2,
           "psnrDb": 38.11,
           "ssim": 0.9849,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-01-at-2s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-01-at-2s.png"
         },
         {
           "time": 4,
           "psnrDb": 38.11,
           "ssim": 0.9849,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-02-at-4s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-02-at-4s.png"
         },
         {
           "time": 7,
           "psnrDb": 31.71,
           "ssim": 0.9788,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-03-at-7s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-03-at-7s.png"
         },
         {
           "time": 11,
           "psnrDb": 36.3,
           "ssim": 0.98,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-04-at-11s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-04-at-11s.png"
         },
         {
           "time": 15,
           "psnrDb": 37.28,
           "ssim": 0.9806,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-05-at-15s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-05-at-15s.png"
         },
         {
           "time": 18,
           "psnrDb": 35.04,
           "ssim": 0.9652,
-          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-2Rj29T/launch-promo/frame-06-at-18s.png"
+          "reference": "/var/folders/pt/96ktvt0s28q4752ld0049hgr0000gn/T/framekit-live-ref-3VW62X/launch-promo/frame-06-at-18s.png"
         }
       ],
       "averagePsnrDb": 36.9,
@@ -268,8 +306,8 @@
       "averageSsim": 0.9803,
       "minSsim": 0.9652,
       "frameBytesAverage": 22369,
-      "peakRssMb": 51.2,
-      "averageCpuPercent": 7.7,
+      "peakRssMb": 52.5,
+      "averageCpuPercent": 7.6,
       "passed": true,
       "failures": []
     }
