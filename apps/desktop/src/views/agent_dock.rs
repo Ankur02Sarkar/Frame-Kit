@@ -1337,6 +1337,33 @@ fn permission_card(permission: &PermissionRequestUi, responding: bool, p: &Palet
     )
 }
 
+fn open_code_mode_selector(dock: &AgentDock, p: &Palette) -> El {
+    let selected = dock.selected_open_code_mode();
+    let disabled = dock.running || dock.stopping || dock.loading || dock.mode_changing;
+    row()
+        .key("dock-mode-selector")
+        .w_full()
+        .items_center()
+        .gap(4.0)
+        .role("group")
+        .label("Agent mode")
+        .child(text("Mode").font(caption_style()).color(p.text_muted))
+        .child(
+            widgets::selected_button("Plan", selected == "plan", *p, |s, _| {
+                s.agent_set_open_code_mode("plan")
+            })
+            .key("dock-mode-plan")
+            .disabled(disabled),
+        )
+        .child(
+            widgets::selected_button("Build", selected == "build", *p, |s, _| {
+                s.agent_set_open_code_mode("build")
+            })
+            .key("dock-mode-build")
+            .disabled(disabled),
+        )
+}
+
 fn composer(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
     let card_ready = dock
         .harness
@@ -1427,6 +1454,9 @@ fn composer(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
             );
         }
         box_col = box_col.child(chips);
+    }
+    if card_ready && dock.has_open_code_mode_selector() {
+        box_col = box_col.child(open_code_mode_selector(dock, p));
     }
 
     let input = TextArea::new(&dock.composer)

@@ -924,6 +924,26 @@ pub fn scenes() -> &'static [Scene] {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "chat");
         }),
+        ("dock-mode-plan", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+        }),
+        ("dock-mode-build", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            if let Some(dock) = &mut s.agent_ui.dock {
+                dock.open_code_mode = "build".into();
+            }
+        }),
+        ("dock-mode-running", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "streaming");
+        }),
+        ("dock-mode-narrow", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            s.settings.agent_dock_width = 300.0;
+        }),
         ("dock-streaming", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "streaming");

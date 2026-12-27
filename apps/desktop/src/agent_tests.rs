@@ -12,7 +12,7 @@ use framekit_core::settings::{Screen, SettingsStore};
 use rune::{Env, Key, KeyEvent, Mods, Runtime, TextEdit};
 use serde_json::json;
 
-use crate::agent::AgentBackgroundEvent;
+use crate::agent::{AgentBackgroundEvent, AgentClient, AgentCommand};
 use crate::agent_state::{self, ChatItem};
 use crate::state::{self, AppState};
 use crate::views;
@@ -159,6 +159,10 @@ fn p3_new_scenes_fit_supported_windows_without_horizontal_overflow() {
             "agents-error",
             "dock-empty",
             "dock-chat",
+            "dock-mode-plan",
+            "dock-mode-build",
+            "dock-mode-running",
+            "dock-mode-narrow",
             "dock-streaming",
             "dock-permission",
             "dock-model-picker",
@@ -576,10 +580,47 @@ fn p3_model_picker_search_select_escape_and_option_menu() {
     frames(&mut rt, 2);
     assert!(!has_key(&rt, "model-picker-dialog-dialog"));
 
-    // Dependent option menu opens and closes with Escape; no session yet -> choosing shows notice.
-    rt.click("dock-option-trigger-mode");
+    // OpenCode's mode is a dedicated Plan/Build selector, not a generic menu.
+    assert!(has_key(&rt, "dock-mode-selector"));
+    assert!(has_key(&rt, "dock-mode-plan"));
+    assert!(has_key(&rt, "dock-mode-build"));
+    assert!(!has_key(&rt, "dock-option-trigger-mode"));
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "plan"
+    );
+    rt.click("dock-mode-build");
     frames(&mut rt, 2);
-    assert!(has_key(&rt, "dock-option-mode-choice-plan"));
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "build"
+    );
+    rt.click("dock-mode-plan");
+    frames(&mut rt, 2);
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "plan"
+    );
+
+    // Dependent option menu opens and closes with Escape; no session yet -> choosing shows notice.
+    rt.click("dock-option-trigger-thought_level");
+    frames(&mut rt, 2);
+    assert!(has_key(&rt, "dock-option-thought_level-choice-high"));
     rt.key(KeyEvent {
         key: Key::Escape,
         mods: Mods::default(),
@@ -594,15 +635,194 @@ fn p3_model_picker_search_select_escape_and_option_menu() {
             .option_menu_open
             .is_none()
     );
-    rt.click("dock-option-trigger-mode");
+    rt.click("dock-option-trigger-thought_level");
     frames(&mut rt, 2);
-    rt.click("dock-option-mode-choice-plan");
+    rt.click("dock-option-thought_level-choice-high");
     frames(&mut rt, 2);
     assert!(
         rt.state
             .toasts
             .iter()
             .any(|toast| toast.title == "Start a chat first")
+    );
+}
+
+#[test]
+fn p3_opencode_mode_defaults_plan_and_applies_before_send() {
+    let root = TempRoot::new("opencode-mode-open");
+    let mut state = scene_state(root.path(), "dock-empty");
+    let (client, rx) = AgentClient::test_channel();
+    state.agent_ui.client = Some(client);
+    {
+        let dock = state.agent_ui.dock.as_ref().unwrap();
+        assert_eq!(dock.selected_open_code_mode(), "plan");
+        assert!(dock.has_open_code_mode_selector());
+    }
+    state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Start in plan");
+    state.agent_send_prompt();
+    let sent = rx.try_recv().expect("session.open request");
+    let AgentCommand::Request {
+        tag,
+        method,
+        params,
+    } = sent;
+    assert_eq!(tag, "open");
+    assert_eq!(method, "session.open");
+    assert_eq!(params["configOptions"]["mode"], json!("plan"));
+
+    // Selecting Build before the first prompt is sent as the desired mode.
+    let mut state = scene_state(root.path(), "dock-empty");
+    let (client, rx) = AgentClient::test_channel();
+    state.agent_ui.client = Some(client);
+    state.agent_set_open_code_mode("build");
+    assert_eq!(
+        state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "build"
+    );
+    state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Start in build");
+    state.agent_send_prompt();
+    let AgentCommand::Request { params, .. } = rx.try_recv().expect("session.open request");
+    assert_eq!(params["configOptions"]["mode"], json!("build"));
+
+    // A restored transcript cannot send yet, but selecting Build is applied when resumed.
+    let mut state = scene_state(root.path(), "dock-empty");
+    let (client, rx) = AgentClient::test_channel();
+    state.agent_ui.client = Some(client);
+    if let Some(dock) = &mut state.agent_ui.dock {
+        dock.session_id = Some("sess_restored".into());
+        dock.restored = true;
+        dock.open_code_mode = "plan".into();
+    }
+    state.agent_set_open_code_mode("build");
+    assert!(
+        rx.try_recv().is_err(),
+        "restored mode change must not call the host"
+    );
+    state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Resume in build");
+    state.agent_send_prompt();
+    let AgentCommand::Request { params, .. } = rx.try_recv().expect("resume open request");
+    assert_eq!(params["resumeSessionId"], "sess_restored");
+    assert_eq!(params["configOptions"]["mode"], json!("build"));
+}
+
+#[test]
+fn p3_opencode_mode_live_switch_reverts_on_error_and_tracks_mode_update() {
+    let root = TempRoot::new("opencode-mode-live");
+    let mut state = scene_state(root.path(), "dock-empty");
+    let (client, rx) = AgentClient::test_channel();
+    state.agent_ui.client = Some(client);
+    if let Some(dock) = &mut state.agent_ui.dock {
+        dock.session_id = Some("sess_live".into());
+        dock.restored = false;
+    }
+    state.agent_set_open_code_mode("build");
+    assert_eq!(
+        state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "build"
+    );
+    assert!(state.agent_ui.dock.as_ref().unwrap().mode_changing);
+    let AgentCommand::Request {
+        tag,
+        method,
+        params,
+    } = rx.try_recv().expect("mode request");
+    assert_eq!(tag, "mode");
+    assert_eq!(method, "session.set_config_option");
+    assert_eq!(params["sessionId"], "sess_live");
+    assert_eq!(params["configId"], "mode");
+    assert_eq!(params["value"], "build");
+
+    state.handle_agent_background_event(AgentBackgroundEvent::Response {
+        tag: "mode".into(),
+        result: Err(RpcError {
+            code: -32033,
+            message: "mode rejected".into(),
+            data: None,
+        }),
+    });
+    let dock = state.agent_ui.dock.as_ref().unwrap();
+    assert_eq!(dock.selected_open_code_mode(), "plan");
+    assert!(!dock.mode_changing);
+    assert!(
+        state
+            .toasts
+            .iter()
+            .any(|toast| toast.title == "Could not switch agent mode")
+    );
+
+    state.agent_set_open_code_mode("build");
+    let _ = rx.try_recv().expect("mode request");
+    let mut options = state.agent_ui.dock.as_ref().unwrap().config_options.clone();
+    for option in &mut options {
+        if option.category.as_deref() == Some("mode") || option.id == "mode" {
+            option.current_value = json!("build");
+        }
+    }
+    state.handle_agent_background_event(AgentBackgroundEvent::Response {
+        tag: "mode".into(),
+        result: Ok(json!({ "configOptions": options })),
+    });
+    let dock = state.agent_ui.dock.as_ref().unwrap();
+    assert_eq!(dock.selected_open_code_mode(), "build");
+    assert!(!dock.mode_changing);
+    assert!(dock.config_options.iter().any(|option| {
+        (option.category.as_deref() == Some("mode") || option.id == "mode")
+            && option.current_string() == "build"
+    }));
+
+    state.handle_agent_background_event(AgentBackgroundEvent::Notification {
+        method: "session.event".into(),
+        params: json!({
+            "sessionId": "sess_live",
+            "event": { "type": "mode_update", "currentModeId": "plan" }
+        }),
+    });
+    assert_eq!(
+        state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "plan"
+    );
+}
+
+#[test]
+fn p3_opencode_mode_selector_disabled_while_running() {
+    let root = TempRoot::new("opencode-mode-running");
+    let state = scene_state(root.path(), "dock-mode-running");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "dock-mode-selector"));
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "plan"
+    );
+    rt.click("dock-mode-build");
+    frames(&mut rt, 2);
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "plan"
     );
 }
 
@@ -948,9 +1168,11 @@ fn make_fake_harness(root: &Path, node: &str) -> PathBuf {
     let auth_file = root.join("fake-opencode-auth.txt");
     fs::write(&auth_file, "authenticated").expect("auth file");
     let wrapper = root.join("fake-opencode");
+    let received_file = root.join("received.jsonl");
     let script = format!(
-        "#!/bin/sh\nexport FAKE_HARNESS_VERSION='2.6.7'\nexport FAKE_AUTH_STATE_FILE={}\nexec {} {} \"$@\"\n",
+        "#!/bin/sh\nexport FAKE_HARNESS_VERSION='2.6.7'\nexport FAKE_AUTH_STATE_FILE={}\nexport FAKE_RECEIVED_FILE={}\nexec {} {} \"$@\"\n",
         shell_quote(&auth_file.display().to_string()),
+        shell_quote(&received_file.display().to_string()),
         shell_quote(node),
         shell_quote(&fixture.display().to_string()),
     );
@@ -1029,6 +1251,16 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     assert!(has_key(&rt, "dock-model-picker"));
     assert!(has_key(&rt, "dock-send"));
     assert!(has_text(&rt, "Chat with OpenCode"));
+    assert!(has_key(&rt, "dock-mode-selector"));
+    assert!(has_key(&rt, "dock-mode-plan"));
+    assert!(has_key(&rt, "dock-mode-build"));
+    assert!(!has_key(&rt, "dock-option-trigger-mode"));
+    let dock = rt.state.agent_ui.dock.as_ref().unwrap();
+    assert_eq!(
+        dock.selected_open_code_mode(),
+        "plan",
+        "new OpenCode sessions default to plan even when the catalog reports another mode"
+    );
     assert!(has_text(
         &rt,
         "HyperFrames skills and the local framekit CLI arrive in Phase 4."
@@ -1110,6 +1342,30 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     assert!(has_text(&rt, "Updated the headline"));
     assert!(key_count_prefix(&rt, "chat-tool-") >= 1);
     assert!(has_key(&rt, "dock-send"));
+    let received_file = root.path().join("received.jsonl");
+    let prompt_modes = |path: &Path| -> Vec<String> {
+        fs::read_to_string(path)
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+            .filter(|entry| entry["method"] == "prompt")
+            .filter_map(|entry| entry["mode"].as_str().map(str::to_string))
+            .collect()
+    };
+    assert_eq!(
+        prompt_modes(&received_file).first().map(String::as_str),
+        Some("plan"),
+        "first OpenCode prompt must run in plan mode"
+    );
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "plan"
+    );
     // Transcript and project metadata are on disk.
     let journal = summary.dir.join(".framekit/agent.json");
     let journal_text = fs::read_to_string(&journal).expect("agent.json");
@@ -1184,6 +1440,30 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
             .as_ref()
             .map(|d| (&d.config_options, &d.error))
     );
+
+    // Switch to Build through the composer selector; applies to the live session.
+    rt.click("dock-mode-build");
+    let mode_switched = pump(&mut rt, 5_000, |state| {
+        state.agent_ui.dock.as_ref().is_some_and(|dock| {
+            dock.selected_open_code_mode() == "build"
+                && !dock.mode_changing
+                && dock.config_options.iter().any(|option| {
+                    (option.category.as_deref() == Some("mode") || option.id == "mode")
+                        && option.current_string() == "build"
+                })
+        })
+    });
+    assert!(
+        mode_switched,
+        "mode selector should switch the live session: {:?}",
+        rt.state.agent_ui.dock.as_ref().map(|d| (
+            &d.open_code_mode,
+            &d.mode_changing,
+            &d.config_options,
+            &d.error
+        ))
+    );
+
     // Turn 3: dismiss a permission with Escape (cancelled outcome).
     rt.state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Second turn");
     frames(&mut rt, 1);
@@ -1217,6 +1497,11 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
             .as_ref()
             .map(|d| (&d.error, &d.items))
     );
+    assert_eq!(
+        prompt_modes(&received_file).last().map(String::as_str),
+        Some("build"),
+        "prompt after selecting build must run in build mode"
+    );
     // Turn 4: crash the harness; error card + redacted stderr; restart clears the session.
     rt.state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Please [crash] now");
     frames(&mut rt, 1);
@@ -1249,6 +1534,7 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     assert!(dock.session_id.is_none());
     assert!(dock.items.is_empty());
     assert!(!dock.running);
+    assert_eq!(dock.selected_open_code_mode(), "plan");
     assert!(has_key(&rt, "dock-empty"));
     // Reopen project through the UI: transcript restores; sending resumes the persisted session.
     rt.click("workspace-back");
@@ -1308,5 +1594,11 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     let dock = rt.state.agent_ui.dock.as_ref().unwrap();
     assert!(!dock.restored);
     assert_eq!(dock.session_id.as_deref(), Some(session_id.as_str()));
+    assert_eq!(dock.selected_open_code_mode(), "plan");
     assert!(has_text(&rt, "Permission was declined"));
+    assert_eq!(
+        prompt_modes(&received_file).last().map(String::as_str),
+        Some("plan"),
+        "resumed transcript must default back to plan"
+    );
 }

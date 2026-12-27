@@ -86,10 +86,16 @@ function configOptions(session) {
       category: "mode",
       type: "select",
       currentValue: session.mode,
-      options: [
-        { value: "ask", name: "Ask" },
-        { value: "code", name: "Code" },
-      ],
+      options:
+        layout === "legacy"
+          ? [
+              { value: "ask", name: "Ask" },
+              { value: "code", name: "Code" },
+            ]
+          : [
+              { value: "plan", name: "Plan" },
+              { value: "build", name: "Build" },
+            ],
     },
     {
       id: modelId,
@@ -125,7 +131,7 @@ function defaultSession() {
   return {
     model: "model-fast",
     thought: "low",
-    mode: "ask",
+    mode: layout === "legacy" ? "ask" : "build",
     systemPrompt: null,
     cwd: "",
   };
@@ -243,6 +249,7 @@ async function handlePrompt(id, params) {
     sessionId,
     prompt: blocks,
     systemPrompt: session.systemPrompt,
+    mode: session.mode,
   });
 
   if (userText.includes("[compact]")) {
@@ -435,7 +442,9 @@ function applyConfig(session, configId, value) {
     return true;
   }
   if (configId === "mode") {
-    if (value !== "ask" && value !== "code") return false;
+    const allowed = layout === "legacy" ? ["ask", "code"] : ["plan", "build"];
+    if (!allowed.includes(value)) return false;
+    if (process.env.FAKE_REJECT_MODE === value) return false;
     session.mode = value;
     return true;
   }

@@ -106,11 +106,33 @@ pub struct PendingPrompt {
     pub selection: Option<framekit_core::agent_context::ContextSelection>,
 }
 
+fn canonical_mode_value(value: &str) -> Option<&'static str> {
+    if value.eq_ignore_ascii_case("plan") {
+        Some("plan")
+    } else if value.eq_ignore_ascii_case("build") {
+        Some("build")
+    } else {
+        None
+    }
+}
+
+fn mode_choice_value(option: &ConfigOption, canonical: &str) -> Option<String> {
+    option
+        .options
+        .iter()
+        .find(|choice| choice.value.eq_ignore_ascii_case(canonical))
+        .map(|choice| choice.value.clone())
+}
+
 pub struct AgentDock {
     pub project_id: String,
     pub project_dir: PathBuf,
     pub harness: Option<String>,
     pub model: Option<String>,
+    /// Desired OpenCode mode for the next session ("plan" | "build"); defaults to plan.
+    pub open_code_mode: String,
+    pub mode_changing: bool,
+    pub mode_previous: Option<String>,
     pub session_id: Option<String>,
     /// True while showing a persisted transcript that has not been resumed live yet.
     pub restored: bool,
@@ -140,6 +162,9 @@ impl AgentDock {
             project_dir,
             harness: None,
             model: None,
+            open_code_mode: "plan".into(),
+            mode_changing: false,
+            mode_previous: None,
             session_id: None,
             restored: false,
             items: Vec::new(),
@@ -171,6 +196,9 @@ impl AgentDock {
             self.model = Some(model);
         }
         self.config_options = options;
+        if self.session_id.is_some() && !self.restored {
+            self.sync_open_code_mode_from_option();
+        }
     }
 
     pub fn reset_session(&mut self) {
@@ -186,6 +214,54 @@ impl AgentDock {
         self.pending_permissions.clear();
         self.responding_permission = None;
         self.config_options.clear();
+        self.open_code_mode = "plan".into();
+        self.mode_changing = false;
+        self.mode_previous = None;
+    }
+
+    pub fn is_opencode(&self) -> bool {
+        self.harness.as_deref() == Some("opencode")
+    }
+
+    /// The OpenCode select option that offers Plan and Build choices.
+    pub fn open_code_mode_option(&self) -> Option<&ConfigOption> {
+        if !self.is_opencode() {
+            return None;
+        }
+        self.config_options.iter().find(|option| {
+            (option.category.as_deref() == Some("mode") || option.id == "mode")
+                && option.option_type == "select"
+                && mode_choice_value(option, "plan").is_some()
+                && mode_choice_value(option, "build").is_some()
+        })
+    }
+
+    pub fn has_open_code_mode_selector(&self) -> bool {
+        self.open_code_mode_option().is_some()
+    }
+
+    pub fn selected_open_code_mode(&self) -> &str {
+        if self.open_code_mode == "build" {
+            "build"
+        } else {
+            "plan"
+        }
+    }
+
+    pub fn open_code_mode_target_value(&self, canonical: &str) -> String {
+        self.open_code_mode_option()
+            .and_then(|option| mode_choice_value(option, canonical))
+            .unwrap_or_else(|| canonical.to_string())
+    }
+
+    fn sync_open_code_mode_from_option(&mut self) {
+        let canonical = self
+            .open_code_mode_option()
+            .map(ConfigOption::current_string)
+            .and_then(|value| canonical_mode_value(&value).map(str::to_string));
+        if let Some(canonical) = canonical {
+            self.open_code_mode = canonical;
+        }
     }
 
     pub fn current_permission(&self) -> Option<&PermissionRequestUi> {
@@ -199,9 +275,14 @@ impl AgentDock {
     }
 
     pub fn dependent_options(&self) -> Vec<&ConfigOption> {
+        let hide_open_code_mode = self.has_open_code_mode_selector();
         self.config_options
             .iter()
-            .filter(|option| !(option.category.as_deref() == Some("model") || option.id == "model"))
+            .filter(|option| {
+                let is_model = option.category.as_deref() == Some("model") || option.id == "model";
+                let is_mode = option.category.as_deref() == Some("mode") || option.id == "mode";
+                !is_model && !(hide_open_code_mode && is_mode)
+            })
             .collect()
     }
 
@@ -357,6 +438,9 @@ impl AgentDock {
                         if option.category.as_deref() == Some("mode") || option.id == "mode" {
                             option.current_value = Value::String(mode.clone());
                         }
+                    }
+                    if !replay {
+                        self.sync_open_code_mode_from_option();
                     }
                 }
             }
@@ -988,6 +1072,58 @@ impl AppState {
         self.agent_send_request(tag, "session.set_config_option", params);
     }
 
+    pub fn agent_set_open_code_mode(&mut self, mode: &str) {
+        let Some(canonical) = canonical_mode_value(mode) else {
+            return;
+        };
+        let Some(dock) = self.agent_ui.dock.as_ref() else {
+            return;
+        };
+        if !dock.has_open_code_mode_selector()
+            || dock.running
+            || dock.stopping
+            || dock.loading
+            || dock.mode_changing
+            || dock.open_code_mode == canonical
+        {
+            return;
+        }
+        let Some(config_id) = dock.open_code_mode_option().map(|option| option.id.clone()) else {
+            return;
+        };
+        let value = dock.open_code_mode_target_value(canonical);
+        let session_id = dock.session_id.clone();
+        let live = session_id.is_some() && !dock.restored;
+        let previous = dock.open_code_mode.clone();
+        if let Some(dock) = &mut self.agent_ui.dock {
+            dock.open_code_mode = canonical.to_string();
+            dock.option_menu_open = None;
+            dock.error = None;
+        }
+        if !live {
+            return;
+        }
+        let session_id = session_id.unwrap_or_default();
+        if let Some(dock) = &mut self.agent_ui.dock {
+            dock.mode_changing = true;
+            dock.mode_previous = Some(previous);
+        }
+        let params = json!({
+            "sessionId": session_id,
+            "configId": config_id,
+            "value": Value::String(value),
+        });
+        if !self.agent_send_request("mode", "session.set_config_option", params) {
+            if let Some(dock) = &mut self.agent_ui.dock {
+                dock.mode_changing = false;
+                if let Some(previous) = dock.mode_previous.take() {
+                    dock.open_code_mode = previous;
+                }
+            }
+            self.push_toast(ToastKind::Error, "Could not switch agent mode", None);
+        }
+    }
+
     pub fn agent_toggle_harness_menu(&mut self) {
         if let Some(dock) = &mut self.agent_ui.dock {
             dock.harness_menu_open = !dock.harness_menu_open;
@@ -1056,7 +1192,7 @@ impl AppState {
         let Some(dock_ref) = self.agent_ui.dock.as_ref() else {
             return;
         };
-        if dock_ref.loading || dock_ref.running || dock_ref.stopping {
+        if dock_ref.loading || dock_ref.running || dock_ref.stopping || dock_ref.mode_changing {
             return;
         }
         let text = dock_ref.composer.text.trim().to_string();
@@ -1097,6 +1233,16 @@ impl AppState {
         let live = dock_ref.session_id.is_some() && !dock_ref.restored;
         let resume = dock_ref.session_id.clone();
         let model = dock_ref.model.clone();
+        let open_code_mode = if harness == "opencode" {
+            let config_id = dock_ref
+                .open_code_mode_option()
+                .map(|option| option.id.clone())
+                .unwrap_or_else(|| "mode".into());
+            let value = dock_ref.open_code_mode_target_value(dock_ref.selected_open_code_mode());
+            Some((config_id, value))
+        } else {
+            None
+        };
         let cwd = dock_ref.project_dir.display().to_string();
         if let Some(dock) = &mut self.agent_ui.dock {
             dock.composer = TextEdit::new("");
@@ -1128,6 +1274,9 @@ impl AppState {
             let mut config = serde_json::Map::new();
             if let Some(model) = model {
                 config.insert(model_option_id, Value::String(model));
+            }
+            if let Some((config_id, value)) = open_code_mode {
+                config.insert(config_id, Value::String(value));
             }
             let params = json!({
                 "harness": harness,
@@ -1580,6 +1729,35 @@ impl AppState {
                     );
                 }
             },
+            "mode" => {
+                if let Some(dock) = &mut self.agent_ui.dock {
+                    dock.mode_changing = false;
+                }
+                match result {
+                    Ok(value) => {
+                        if let Some(dock) = &mut self.agent_ui.dock {
+                            dock.mode_previous = None;
+                            if let Ok(options) = serde_json::from_value::<Vec<ConfigOption>>(
+                                value.get("configOptions").cloned().unwrap_or(Value::Null),
+                            ) {
+                                dock.set_config_options(options);
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        if let Some(dock) = &mut self.agent_ui.dock
+                            && let Some(previous) = dock.mode_previous.take()
+                        {
+                            dock.open_code_mode = previous;
+                        }
+                        self.push_toast(
+                            ToastKind::Error,
+                            "Could not switch agent mode",
+                            Some(error.message),
+                        );
+                    }
+                }
+            }
             "close" => {}
             _ => {}
         }
@@ -1751,7 +1929,7 @@ impl AppState {
         if selected_harness.as_deref() == Some(harness.as_str()) {
             let stored_model = self.settings.agent_models.get(&harness).cloned();
             if let Some(dock) = &mut self.agent_ui.dock
-                && dock.session_id.is_none()
+                && (dock.session_id.is_none() || dock.restored)
             {
                 dock.set_config_options(catalog.config_options.clone());
                 if dock.model.is_none() {
@@ -2140,14 +2318,8 @@ pub fn demo_catalog(harness: &str, count: usize) -> ModelCatalog {
                 description: None,
                 category: Some("mode".into()),
                 option_type: "select".into(),
-                current_value: Value::String("code".into()),
+                current_value: Value::String("plan".into()),
                 options: vec![
-                    crate::agent::ConfigChoice {
-                        value: "ask".into(),
-                        name: "Ask".into(),
-                        description: None,
-                        group: None,
-                    },
                     crate::agent::ConfigChoice {
                         value: "plan".into(),
                         name: "Plan".into(),
@@ -2155,8 +2327,8 @@ pub fn demo_catalog(harness: &str, count: usize) -> ModelCatalog {
                         group: None,
                     },
                     crate::agent::ConfigChoice {
-                        value: "code".into(),
-                        name: "Code".into(),
+                        value: "build".into(),
+                        name: "Build".into(),
                         description: None,
                         group: None,
                     },

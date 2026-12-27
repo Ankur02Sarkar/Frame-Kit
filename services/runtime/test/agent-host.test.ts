@@ -1916,3 +1916,43 @@ test("session PATH shims and project hyperframes shim drive the skill loop end t
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("session.open applies model and mode configOptions and mode switches live", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-open-mode-"));
+  const harness = makeFakeHarness(root, { name: "opencode" });
+  const project = makeProject(root);
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(join(root, "data"), { searchDirs: [harness.binDir] }),
+    );
+    const opened = await openOpencode(client, project, {
+      configOptions: { model: "model-pro", mode: "plan" },
+    });
+    const options = opened.configOptions as Array<Record<string, unknown>>;
+    assert.equal(
+      options.find((option) => option.category === "model")?.currentValue,
+      "model-pro",
+    );
+    assert.equal(
+      options.find((option) => option.category === "mode")?.currentValue,
+      "plan",
+      "session.open applies mode=plan after session/new defaults to build",
+    );
+    const switched = (await client.request("session.set_config_option", {
+      sessionId: opened.sessionId,
+      configId: "mode",
+      value: "build",
+    })) as Record<string, unknown>;
+    assert.equal(
+      (switched.configOptions as Array<Record<string, unknown>>).find(
+        (option) => option.category === "mode",
+      )?.currentValue,
+      "build",
+    );
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
