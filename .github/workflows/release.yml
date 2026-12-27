@@ -64,6 +64,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+      - name: Resolve and verify release tag
+        id: release_tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="$(node scripts/check-release-versions.mjs --print-tag)"
+          fi
+          node scripts/check-release-versions.mjs --verify-tag "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Rune CLI
@@ -106,13 +118,34 @@ jobs:
           set -euo pipefail
           APP=$(node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(r.artifacts.find(a=>a.format==="app"||a.format==="win-dir"||a.format==="linux-dir")?.path??"")' "target/bundle-receipt-${{ matrix.target }}.json")
           echo "bundle directory: $APP"
-          node scripts/verify-bundle.mjs --app "$APP" --target "${{ matrix.target }}"
+          node scripts/verify-bundle.mjs --app "$APP" --target "${{ matrix.target }}" --skip-headless
+      - name: Build and verify debug bundle (headless tooling)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNTIME_SRC="$PWD/target/bundle-runtime/${{ matrix.target }}"
+          DIR_FORMAT="app"
+          case "${{ matrix.target }}" in
+            windows-*) DIR_FORMAT="win-dir" ;;
+            linux-*) DIR_FORMAT="linux-dir" ;;
+          esac
+          mkdir -p "$PWD/target/bundle-debug"
+          (cd apps/desktop && rune bundle --debug \
+            --bin framekit-desktop \
+            --out-dir "$PWD/target/bundle-debug" \
+            --format "$DIR_FORMAT" \
+            --icon "${{ matrix.icon }}" \
+            --resource "$RUNTIME_SRC:resources/runtime" \
+            --json) > "$PWD/target/bundle-debug-receipt-${{ matrix.target }}.json"
+          APP_DEBUG=$(node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(r.artifacts.find(a=>a.format==="app"||a.format==="win-dir"||a.format==="linux-dir")?.path??"")' "target/bundle-debug-receipt-${{ matrix.target }}.json")
+          echo "debug bundle directory: $APP_DEBUG"
+          node scripts/verify-bundle.mjs --app "$APP_DEBUG" --target "${{ matrix.target }}"
       - name: Collect artifacts and checksums
         shell: bash
         run: |
           set -euo pipefail
           find target/bundle -maxdepth 1 -type f \( -name "*.dmg" -o -name "*.zip" -o -name "*.msix" -o -name "*.deb" -o -name "*.tar.gz" -o -name "*.AppImage" \) -exec cp {} target/release-artifacts/ \;
-          node scripts/release-manifest.mjs --dir target/release-artifacts --tag "${GITHUB_REF_NAME:-v0.1.0}" --out target/release-artifacts/release-manifest.json
+          node scripts/release-manifest.mjs --dir target/release-artifacts --tag "${{ steps.release_tag.outputs.tag }}" --out target/release-artifacts/release-manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: framekit-${{ matrix.target }}
@@ -127,6 +160,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Resolve and verify release tag
+        id: release_tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="$(node scripts/check-release-versions.mjs --print-tag)"
+          fi
+          node scripts/check-release-versions.mjs --verify-tag "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -134,9 +182,9 @@ jobs:
       - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release_tag.outputs.tag }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME:-v0.1.0}"
           # Rebuild the final cross-target manifest (downloaded per-target manifests are partial).
           rm -f dist/release-manifest.json dist/*.sha256
           node scripts/release-manifest.mjs --dir dist --tag "$TAG" --out dist/release-manifest.json

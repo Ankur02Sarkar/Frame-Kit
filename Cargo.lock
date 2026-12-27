@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "framekit-core"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "fs2",
  "notify",

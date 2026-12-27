@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_UPDATE_URL: &str =
-    "https://api.github.com/repos/framekit/framekit/releases/latest";
+    "https://api.github.com/repos/Ankur02Sarkar/Frame-Kit/releases/latest";
 pub const UPDATE_USER_AGENT: &str = "Framekit";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,7 +95,7 @@ pub fn parse_release(json: &serde_json::Value) -> Result<ReleaseInfo, String> {
         .get("html_url")
         .and_then(|v| v.as_str())
         .filter(|v| v.starts_with("https://") || v.starts_with("http://127.0.0.1"))
-        .unwrap_or("https://github.com/framekit/framekit/releases")
+        .unwrap_or("https://github.com/Ankur02Sarkar/Frame-Kit/releases")
         .to_string();
     Ok(ReleaseInfo {
         version,
@@ -195,6 +195,19 @@ mod tests {
         // The helper reads process env; keep this test isolated from other tests' env changes.
         let value = update_url();
         assert!(value.starts_with("http"));
+    }
+
+    #[test]
+    fn default_update_url_and_release_fallback_point_at_the_project_repository() {
+        assert_eq!(
+            DEFAULT_UPDATE_URL,
+            "https://api.github.com/repos/Ankur02Sarkar/Frame-Kit/releases/latest"
+        );
+        let parsed = parse_release(&json!({"tag_name": "v1.2.3"})).unwrap();
+        assert_eq!(
+            parsed.html_url,
+            "https://github.com/Ankur02Sarkar/Frame-Kit/releases"
+        );
     }
     #[test]
     fn check_for_update_against_local_release_server_and_rejects_bad_urls() {

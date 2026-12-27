@@ -125,6 +125,7 @@ Run from the repository root:
 | `bun run dev`                                           | Start the website (5173) and release API (8787) dev servers                      |
 | `cargo run -p framekit-desktop`                         | Launch the desktop app                                                           |
 | `bun run tokens:generate` / `bun run tokens:check`      | Regenerate or verify Rust and CSS design tokens from `design/tokens.json`        |
+| `bun run versions:check`                                | Verify app version across Cargo manifests, runtime package and license manifest  |
 | `bun run check` / `bun run lint` / `bun run format`     | Biome check, lint and format for JS/TS/JSON/CSS                                  |
 | `bun run copy:check`                                    | Check user-facing desktop, website, README and doc copy                          |
 | `bun run skills:check`                                  | Verify the bundled agent skills lock and patches                                 |
@@ -159,7 +160,7 @@ See `--list-scenes` for available scenes and `apps/desktop/AGENTS.md` for contri
 Run the relevant checks for the area you changed. For a full pass:
 
 ```sh
-bun run tokens:check && bun run copy:check && bun run check
+bun run tokens:check && bun run versions:check && bun run copy:check && bun run check
 bun run skills:check && bun run licenses:check && bun run web:assets:check
 bun --filter api test && bun --filter web test
 bun run check-types && bun run build
@@ -185,10 +186,17 @@ node scripts/stage-runtime.mjs --target macos-x64 --out target/bundle-runtime/ma
   --out-dir ../../target/bundle --format app,dmg,app-zip \
   --icon icons/framekit.icns \
   --resource "../../target/bundle-runtime/macos-x64:resources/runtime" --json)
-node scripts/verify-bundle.mjs --app target/bundle/Framekit.app --target macos-x64
+node scripts/verify-bundle.mjs --app target/bundle/Framekit.app --target macos-x64 --skip-headless
+
+# Headless launch verification with a debug-profile bundle
+(cd apps/desktop && rune bundle --debug --bin framekit-desktop \
+  --out-dir ../../target/bundle-debug --format app \
+  --icon icons/framekit.icns \
+  --resource "../../target/bundle-runtime/macos-x64:resources/runtime" --json)
+node scripts/verify-bundle.mjs --app target/bundle-debug/Framekit.app --target macos-x64
 ```
 
-Targets are `macos-x64`, `macos-arm64`, `windows-x64`, `linux-x64` and `linux-arm64`. `scripts/verify-bundle.mjs` checks bundled resources and runtime imports, launches the packaged app headlessly from a clean `FRAMEKIT_HOME`, and runs the bundled CLI. Use a debug-profile bundle for headless `--snap` verification; release bundles do not include headless tooling.
+Targets are `macos-x64`, `macos-arm64`, `windows-x64`, `linux-x64` and `linux-arm64`. `scripts/verify-bundle.mjs` checks bundled resources, runtime imports and the bundled CLI; `--skip-headless` is used for release-profile bundles (which omit headless snapshots), while a debug-profile bundle runs the headless launch from a clean `FRAMEKIT_HOME`.
 
 ### CI and release workflow
 

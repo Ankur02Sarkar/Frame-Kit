@@ -114,7 +114,7 @@ fn p9_settings_update_card_toggle_and_available_banner() {
     assert!(has_text(&rt, "Version 9.9.0 available"));
     assert!(has_text(
         &rt,
-        "https://github.com/framekit/framekit/releases/tag/v9.9.0"
+        "https://github.com/Ankur02Sarkar/Frame-Kit/releases/tag/v9.9.0"
     ));
 
     crate::release_state::install_fake_update(&mut rt.state, "0.1.0", false);

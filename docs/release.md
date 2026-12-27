@@ -73,9 +73,16 @@ node scripts/verify-bundle.mjs --app target/bundle/Framekit.app --target macos-x
 ```
 
 `scripts/verify-bundle.mjs` checks bundled resources and runtime files, imports the three compiled
-sidecars with the bundled Node, launches the packaged binary headlessly from a clean
+sidecars with the bundled Node, optionally launches the packaged binary headlessly from a clean
 `FRAMEKIT_HOME` (forcing packaged resource discovery, not the dev override), and runs the bundled
 `framekit skill list --json`.
+
+Release-profile bundles omit headless `--snap`/`--tree` tooling:
+
+- verify the shipped release bundle with `--skip-headless` (resources, runtime imports and CLI);
+- build a debug-profile bundle with `rune bundle --debug` and run `verify-bundle.mjs` without
+  `--skip-headless` for the packaged headless launch check. The release workflow does both per
+  target.
 
 Release artifacts are collected by `scripts/release-manifest.mjs --dir <dir> --tag <tag> --out
 release-manifest.json`, which writes `.sha256` sidecars and a manifest with target/format/bytes/sha256.
@@ -86,9 +93,12 @@ release-manifest.json`, which writes `.sha256` sidecars and a manifest with targ
   type-check/build/tests, cargo fmt/clippy/tests incl. spike), web/API type-check/build/dry-run
   deploy, Rune check + bundle dry-run on macOS, and a headless snapshot smoke job.
 - `.github/workflows/release.yml`: matrix builds for `macos-arm64`, `macos-x64`, `windows-x64`,
-  `linux-x64`, `linux-arm64` (Rune CLI installed from the pinned rev). Each job stages the runtime,
-  bundles `app` + `dmg`/`app-zip` (macOS), `win-dir`/`win-zip`/`msix` (Windows),
-  `linux-dir`/`tar-gz`/`deb` (Linux), verifies the directory artifact with
+  `linux-x64`, `linux-arm64` (Rune CLI installed from the pinned rev). Each job resolves the release
+  tag (tag ref or `v$(APP_VERSION)` for manual dispatch, verified by
+  `scripts/check-release-versions.mjs --verify-tag`), stages the runtime, bundles `app` +
+  `dmg`/`app-zip` (macOS), `win-dir`/`win-zip`/`msix` (Windows), `linux-dir`/`tar-gz`/`deb`
+  (Linux), verifies the release directory artifact with `scripts/verify-bundle.mjs
+  --skip-headless`, builds a debug-profile directory bundle and verifies its headless launch with
   `scripts/verify-bundle.mjs`, collects files and uploads artifacts + receipts.
 - Signing is opt-in through repository secrets only: `APPLE_SIGN_IDENTITY` (plus
   `APPLE_NOTARY_PROFILE` or `APPLE_NOTARY_KEY*`) enables macOS signing/notarization;
@@ -100,7 +110,7 @@ release-manifest.json`, which writes `.sha256` sidecars and a manifest with targ
 ## Update check
 
 `crates/framekit-core/src/update.rs` checks a GitHub latest-release JSON endpoint
-(`https://api.github.com/repos/framekit/framekit/releases/latest` by default,
+(`https://api.github.com/repos/Ankur02Sarkar/Frame-Kit/releases/latest` by default,
 `FRAMEKIT_UPDATE_URL` override for tests/mirrors; HTTPS only, loopback HTTP allowed for tests). It
 sends only `Accept` and `User-Agent: Framekit` with short timeouts, parses `tag_name`,
 `html_url`, `name`, `body`, `published_at`, skips draft/prerelease entries, and compares dotted

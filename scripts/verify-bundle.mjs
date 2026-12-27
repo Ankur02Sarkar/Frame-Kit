@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Launches a packaged Framekit bundle headlessly from a clean FRAMEKIT_HOME and verifies
 // resource discovery plus the bundled Node runtime + `framekit` CLI.
-// Usage: node scripts/verify-bundle.mjs --app <path-to-app-or-unpacked-dir>
+// Usage: node scripts/verify-bundle.mjs --app <path-to-app-or-unpacked-dir> [--target <id>] [--skip-headless]
+// Release-profile bundles omit headless tooling; pass --skip-headless for them and verify a
+// debug-profile bundle separately with the headless launch check.
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -17,13 +19,14 @@ import { pathToFileURL } from "node:url";
 
 function parseArgs() {
   const argv = process.argv.slice(2);
-  const out = { app: null, target: null };
+  const out = { app: null, target: null, skipHeadless: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--app") out.app = argv[++i];
     else if (arg.startsWith("--app=")) out.app = arg.slice(6);
     else if (arg === "--target") out.target = argv[++i];
     else if (arg.startsWith("--target=")) out.target = arg.slice(8);
+    else if (arg === "--skip-headless") out.skipHeadless = true;
   }
   return out;
 }
@@ -66,7 +69,7 @@ function check(condition, message, failures) {
 const opts = parseArgs();
 if (!opts.app) {
   console.error(
-    "usage: node scripts/verify-bundle.mjs --app <path> [--target macos-x64]",
+    "usage: node scripts/verify-bundle.mjs --app <path> [--target macos-x64] [--skip-headless]",
   );
   process.exit(2);
 }
@@ -157,7 +160,7 @@ if (failures.length === 0) {
 
   const home = mkdtempSync(join(tmpdir(), "framekit-bundle-verify-"));
   try {
-    if (existsSync(paths.binary)) {
+    if (existsSync(paths.binary) && !opts.skipHeadless) {
       const snapPng = join(home, "home.png");
       const snapTree = join(home, "home.json");
       const env = {
@@ -260,7 +263,7 @@ const resourcesBytes = existsSync(paths.resources)
   ? dirSize(paths.resources)
   : 0;
 console.log(
-  `bundle verified: ${resolve(opts.app)} (${target}) · resources ${(resourcesBytes / 1024 / 1024).toFixed(1)} MB · runtime ${(runtimeBytes / 1024 / 1024).toFixed(1)} MB`,
+  `bundle verified: ${resolve(opts.app)} (${target})${opts.skipHeadless ? " · headless skipped (release profile)" : ""} · resources ${(resourcesBytes / 1024 / 1024).toFixed(1)} MB · runtime ${(runtimeBytes / 1024 / 1024).toFixed(1)} MB`,
 );
 
 function dirSize(path) {

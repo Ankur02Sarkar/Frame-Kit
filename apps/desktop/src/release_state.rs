@@ -302,7 +302,7 @@ pub fn install_fake_update(state: &mut AppState, version: &str, available: bool)
     let latest = framekit_core::update::ReleaseInfo {
         version: version.to_string(),
         tag: format!("v{version}"),
-        html_url: format!("https://github.com/framekit/framekit/releases/tag/v{version}"),
+        html_url: format!("https://github.com/Ankur02Sarkar/Frame-Kit/releases/tag/v{version}"),
         name: Some(format!("Framekit {version}")),
         notes: None,
         published_at: None,
