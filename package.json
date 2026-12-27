@@ -27,7 +27,8 @@
     "verify:bundle": "node scripts/verify-bundle.mjs",
     "web:assets:sync": "node scripts/sync-web-assets.mjs --sync",
     "web:assets:check": "node scripts/sync-web-assets.mjs --check",
-    "web:qa": "node scripts/web-qa.mjs"
+    "web:qa": "node scripts/web-qa.mjs",
+    "copy:check": "node scripts/check-user-copy.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

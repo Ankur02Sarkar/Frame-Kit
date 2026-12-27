@@ -1,6 +1,5 @@
-//! Phase 4 desktop tests: Skills screen, bundled HyperFrames catalogue, folder install/toggle/
-//! remove, dock skills chip/popover, project issues pill/dialog, watcher timeline refresh and
-//! context payload built for the agent prompt.
+//! Phase 4 desktop tests: bundled skills catalogue (core), Skills coming-soon placeholder,
+//! project issues pill/dialog, watcher timeline refresh and context payload for the agent prompt.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,7 +9,10 @@ use crate::media::BackgroundEvent;
 use framekit_core::bridge::RpcError;
 use framekit_core::project::{Aspect, NewProject};
 use framekit_core::settings::Screen;
-use rune::{Env, Key, KeyEvent, Mods, Runtime};
+use framekit_core::skills::{
+    install_skill_folder, load_catalogue, remove_user_skill, set_skill_enabled,
+};
+use rune::{Env, Runtime};
 use serde_json::json;
 
 use crate::state::{self, AppState};
@@ -96,6 +98,10 @@ fn rect(rt: &Runtime<AppState>, key: &str) -> [f32; 4] {
         .unwrap_or_else(|| panic!("missing layout rect for {key}"))
 }
 
+fn resources_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("resources")
+}
+
 fn write_skill_folder(root: &Path) -> PathBuf {
     let dir = root.join("source-skill");
     fs::create_dir_all(dir.join("references")).unwrap();
@@ -117,11 +123,11 @@ fn write_skill_folder(root: &Path) -> PathBuf {
 fn p4_skills_catalogue_bundled_lock_and_user_folder_actions() {
     let root = TempRoot::new("skills");
     let mut state = state::test_state(root.path());
-    state.screen = Screen::Skills;
-    state.refresh_skills();
-    let uids: Vec<String> = state
-        .skills
-        .catalogue
+    state.app_resources = Some(resources_dir());
+    let data = state.paths.data_dir().to_path_buf();
+    let resources = state.app_resources.clone();
+    let catalogue = load_catalogue(&data, resources.as_deref(), None);
+    let uids: Vec<String> = catalogue
         .entries
         .iter()
         .map(|entry| entry.uid.clone())
@@ -138,210 +144,87 @@ fn p4_skills_catalogue_bundled_lock_and_user_folder_actions() {
             "missing {expected} in {uids:?}"
         );
     }
-    assert_eq!(state.skills.catalogue.active_count(), 5);
-    assert!(
-        state
-            .skills
-            .catalogue
-            .by_uid("framekit/core")
-            .unwrap()
-            .locked
-    );
+    assert_eq!(catalogue.active_count(), 5);
+    assert!(catalogue.by_uid("framekit/core").unwrap().locked);
     assert_eq!(
-        state.skills.catalogue.active.first().map(String::as_str),
+        catalogue.active.first().map(String::as_str),
         Some("framekit/core")
     );
 
     // Locked skills cannot be disabled.
-    state.toggle_skill("framekit/core");
-    assert!(
-        state
-            .skills
-            .error
-            .as_deref()
-            .is_some_and(|error| error.contains("locked"))
-    );
-    assert!(
-        state
-            .skills
-            .catalogue
-            .by_uid("framekit/core")
-            .unwrap()
-            .enabled
-    );
+    let error = set_skill_enabled("framekit/core", false, &data, resources.as_deref(), None)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("locked"), "{error}");
 
     // Install a folder, verify copy/enable/catalogue membership.
     let source = write_skill_folder(root.path());
-    state.install_skill_folder(&source);
-    assert!(state.skills.error.is_none(), "{:?}", state.skills.error);
-    let entry = state
-        .skills
-        .catalogue
-        .by_uid("acme/demo-style")
-        .cloned()
-        .expect("installed skill in catalogue");
-    assert!(entry.enabled);
-    assert_eq!(entry.title, "Demo Style");
-    assert_eq!(
-        state.skills.selected_uid.as_deref(),
-        Some("acme/demo-style")
-    );
-    assert!(
-        state
-            .skills
-            .markdown
-            .as_deref()
-            .is_some_and(|text| text.contains("Demo Style"))
-    );
-    assert!(
-        state
-            .skills
-            .files
-            .iter()
-            .any(|file| file == "references/palette.md")
-    );
-    assert_eq!(state.skills.catalogue.active_count(), 6);
-    let copied = PathBuf::from(&entry.folder);
+    let installed = install_skill_folder(&source, &data, resources.as_deref()).unwrap();
+    assert_eq!(installed.entry.uid, "acme/demo-style");
+    assert!(installed.entry.enabled);
+    let copied = PathBuf::from(&installed.entry.folder);
     assert!(copied.join("SKILL.md").is_file());
+    let catalogue = load_catalogue(&data, resources.as_deref(), None);
+    assert_eq!(catalogue.active_count(), 6);
+    assert!(catalogue.active.contains(&"acme/demo-style".into()));
 
     // Installed skill cannot be installed twice.
-    state.install_skill_folder(&source);
-    assert!(
-        state
-            .skills
-            .error
-            .as_deref()
-            .is_some_and(|error| error.contains("already installed"))
-    );
+    let error = install_skill_folder(&source, &data, resources.as_deref())
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("already installed"), "{error}");
 
-    // Disable -> hidden from active order, still listed; enable -> returns.
-    state.toggle_skill("acme/demo-style");
-    assert!(state.skills.error.is_none(), "{:?}", state.skills.error);
-    assert!(
-        !state
-            .skills
-            .catalogue
-            .by_uid("acme/demo-style")
-            .unwrap()
-            .enabled
-    );
-    assert!(
-        !state
-            .skills
-            .catalogue
-            .active
-            .contains(&"acme/demo-style".into())
-    );
-    state.toggle_skill("acme/demo-style");
-    assert!(
-        state
-            .skills
-            .catalogue
-            .by_uid("acme/demo-style")
-            .unwrap()
-            .enabled
-    );
-    assert!(
-        state
-            .skills
-            .catalogue
-            .active
-            .contains(&"acme/demo-style".into())
-    );
+    // Disable -> hidden from active order; enable -> returns.
+    set_skill_enabled("acme/demo-style", false, &data, resources.as_deref(), None).unwrap();
+    let catalogue = load_catalogue(&data, resources.as_deref(), None);
+    assert!(!catalogue.active.contains(&"acme/demo-style".into()));
+    set_skill_enabled("acme/demo-style", true, &data, resources.as_deref(), None).unwrap();
+    let catalogue = load_catalogue(&data, resources.as_deref(), None);
+    assert!(catalogue.active.contains(&"acme/demo-style".into()));
 
     // Remove moves the folder to app trash and forgets it.
-    state.remove_skill("acme/demo-style");
-    assert!(state.skills.error.is_none(), "{:?}", state.skills.error);
-    assert!(state.skills.catalogue.by_uid("acme/demo-style").is_none());
+    remove_user_skill("acme/demo-style", &data, resources.as_deref()).unwrap();
     assert!(!copied.exists());
-    let trashed = state.paths.data_dir().join("trash/skills/acme-demo-style");
+    let trashed = data.join("trash/skills/acme-demo-style");
     assert!(trashed.join("SKILL.md").is_file());
 }
 
 #[test]
-fn p4_skills_screen_renders_and_click_actions_work() {
+fn p4_skills_screen_is_coming_soon_and_dock_chip_is_gone() {
     let root = TempRoot::new("skills-ui");
-    let mut state = state::test_state(root.path());
-    state.screen = Screen::Skills;
-    state.refresh_skills();
-    let source = write_skill_folder(root.path());
-    state.install_skill_folder(&source);
-    assert!(state.skills.error.is_none());
-    let mut rt = runtime(state, (1440.0, 900.0), true);
-    assert!(has_key(&rt, "skills-summary"));
-    assert!(has_key(&rt, "skills-bundle-framekit-core"));
-    assert!(has_key(&rt, "skills-bundle-framekit-hyperframes"));
-    assert!(has_key(&rt, "skill-card-acme-demo-style"));
-    assert!(has_key(&rt, "skill-detail"));
-    assert!(has_text(&rt, "HyperFrames Skill Bundle"));
-    assert!(has_text(&rt, "Framekit Core"));
-    assert_eq!(
-        rt.state.skills.selected_uid.as_deref(),
-        Some("acme/demo-style")
-    );
+    let state = scene_state(root.path(), "skills");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "skills-coming-soon"));
+    assert!(has_text(&rt, "Skills are coming soon"));
+    assert!(has_key(&rt, "nav-skills-soon"));
+    assert!(has_text(&rt, "Soon"));
+    for old in [
+        "skills-summary",
+        "skills-layout",
+        "skills-add",
+        "skills-bundle-framekit-core",
+        "skills-bundle-framekit-hyperframes",
+        "skill-detail",
+        "skill-card-acme-demo-style",
+    ] {
+        assert!(
+            !has_key(&rt, old),
+            "old skills control still rendered: {old}"
+        );
+    }
 
-    // View the bundled HyperFrames detail.
-    rt.click("skills-view-framekit-hyperframes");
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert_eq!(
-        rt.state.skills.selected_uid.as_deref(),
-        Some("framekit/hyperframes")
-    );
-    assert!(has_key(&rt, "skill-markdown"));
-    assert!(
-        has_text(&rt, "Framekit CLI"),
-        "markdown text missing: {:?}",
-        rt.elements()
-            .into_iter()
-            .filter_map(|element| element.text)
-            .filter(|text| text.contains("Framekit"))
-            .take(10)
-            .collect::<Vec<_>>()
-    );
-
-    // Toggle the user skill off and back on from its card.
-    rt.click("skill-toggle-acme-demo-style");
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert!(
-        !rt.state
-            .skills
-            .catalogue
-            .by_uid("acme/demo-style")
-            .unwrap()
-            .enabled
-    );
-    rt.click("skill-toggle-acme-demo-style");
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert!(
-        rt.state
-            .skills
-            .catalogue
-            .by_uid("acme/demo-style")
-            .unwrap()
-            .enabled
-    );
-
-    // Remove from its card.
-    rt.click("skill-remove-acme-demo-style");
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert!(
-        rt.state
-            .skills
-            .catalogue
-            .by_uid("acme/demo-style")
-            .is_none()
-    );
-    assert!(!has_key(&rt, "skill-card-acme-demo-style"));
+    let dock_state = scene_state(root.path(), "dock-chat");
+    let rt = runtime(dock_state, (1440.0, 900.0), true);
+    assert!(!has_key(&rt, "dock-skills-chip"));
+    assert!(!has_key(&rt, "dock-skills-popover"));
+    assert!(!has_text(&rt, "Active skills"));
 }
 
 #[test]
 fn p4_skills_context_payload_tracks_skills_references_and_selection() {
     let root = TempRoot::new("context");
     let mut state = state::test_state(root.path());
+    state.app_resources = Some(resources_dir());
     let summary = state
         .store
         .create(NewProject {
@@ -353,7 +236,6 @@ fn p4_skills_context_payload_tracks_skills_references_and_selection() {
         .unwrap();
     state.reload_projects();
     state.selected = state.find_project(summary.id()).cloned();
-    state.refresh_skills();
     let first = state.agent_prompt_context().expect("context");
     assert!(first.block.contains("framekit/hyperframes —"));
     assert!(
@@ -367,7 +249,9 @@ fn p4_skills_context_payload_tracks_skills_references_and_selection() {
 
     // Install a skill + reference and change selection/model.
     let source = write_skill_folder(root.path());
-    state.install_skill_folder(&source);
+    let data = state.paths.data_dir().to_path_buf();
+    let resources = state.app_resources.clone();
+    install_skill_folder(&source, &data, resources.as_deref()).unwrap();
     fs::write(summary.dir.join("references/ref.png"), b"png").unwrap();
     let second = state.agent_prompt_context().expect("context2");
     assert_ne!(first.fingerprint, second.fingerprint);
@@ -471,7 +355,7 @@ fn p4_issues_dialog_parses_lint_and_check_events_and_watcher_paths_update() {
         );
     }
 
-    // Lint error surfaces an actionable message.
+    // Lint error surfaces an actionable message with Framekit branding.
     state.handle_background_event(BackgroundEvent::MediaResponse {
         tag: "lint".into(),
         result: Err(RpcError {
@@ -484,16 +368,16 @@ fn p4_issues_dialog_parses_lint_and_check_events_and_watcher_paths_update() {
         state.workspace.as_ref().unwrap().issues.status,
         IssueStatus::Error
     );
-    assert!(
-        state
-            .workspace
-            .as_ref()
-            .unwrap()
-            .issues
-            .error
-            .as_deref()
-            .is_some_and(|error| error.contains("HyperFrames CLI is missing"))
-    );
+    let error = state
+        .workspace
+        .as_ref()
+        .unwrap()
+        .issues
+        .error
+        .clone()
+        .unwrap();
+    assert!(error.contains("Framekit CLI is missing"), "{error}");
+    assert!(!error.to_lowercase().contains("hyperframes"), "{error}");
 
     // Watcher paths feed the changed-files notice and refresh the timeline from disk.
     let html = fs::read_to_string(project_dir.join("index.html")).unwrap();
@@ -510,35 +394,8 @@ fn p4_issues_dialog_parses_lint_and_check_events_and_watcher_paths_update() {
 }
 
 #[test]
-fn p4_dock_skills_popover_and_project_updated_notice_render_and_close() {
+fn p4_dock_project_updated_notice_renders() {
     let root = TempRoot::new("dock-p4");
-    let state = scene_state(root.path(), "dock-skills-popover");
-    let mut rt = runtime(state, (1440.0, 900.0), true);
-    assert!(has_key(&rt, "dock-skills-chip"));
-    assert!(has_key(&rt, "dock-skills-popover"));
-    assert!(has_text(&rt, "Active skills"));
-    assert!(has_key(&rt, "dock-skill-framekit-core"));
-    assert!(has_key(&rt, "dock-skills-manage"));
-    rt.key(KeyEvent {
-        key: Key::Escape,
-        mods: Mods::default(),
-    });
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert!(!rt.state.agent_ui.skills_popover_open);
-    assert!(!has_key(&rt, "dock-skills-popover"));
-
-    // Clicking the chip reopens it; "Manage skills" navigates to Skills and closes it.
-    rt.click("dock-skills-chip");
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert!(has_key(&rt, "dock-skills-popover"));
-    rt.click("dock-skills-manage");
-    rt.frame(0.02);
-    rt.frame(0.02);
-    assert_eq!(rt.state.screen, Screen::Skills);
-    assert!(!rt.state.agent_ui.skills_popover_open);
-
     let updated = scene_state(root.path(), "dock-project-updated");
     let rt = runtime(updated, (1440.0, 900.0), true);
     assert!(has_key(&rt, "dock-project-updated"));
@@ -553,11 +410,6 @@ fn p4_skills_and_issues_scenes_fit_supported_windows() {
     for size in [(1440.0, 900.0), (1120.0, 720.0)] {
         for scene in [
             "skills",
-            "skills-hyperframes",
-            "skills-extras",
-            "skills-disabled",
-            "skills-empty-extras",
-            "dock-skills-popover",
             "dock-project-updated",
             "issues-dialog",
             "issues-unavailable",
@@ -569,9 +421,7 @@ fn p4_skills_and_issues_scenes_fit_supported_windows() {
             assert_eq!([width, height], [size.0, size.1], "root size for {scene}");
             for key in [
                 "page-heading",
-                "skills-layout",
-                "skills-summary",
-                "skill-detail",
+                "skills-coming-soon",
                 "workspace-topbar",
                 "workspace-issues",
                 "agent-dock",
@@ -593,9 +443,8 @@ fn p4_skills_and_issues_scenes_fit_supported_windows() {
                     );
                 }
             }
-            if scene == "skills" || scene == "skills-extras" {
-                assert!(has_key(&rt, "skills-summary"));
-                assert!(has_key(&rt, "skill-detail"));
+            if scene == "skills" {
+                assert!(has_key(&rt, "skills-coming-soon"));
             }
             if scene == "issues-dialog" {
                 assert!(has_key(&rt, "issues-dialog-dialog"));

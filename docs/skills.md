@@ -1,5 +1,10 @@
 # Skills
 
+> **UI status:** the desktop Skills screen is a **coming soon** placeholder for now (third-party
+> skill folder support is still being validated), and the agent dock no longer shows the Skills
+> chip/popover. The skill loader, bundled skills, context injection and `framekit skill …` CLI
+> described below remain fully functional.
+
 Framekit agents are driven by **Agent Skills** folders: a `SKILL.md` with YAML front matter
 (`name`, `description`) plus an optional `framekit.json` manifest. Active skills are listed in
 the `<framekit_context>` block of every agent session, and the agent reads full instructions

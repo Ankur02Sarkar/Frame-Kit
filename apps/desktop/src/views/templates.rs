@@ -442,28 +442,6 @@ fn detail_panel(state: &AppState, template: &Template, p: &Palette, k: &Kit) -> 
         );
     }
 
-    let mut skills_col = col().w_full().gap(4.0).child(
-        text("REQUIRED SKILLS")
-            .font(style(font_size::CAPTION, weight::SEMIBOLD, 16.0).tracking(0.8))
-            .color(p.text_faint),
-    );
-    for skill in &manifest.required_skills {
-        skills_col = skills_col.child(
-            row()
-                .w_full()
-                .items_center()
-                .gap(6.0)
-                .child(icons::render(&icons::CHECK, 12.0, p.accent_2))
-                .child(
-                    text(skill)
-                        .font(caption_style())
-                        .color(p.text_muted)
-                        .truncate(),
-                ),
-        );
-    }
-    panel = panel.child(skills_col);
-
     let mut vars_col = col().w_full().gap(4.0).child(
         text(format!("VARIABLES ({})", manifest.variables.len()))
             .font(style(font_size::CAPTION, weight::SEMIBOLD, 16.0).tracking(0.8))

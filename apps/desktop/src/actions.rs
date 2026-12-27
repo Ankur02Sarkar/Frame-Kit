@@ -83,10 +83,6 @@ impl AppState {
             self.request_component_audit();
             self.request_diagnostics_report();
         }
-        if screen == Screen::Skills {
-            self.skills.error = None;
-            self.refresh_skills();
-        }
         self.dialog = ActiveDialog::None;
         self.templates.form = None;
         if screen == Screen::Templates {
@@ -115,7 +111,6 @@ impl AppState {
                 self.settings.last_project_id = Some(id.to_string());
                 self.dialog = ActiveDialog::None;
                 self.persist_settings();
-                self.refresh_skills();
                 self.enter_workspace();
             }
             Ok(None) => {

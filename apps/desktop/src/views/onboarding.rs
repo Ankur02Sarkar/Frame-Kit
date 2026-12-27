@@ -157,7 +157,7 @@ fn welcome_body(p: &Palette) -> El {
                                 .wrap(),
                         )
                         .child(
-                            text("Framekit is a native studio that connects the coding agent you already use to a HyperFrames project folder — a deterministic HTML composition your agent can edit.")
+                            text("Framekit is a native studio that connects the coding agent you already use to a Framekit project folder — a deterministic HTML composition your agent can edit.")
                                 .key("onboarding-lede")
                                 .font(body_style())
                                 .color(p.text_muted)
@@ -173,7 +173,7 @@ fn welcome_body(p: &Palette) -> El {
                     p,
                     &icons::FILM,
                     "Projects are plain folders",
-                    "Every video is a HyperFrames composition with a design brief and agent instructions already scaffolded.",
+                    "Every video is a Framekit composition with a design brief and agent instructions already scaffolded.",
                 ))
                 .child(welcome_point(
                     p,
@@ -185,7 +185,7 @@ fn welcome_body(p: &Palette) -> El {
                     p,
                     &icons::VOICES,
                     "Ready to grow",
-                    "Templates, skills, voiceovers and music join the studio in the next phases. Only the video engine and an agent are needed to start.",
+                    "Templates, voiceovers and music are ready when you are — only the video engine and a coding agent are needed to start.",
                 )),
         )
 }
@@ -898,7 +898,7 @@ fn finish_body(state: &AppState, p: &Palette) -> El {
                 .items_center()
                 .child(icons::render(&icons::SPARKLE, 15.0, p.accent))
                 .child(
-                    text("Next: connect a coding agent in Agents, then chat with it inside any project. HyperFrames skills arrive in Phase 4.")
+                    text("Next: connect a coding agent in Agents, then open a project or template and describe the video you want.")
                         .font(label_style())
                         .color(p.text_muted)
                         .wrap(),

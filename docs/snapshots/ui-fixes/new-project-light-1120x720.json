@@ -1,0 +1,5755 @@
+{
+  "t": 0.0,
+  "anim_t": 0.0,
+  "viewport": [
+    1120.0,
+    720.0
+  ],
+  "scale": 2.0,
+  "dark_system": false,
+  "reduced_motion": false,
+  "time_scale": 1.0,
+  "animating": false,
+  "elements": [
+    {
+      "path": "kit-root",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        1120.0,
+        720.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "kit-root",
+      "baseline": 26.3
+    },
+    {
+      "path": "kit-root/root",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        1120.0,
+        720.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#f6f3ecff",
+      "key": "root",
+      "baseline": 26.3
+    },
+    {
+      "path": "kit-root/root/titlebar",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        1120.0,
+        44.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "titlebar",
+      "baseline": 26.3
+    },
+    {
+      "path": "kit-root/root/titlebar/brand-mark",
+      "role": "group",
+      "rect": [
+        79.0,
+        11.0,
+        22.0,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.38,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#c23e1aff",
+      "key": "brand-mark",
+      "baseline": 26.3
+    },
+    {
+      "path": "kit-root/root/titlebar/brand-mark/#0",
+      "role": "text",
+      "rect": [
+        86.37,
+        14.3,
+        7.27,
+        15.4
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "F",
+      "color": "#fff8f2ff",
+      "textStyle": {
+        "size": 12.32,
+        "weight": 700.0,
+        "lineHeight": 15.4,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        7.27,
+        15.4
+      ],
+      "baseline": 26.3,
+      "inkBounds": [
+        86.37,
+        14.3,
+        7.27,
+        15.4
+      ]
+    },
+    {
+      "path": "kit-root/root/titlebar/brand-title",
+      "role": "text",
+      "rect": [
+        110.0,
+        12.0,
+        61.85,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "brand-title",
+      "text": "Framekit",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 15.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        61.85,
+        20.0
+      ],
+      "baseline": 27.5,
+      "inkBounds": [
+        110.0,
+        12.0,
+        61.85,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/titlebar/#2",
+      "role": "group",
+      "rect": [
+        180.85,
+        15.0,
+        1.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#ded8ccff"
+    },
+    {
+      "path": "kit-root/root/titlebar/titlebar-section",
+      "role": "text",
+      "rect": [
+        190.85,
+        14.0,
+        43.36,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "titlebar-section",
+      "text": "Projects",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        43.36,
+        16.0
+      ],
+      "baseline": 26.5,
+      "inkBounds": [
+        190.85,
+        14.0,
+        43.36,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body",
+      "role": "group",
+      "rect": [
+        0.0,
+        44.0,
+        1120.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "shell-body",
+      "baseline": 70.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame",
+      "role": "group",
+      "rect": [
+        0.0,
+        44.0,
+        209.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "rail-frame",
+      "baseline": 70.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail",
+      "role": "group",
+      "rect": [
+        0.0,
+        44.0,
+        208.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#ffffffff",
+      "key": "rail",
+      "baseline": 70.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/#0",
+      "role": "group",
+      "rect": [
+        10.0,
+        52.0,
+        188.0,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 70.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/#0/rail-toggle",
+      "role": "button",
+      "rect": [
+        10.0,
+        52.0,
+        20.0,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "rail-toggle",
+      "label": "Collapse sidebar",
+      "help": "Collapse sidebar",
+      "description": "Collapse sidebar",
+      "baseline": 70.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/#0/rail-toggle/icon",
+      "role": "icon",
+      "rect": [
+        12.0,
+        54.0,
+        16.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "icon",
+      "color": "#17191dff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav",
+      "role": "group",
+      "rect": [
+        10.0,
+        82.0,
+        188.0,
+        206.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "rail-nav",
+      "baseline": 110.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-projects",
+      "role": "button",
+      "rect": [
+        10.0,
+        82.0,
+        188.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#fbf9f4ff",
+      "key": "nav-projects",
+      "label": "Projects, current",
+      "help": "Projects",
+      "baseline": 110.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-projects/nav-projects-indicator",
+      "role": "group",
+      "rect": [
+        20.0,
+        92.0,
+        3.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#c23e1aff",
+      "key": "nav-projects-indicator"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-projects/nav-projects-icon",
+      "role": "icon",
+      "rect": [
+        33.0,
+        92.5,
+        17.0,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-projects-icon",
+      "color": "#c23e1aff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-projects/nav-projects-label",
+      "role": "text",
+      "rect": [
+        60.0,
+        91.0,
+        51.69,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-projects-label",
+      "text": "Projects",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        51.69,
+        20.0
+      ],
+      "baseline": 106.0,
+      "inkBounds": [
+        60.0,
+        91.0,
+        51.69,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-templates",
+      "role": "button",
+      "rect": [
+        10.0,
+        124.0,
+        188.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-templates",
+      "label": "Templates",
+      "help": "Templates",
+      "baseline": 152.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-templates/nav-templates-indicator",
+      "role": "group",
+      "rect": [
+        20.0,
+        134.0,
+        3.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-templates-indicator"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-templates/nav-templates-icon",
+      "role": "icon",
+      "rect": [
+        33.0,
+        134.5,
+        17.0,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-templates-icon",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-templates/nav-templates-label",
+      "role": "text",
+      "rect": [
+        60.0,
+        133.0,
+        64.55,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-templates-label",
+      "text": "Templates",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 500.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        64.55,
+        20.0
+      ],
+      "baseline": 148.0,
+      "inkBounds": [
+        60.0,
+        133.0,
+        64.54,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-voices",
+      "role": "button",
+      "rect": [
+        10.0,
+        166.0,
+        188.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-voices",
+      "label": "Voices",
+      "help": "Voices",
+      "baseline": 194.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-voices/nav-voices-indicator",
+      "role": "group",
+      "rect": [
+        20.0,
+        176.0,
+        3.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-voices-indicator"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-voices/nav-voices-icon",
+      "role": "icon",
+      "rect": [
+        33.0,
+        176.5,
+        17.0,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-voices-icon",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-voices/nav-voices-label",
+      "role": "text",
+      "rect": [
+        60.0,
+        175.0,
+        39.63,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-voices-label",
+      "text": "Voices",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 500.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        39.63,
+        20.0
+      ],
+      "baseline": 190.0,
+      "inkBounds": [
+        60.0,
+        175.0,
+        39.62,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills",
+      "role": "button",
+      "rect": [
+        10.0,
+        208.0,
+        188.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-skills",
+      "label": "Skills, coming soon",
+      "help": "Skills",
+      "baseline": 236.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-indicator",
+      "role": "group",
+      "rect": [
+        20.0,
+        218.0,
+        3.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-skills-indicator"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-icon",
+      "role": "icon",
+      "rect": [
+        33.0,
+        218.5,
+        17.0,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-skills-icon",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-label",
+      "role": "text",
+      "rect": [
+        60.0,
+        217.0,
+        30.48,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-skills-label",
+      "text": "Skills",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 500.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        30.48,
+        20.0
+      ],
+      "baseline": 232.0,
+      "inkBounds": [
+        60.0,
+        217.0,
+        30.48,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-soon",
+      "role": "group",
+      "rect": [
+        100.48,
+        216.0,
+        42.92,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 999.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "key": "nav-skills-soon",
+      "baseline": 231.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-soon/#0",
+      "role": "text",
+      "rect": [
+        109.48,
+        220.0,
+        24.92,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Soon",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 600.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        24.92,
+        14.0
+      ],
+      "baseline": 231.0,
+      "inkBounds": [
+        109.48,
+        220.0,
+        24.92,
+        14.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-agents",
+      "role": "button",
+      "rect": [
+        10.0,
+        250.0,
+        188.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-agents",
+      "label": "Agents",
+      "help": "Agents",
+      "baseline": 278.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-agents/nav-agents-indicator",
+      "role": "group",
+      "rect": [
+        20.0,
+        260.0,
+        3.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-agents-indicator"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-agents/nav-agents-icon",
+      "role": "icon",
+      "rect": [
+        33.0,
+        260.5,
+        17.0,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-agents-icon",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-agents/nav-agents-label",
+      "role": "text",
+      "rect": [
+        60.0,
+        259.0,
+        43.77,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-agents-label",
+      "text": "Agents",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 500.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        43.77,
+        20.0
+      ],
+      "baseline": 274.0,
+      "inkBounds": [
+        60.0,
+        259.0,
+        43.76,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-spacer",
+      "role": "group",
+      "rect": [
+        10.0,
+        298.0,
+        188.0,
+        338.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "rail-spacer"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/nav-settings",
+      "role": "button",
+      "rect": [
+        10.0,
+        646.0,
+        188.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-settings",
+      "label": "Settings",
+      "help": "Settings",
+      "baseline": 674.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/nav-settings/nav-settings-indicator",
+      "role": "group",
+      "rect": [
+        20.0,
+        656.0,
+        3.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 1.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-settings-indicator"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/nav-settings/nav-settings-icon",
+      "role": "icon",
+      "rect": [
+        33.0,
+        656.5,
+        17.0,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-settings-icon",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/nav-settings/nav-settings-label",
+      "role": "text",
+      "rect": [
+        60.0,
+        655.0,
+        49.59,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "nav-settings-label",
+      "text": "Settings",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 500.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        49.59,
+        20.0
+      ],
+      "baseline": 670.0,
+      "inkBounds": [
+        60.0,
+        655.0,
+        49.59,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-version",
+      "role": "text",
+      "rect": [
+        10.0,
+        694.0,
+        188.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "rail-version",
+      "text": "v0.1.0",
+      "color": "#8a929cff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        28.91,
+        14.0
+      ],
+      "baseline": 705.0,
+      "inkBounds": [
+        22.0,
+        694.0,
+        28.91,
+        14.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail-divider",
+      "role": "group",
+      "rect": [
+        208.0,
+        44.0,
+        1.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#ded8ccff",
+      "key": "rail-divider"
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-resize",
+      "role": "separator",
+      "rect": [
+        209.0,
+        44.0,
+        5.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "rail-resize",
+      "label": "Resize sidebar"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        906.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#f6f3ecff",
+      "key": "content-host",
+      "baseline": 90.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        906.0,
+        676.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "page-scroll",
+      "baseline": 90.0,
+      "clips": true
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        906.0,
+        646.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 90.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0",
+      "role": "group",
+      "rect": [
+        248.0,
+        66.0,
+        838.0,
+        56.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 90.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0/page-heading",
+      "role": "group",
+      "rect": [
+        248.0,
+        66.0,
+        712.28,
+        56.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "page-heading",
+      "baseline": 90.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0/page-heading/page-title",
+      "role": "text",
+      "rect": [
+        248.0,
+        66.0,
+        712.28,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "page-title",
+      "text": "Projects",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 24.0,
+        "weight": 600.0,
+        "lineHeight": 30.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        88.61,
+        30.0
+      ],
+      "baseline": 90.0,
+      "inkBounds": [
+        248.0,
+        66.0,
+        88.61,
+        30.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0/page-heading/page-subtitle",
+      "role": "text",
+      "rect": [
+        248.0,
+        101.0,
+        712.28,
+        21.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "page-subtitle",
+      "text": "Your agent-built videos live here. Each project is a plain Framekit folder.",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 400.0,
+        "lineHeight": 21.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        441.26,
+        21.0
+      ],
+      "baseline": 116.5,
+      "inkBounds": [
+        248.0,
+        101.0,
+        441.25,
+        21.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0/home-new-project",
+      "role": "button",
+      "rect": [
+        976.28,
+        98.0,
+        109.72,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#c23e1aff",
+      "key": "home-new-project",
+      "label": "New video",
+      "baseline": 117.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0/home-new-project/#0",
+      "role": "icon",
+      "rect": [
+        988.28,
+        103.0,
+        14.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#fff8f2ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/#0/home-new-project/label",
+      "role": "text",
+      "rect": [
+        1008.28,
+        100.0,
+        65.72,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "New video",
+      "color": "#fff8f2ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        65.72,
+        20.0
+      ],
+      "baseline": 115.0,
+      "inkBounds": [
+        1008.28,
+        100.0,
+        65.72,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip",
+      "role": "group",
+      "rect": [
+        248.0,
+        144.0,
+        838.0,
+        164.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 14.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#ffffffff",
+      "key": "setup-strip",
+      "borderColor": "#ded8ccff",
+      "baseline": 175.5,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 10.0,
+          "blur": 28.0,
+          "spread": 0.0,
+          "color": "#f6f3ecff",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0",
+      "role": "group",
+      "rect": [
+        264.0,
+        160.0,
+        806.0,
+        39.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 175.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/#0",
+      "role": "group",
+      "rect": [
+        264.0,
+        160.0,
+        240.05,
+        39.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 175.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/#0/setup-title",
+      "role": "text",
+      "rect": [
+        264.0,
+        160.0,
+        240.05,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "setup-title",
+      "text": "Set up Framekit",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 15.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        106.68,
+        20.0
+      ],
+      "baseline": 175.5,
+      "inkBounds": [
+        264.0,
+        160.0,
+        106.68,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/#0/setup-summary",
+      "role": "text",
+      "rect": [
+        264.0,
+        182.0,
+        240.05,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "setup-summary",
+      "text": "0 of 3 ready — video engine, agent and voice.",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 17.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        240.05,
+        17.0
+      ],
+      "baseline": 195.0,
+      "inkBounds": [
+        264.0,
+        182.0,
+        240.05,
+        17.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/setup-run",
+      "role": "button",
+      "rect": [
+        964.51,
+        167.5,
+        105.49,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#ffffffff",
+      "key": "setup-run",
+      "label": "Run setup",
+      "baseline": 186.5,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 1.0,
+          "color": "#ded8ccff",
+          "inset": true
+        }
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/setup-run/#0",
+      "role": "icon",
+      "rect": [
+        976.51,
+        172.5,
+        14.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#17191dff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/setup-run/label",
+      "role": "text",
+      "rect": [
+        996.51,
+        169.5,
+        61.49,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "Run setup",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        61.49,
+        20.0
+      ],
+      "baseline": 184.5,
+      "inkBounds": [
+        996.51,
+        169.5,
+        61.49,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1",
+      "role": "group",
+      "rect": [
+        264.0,
+        213.0,
+        806.0,
+        79.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0",
+      "role": "group",
+      "rect": [
+        264.0,
+        213.0,
+        262.0,
+        79.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#fbf9f4ff",
+      "borderColor": "#ded8ccff",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#0",
+      "role": "group",
+      "rect": [
+        276.0,
+        225.0,
+        30.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#0/#0",
+      "role": "icon",
+      "rect": [
+        283.5,
+        232.5,
+        15.0,
+        15.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1",
+      "role": "group",
+      "rect": [
+        316.0,
+        225.0,
+        198.0,
+        55.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 240.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        225.0,
+        198.0,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 240.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0/setup-video-label",
+      "role": "text",
+      "rect": [
+        316.0,
+        228.0,
+        70.54,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "setup-video-label",
+      "text": "Video engine",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 600.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        70.54,
+        16.0
+      ],
+      "baseline": 240.5,
+      "inkBounds": [
+        316.0,
+        228.0,
+        70.54,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0/#1",
+      "role": "group",
+      "rect": [
+        392.54,
+        225.0,
+        67.63,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 999.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "baseline": 240.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0/#1/#0",
+      "role": "text",
+      "rect": [
+        401.54,
+        229.0,
+        49.63,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Not ready",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 600.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        49.63,
+        14.0
+      ],
+      "baseline": 240.0,
+      "inkBounds": [
+        401.54,
+        229.0,
+        49.63,
+        14.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#1",
+      "role": "text",
+      "rect": [
+        316.0,
+        250.0,
+        198.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Install Chrome and FFmpeg to render previews and exports",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 15.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        182.36,
+        30.0
+      ],
+      "baseline": 261.5,
+      "inkBounds": [
+        316.0,
+        250.0,
+        184.56,
+        30.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1",
+      "role": "group",
+      "rect": [
+        536.0,
+        213.0,
+        262.0,
+        79.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#fbf9f4ff",
+      "borderColor": "#ded8ccff",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#0",
+      "role": "group",
+      "rect": [
+        548.0,
+        225.0,
+        30.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#0/#0",
+      "role": "icon",
+      "rect": [
+        555.5,
+        232.5,
+        15.0,
+        15.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1",
+      "role": "group",
+      "rect": [
+        588.0,
+        225.0,
+        198.0,
+        55.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 240.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0",
+      "role": "group",
+      "rect": [
+        588.0,
+        225.0,
+        198.0,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 240.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0/setup-agent-label",
+      "role": "text",
+      "rect": [
+        588.0,
+        228.0,
+        33.05,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "setup-agent-label",
+      "text": "Agent",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 600.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        33.05,
+        16.0
+      ],
+      "baseline": 240.5,
+      "inkBounds": [
+        588.0,
+        228.0,
+        33.05,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0/#1",
+      "role": "group",
+      "rect": [
+        627.05,
+        225.0,
+        67.63,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 999.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "baseline": 240.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0/#1/#0",
+      "role": "text",
+      "rect": [
+        636.05,
+        229.0,
+        49.63,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Not ready",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 600.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        49.63,
+        14.0
+      ],
+      "baseline": 240.0,
+      "inkBounds": [
+        636.05,
+        229.0,
+        49.63,
+        14.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#1",
+      "role": "text",
+      "rect": [
+        588.0,
+        250.0,
+        198.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Connect OpenCode, Claude Code, Antigravity or Codex in Agents",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 15.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        166.7,
+        30.0
+      ],
+      "baseline": 261.5,
+      "inkBounds": [
+        588.0,
+        250.0,
+        168.59,
+        30.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2",
+      "role": "group",
+      "rect": [
+        808.0,
+        213.0,
+        262.0,
+        79.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#fbf9f4ff",
+      "borderColor": "#ded8ccff",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#0",
+      "role": "group",
+      "rect": [
+        820.0,
+        225.0,
+        30.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "baseline": 247.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#0/#0",
+      "role": "icon",
+      "rect": [
+        827.5,
+        232.5,
+        15.0,
+        15.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#5e6671ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1",
+      "role": "group",
+      "rect": [
+        860.0,
+        225.0,
+        198.0,
+        55.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 240.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0",
+      "role": "group",
+      "rect": [
+        860.0,
+        225.0,
+        198.0,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 240.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0/setup-voice-label",
+      "role": "text",
+      "rect": [
+        860.0,
+        228.0,
+        29.27,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "setup-voice-label",
+      "text": "Voice",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 600.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        29.27,
+        16.0
+      ],
+      "baseline": 240.5,
+      "inkBounds": [
+        860.0,
+        228.0,
+        29.27,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0/#1",
+      "role": "group",
+      "rect": [
+        895.27,
+        225.0,
+        67.63,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 999.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#efeae0ff",
+      "baseline": 240.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0/#1/#0",
+      "role": "text",
+      "rect": [
+        904.27,
+        229.0,
+        49.63,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Not ready",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 600.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        49.63,
+        14.0
+      ],
+      "baseline": 240.0,
+      "inkBounds": [
+        904.27,
+        229.0,
+        49.63,
+        14.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#1",
+      "role": "text",
+      "rect": [
+        860.0,
+        250.0,
+        198.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Install Kokoro local TTS in Voices to generate voiceovers",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 15.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        169.11,
+        30.0
+      ],
+      "baseline": 261.5,
+      "inkBounds": [
+        860.0,
+        250.0,
+        171.3,
+        30.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state",
+      "role": "group",
+      "rect": [
+        248.0,
+        330.0,
+        838.0,
+        324.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 14.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#ffffffff",
+      "key": "empty-state",
+      "borderColor": "#ded8ccff",
+      "baseline": 438.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 10.0,
+          "blur": 28.0,
+          "spread": 0.0,
+          "color": "#f6f3ecff",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/#0",
+      "role": "group",
+      "rect": [
+        635.0,
+        394.0,
+        64.0,
+        64.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 32.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#f5d8ccff",
+      "baseline": 438.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/#0/#0",
+      "role": "icon",
+      "rect": [
+        655.0,
+        414.0,
+        24.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#c23e1aff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/empty-title",
+      "role": "text",
+      "rect": [
+        603.77,
+        468.0,
+        126.47,
+        28.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "empty-title",
+      "text": "No videos yet",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 21.0,
+        "weight": 600.0,
+        "lineHeight": 28.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        126.47,
+        28.0
+      ],
+      "baseline": 489.5,
+      "inkBounds": [
+        603.77,
+        468.0,
+        126.46,
+        28.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/empty-detail",
+      "role": "text",
+      "rect": [
+        452.0,
+        506.0,
+        430.0,
+        42.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "empty-detail",
+      "text": "Create your first video and Framekit will set up a project, a design brief and agent instructions for you.",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 400.0,
+        "lineHeight": 21.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        401.97,
+        42.0
+      ],
+      "baseline": 521.5,
+      "inkBounds": [
+        466.02,
+        506.0,
+        404.87,
+        42.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/#3",
+      "role": "group",
+      "rect": [
+        574.45,
+        558.0,
+        185.09,
+        32.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 585.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/#3/empty-create",
+      "role": "button",
+      "rect": [
+        574.45,
+        566.0,
+        185.09,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#c23e1aff",
+      "key": "empty-create",
+      "label": "Create your first video",
+      "baseline": 585.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/#3/empty-create/#0",
+      "role": "icon",
+      "rect": [
+        586.45,
+        571.0,
+        14.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#fff8f2ff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/empty-state/#3/empty-create/label",
+      "role": "text",
+      "rect": [
+        606.45,
+        568.0,
+        141.09,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "Create your first video",
+      "color": "#fff8f2ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        141.09,
+        20.0
+      ],
+      "baseline": 583.0,
+      "inkBounds": [
+        606.45,
+        568.0,
+        141.09,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-scrim",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        1120.0,
+        720.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000066",
+      "key": "new-project-dialog-scrim"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer",
+      "role": "group",
+      "rect": [
+        0.0,
+        0.0,
+        1120.0,
+        720.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-project-dialog-layer",
+      "baseline": 147.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog",
+      "role": "dialog",
+      "rect": [
+        300.0,
+        116.0,
+        520.0,
+        488.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#ffffffff",
+      "key": "new-project-dialog-dialog",
+      "label": "New video",
+      "description": "A blank Framekit project with a design brief and agent instructions.",
+      "baseline": 147.5,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 0.5,
+          "color": "#0000001a",
+          "inset": false
+        },
+        {
+          "x": 0.0,
+          "y": 8.0,
+          "blur": 16.0,
+          "spread": 0.0,
+          "color": "#12161f29",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/surface-shield",
+      "role": "none",
+      "rect": [
+        300.0,
+        116.0,
+        520.0,
+        488.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "surface-shield"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/header",
+      "role": "group",
+      "rect": [
+        300.0,
+        116.0,
+        520.0,
+        76.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "header",
+      "baseline": 147.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/header/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        132.0,
+        470.0,
+        44.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 147.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/header/#0/#0",
+      "role": "text",
+      "rect": [
+        316.0,
+        132.0,
+        470.0,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "New video",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 15.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": -0.13,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        69.24,
+        20.0
+      ],
+      "baseline": 147.5,
+      "inkBounds": [
+        316.0,
+        132.0,
+        69.24,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/header/#0/#1",
+      "role": "text",
+      "rect": [
+        316.0,
+        156.0,
+        470.0,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "A blank Framekit project with a design brief and agent instructions.",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 400.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        413.16,
+        20.0
+      ],
+      "baseline": 171.0,
+      "inkBounds": [
+        316.0,
+        156.0,
+        413.15,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/header/close",
+      "role": "button",
+      "rect": [
+        786.0,
+        130.0,
+        20.0,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": true,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "close",
+      "label": "Close",
+      "baseline": 148.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/header/close/icon",
+      "role": "icon",
+      "rect": [
+        788.0,
+        132.0,
+        16.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "icon",
+      "color": "#17191dff"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body",
+      "role": "group",
+      "rect": [
+        300.0,
+        192.0,
+        520.0,
+        332.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "body",
+      "baseline": 204.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body",
+      "role": "group",
+      "rect": [
+        316.0,
+        192.0,
+        488.0,
+        316.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-project-body",
+      "baseline": 204.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        192.0,
+        488.0,
+        54.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 204.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#0/#0",
+      "role": "text",
+      "rect": [
+        316.0,
+        192.0,
+        488.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Name",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        32.3,
+        16.0
+      ],
+      "baseline": 204.5,
+      "inkBounds": [
+        316.0,
+        192.0,
+        32.3,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#0/#1",
+      "role": "textbox",
+      "rect": [
+        316.0,
+        214.0,
+        488.0,
+        32.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f6f3ecff",
+      "baseline": 230.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 0.5,
+          "color": "#0000001a",
+          "inset": false
+        },
+        {
+          "x": 0.0,
+          "y": 1.0,
+          "blur": 1.5,
+          "spread": 0.0,
+          "color": "#12161f29",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#0/#1/value",
+      "role": "group",
+      "rect": [
+        316.0,
+        214.0,
+        480.0,
+        32.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "value",
+      "baseline": 230.0,
+      "clips": true
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#0/#1/value/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        230.0,
+        2.0,
+        0.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#0/#1/value/input",
+      "role": "textbox",
+      "rect": [
+        324.0,
+        222.0,
+        472.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "input",
+      "label": "Video name",
+      "text": "Untitled video",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        74.3,
+        16.0
+      ],
+      "baseline": 234.5,
+      "inkBounds": [
+        324.0,
+        222.0,
+        74.3,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1",
+      "role": "group",
+      "rect": [
+        316.0,
+        260.0,
+        488.0,
+        46.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 272.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        260.0,
+        488.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 272.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#0/#0",
+      "role": "text",
+      "rect": [
+        316.0,
+        260.0,
+        65.41,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Aspect ratio",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        65.41,
+        16.0
+      ],
+      "baseline": 272.5,
+      "inkBounds": [
+        316.0,
+        260.0,
+        65.41,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#0/#1",
+      "role": "text",
+      "rect": [
+        686.77,
+        260.5,
+        117.23,
+        15.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Landscape · 1920 × 1080",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 15.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        117.23,
+        15.0
+      ],
+      "baseline": 272.0,
+      "inkBounds": [
+        686.77,
+        260.5,
+        117.23,
+        15.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1",
+      "role": "group",
+      "rect": [
+        316.0,
+        282.0,
+        488.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 299.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-16:9",
+      "role": "button",
+      "rect": [
+        316.0,
+        282.0,
+        48.95,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f5d8ccff",
+      "key": "new-aspect-16:9",
+      "label": "16:9",
+      "baseline": 299.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 1.0,
+          "color": "#c23e1aff",
+          "inset": true
+        }
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-16:9/label",
+      "role": "text",
+      "rect": [
+        328.0,
+        284.0,
+        24.95,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "16:9",
+      "color": "#c23e1aff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        24.95,
+        20.0
+      ],
+      "baseline": 299.0,
+      "inkBounds": [
+        328.0,
+        284.0,
+        24.95,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-9:16",
+      "role": "button",
+      "rect": [
+        370.95,
+        282.0,
+        48.95,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-aspect-9:16",
+      "label": "9:16",
+      "baseline": 299.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-9:16/label",
+      "role": "text",
+      "rect": [
+        382.95,
+        284.0,
+        24.95,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "9:16",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        24.95,
+        20.0
+      ],
+      "baseline": 299.0,
+      "inkBounds": [
+        382.95,
+        284.0,
+        24.95,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-1:1",
+      "role": "button",
+      "rect": [
+        425.91,
+        282.0,
+        38.21,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-aspect-1:1",
+      "label": "1:1",
+      "baseline": 299.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-1:1/label",
+      "role": "text",
+      "rect": [
+        437.91,
+        284.0,
+        14.21,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "1:1",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        14.21,
+        20.0
+      ],
+      "baseline": 299.0,
+      "inkBounds": [
+        437.91,
+        284.0,
+        14.21,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-4:5",
+      "role": "button",
+      "rect": [
+        470.12,
+        282.0,
+        44.13,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-aspect-4:5",
+      "label": "4:5",
+      "baseline": 299.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#1/#1/new-aspect-4:5/label",
+      "role": "text",
+      "rect": [
+        482.12,
+        284.0,
+        20.13,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "4:5",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        20.13,
+        20.0
+      ],
+      "baseline": 299.0,
+      "inkBounds": [
+        482.12,
+        284.0,
+        20.13,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2",
+      "role": "group",
+      "rect": [
+        316.0,
+        320.0,
+        488.0,
+        46.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 332.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#0",
+      "role": "text",
+      "rect": [
+        316.0,
+        320.0,
+        488.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Frame rate",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        60.06,
+        16.0
+      ],
+      "baseline": 332.5,
+      "inkBounds": [
+        316.0,
+        320.0,
+        60.06,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1",
+      "role": "group",
+      "rect": [
+        316.0,
+        342.0,
+        488.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 359.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1/new-fps-24",
+      "role": "button",
+      "rect": [
+        316.0,
+        342.0,
+        62.98,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-fps-24",
+      "label": "24 fps",
+      "baseline": 359.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1/new-fps-24/label",
+      "role": "text",
+      "rect": [
+        328.0,
+        344.0,
+        38.98,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "24 fps",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        38.98,
+        20.0
+      ],
+      "baseline": 359.0,
+      "inkBounds": [
+        328.0,
+        344.0,
+        38.98,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1/new-fps-30",
+      "role": "button",
+      "rect": [
+        384.98,
+        342.0,
+        63.72,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f5d8ccff",
+      "key": "new-fps-30",
+      "label": "30 fps",
+      "baseline": 359.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 1.0,
+          "color": "#c23e1aff",
+          "inset": true
+        }
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1/new-fps-30/label",
+      "role": "text",
+      "rect": [
+        396.98,
+        344.0,
+        39.72,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "30 fps",
+      "color": "#c23e1aff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        39.72,
+        20.0
+      ],
+      "baseline": 359.0,
+      "inkBounds": [
+        396.98,
+        344.0,
+        39.72,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1/new-fps-60",
+      "role": "button",
+      "rect": [
+        454.7,
+        342.0,
+        63.96,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-fps-60",
+      "label": "60 fps",
+      "baseline": 359.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#2/#1/new-fps-60/label",
+      "role": "text",
+      "rect": [
+        466.7,
+        344.0,
+        39.96,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "60 fps",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        39.96,
+        20.0
+      ],
+      "baseline": 359.0,
+      "inkBounds": [
+        466.7,
+        344.0,
+        39.96,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3",
+      "role": "group",
+      "rect": [
+        316.0,
+        380.0,
+        488.0,
+        75.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 392.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#0",
+      "role": "text",
+      "rect": [
+        316.0,
+        380.0,
+        488.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Duration",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        47.48,
+        16.0
+      ],
+      "baseline": 392.5,
+      "inkBounds": [
+        316.0,
+        380.0,
+        47.47,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1",
+      "role": "group",
+      "rect": [
+        316.0,
+        402.0,
+        488.0,
+        32.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 418.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#0",
+      "role": "textbox",
+      "rect": [
+        316.0,
+        402.0,
+        150.0,
+        32.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f6f3ecff",
+      "baseline": 418.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 0.5,
+          "color": "#0000001a",
+          "inset": false
+        },
+        {
+          "x": 0.0,
+          "y": 1.0,
+          "blur": 1.5,
+          "spread": 0.0,
+          "color": "#12161f29",
+          "inset": false
+        }
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#0/value",
+      "role": "group",
+      "rect": [
+        316.0,
+        402.0,
+        142.0,
+        32.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "value",
+      "baseline": 418.0,
+      "clips": true
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#0/value/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        418.0,
+        2.0,
+        0.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#0/value/input",
+      "role": "textbox",
+      "rect": [
+        324.0,
+        410.0,
+        134.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "input",
+      "label": "Duration in seconds",
+      "text": "10",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 16.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        12.13,
+        16.0
+      ],
+      "baseline": 422.5,
+      "inkBounds": [
+        324.0,
+        410.0,
+        12.12,
+        16.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1",
+      "role": "group",
+      "rect": [
+        474.0,
+        406.0,
+        240.21,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 423.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-5",
+      "role": "button",
+      "rect": [
+        474.0,
+        406.0,
+        37.96,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-duration-5",
+      "label": "5s",
+      "baseline": 423.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-5/label",
+      "role": "text",
+      "rect": [
+        486.0,
+        408.0,
+        13.96,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "5s",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        13.96,
+        20.0
+      ],
+      "baseline": 423.0,
+      "inkBounds": [
+        486.0,
+        408.0,
+        13.96,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-10",
+      "role": "button",
+      "rect": [
+        516.96,
+        406.0,
+        44.59,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f5d8ccff",
+      "key": "new-duration-10",
+      "label": "10s",
+      "baseline": 423.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 1.0,
+          "color": "#c23e1aff",
+          "inset": true
+        }
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-10/label",
+      "role": "text",
+      "rect": [
+        528.96,
+        408.0,
+        20.59,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "10s",
+      "color": "#c23e1aff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        20.59,
+        20.0
+      ],
+      "baseline": 423.0,
+      "inkBounds": [
+        528.96,
+        408.0,
+        20.59,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-15",
+      "role": "button",
+      "rect": [
+        566.55,
+        406.0,
+        43.1,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-duration-15",
+      "label": "15s",
+      "baseline": 423.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-15/label",
+      "role": "text",
+      "rect": [
+        578.55,
+        408.0,
+        19.1,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "15s",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        19.1,
+        20.0
+      ],
+      "baseline": 423.0,
+      "inkBounds": [
+        578.55,
+        408.0,
+        19.1,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-30",
+      "role": "button",
+      "rect": [
+        614.66,
+        406.0,
+        47.16,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-duration-30",
+      "label": "30s",
+      "baseline": 423.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-30/label",
+      "role": "text",
+      "rect": [
+        626.66,
+        408.0,
+        23.16,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "30s",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        23.16,
+        20.0
+      ],
+      "baseline": 423.0,
+      "inkBounds": [
+        626.66,
+        408.0,
+        23.16,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-60",
+      "role": "button",
+      "rect": [
+        666.81,
+        406.0,
+        47.4,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-duration-60",
+      "label": "60s",
+      "baseline": 423.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#1/#1/new-duration-60/label",
+      "role": "text",
+      "rect": [
+        678.81,
+        408.0,
+        23.4,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "60s",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        23.4,
+        20.0
+      ],
+      "baseline": 423.0,
+      "inkBounds": [
+        678.81,
+        408.0,
+        23.39,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/#3/#2",
+      "role": "text",
+      "rect": [
+        316.0,
+        440.0,
+        488.0,
+        15.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Anywhere from 1 to 600 seconds.",
+      "color": "#5e6671ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 15.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        161.92,
+        15.0
+      ],
+      "baseline": 451.5,
+      "inkBounds": [
+        316.0,
+        440.0,
+        161.92,
+        15.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/new-project-summary",
+      "role": "group",
+      "rect": [
+        316.0,
+        469.0,
+        488.0,
+        39.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#fbf9f4ff",
+      "key": "new-project-summary",
+      "borderColor": "#ded8ccff",
+      "baseline": 496.5
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/new-project-summary/#0",
+      "role": "icon",
+      "rect": [
+        327.0,
+        480.5,
+        16.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#c23e1aff"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/body/new-project-body/new-project-summary/#1",
+      "role": "text",
+      "rect": [
+        352.0,
+        480.0,
+        237.27,
+        17.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "1920 × 1080 · Landscape · 300 frames · 30 fps",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 12.0,
+        "weight": 500.0,
+        "lineHeight": 17.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        237.27,
+        17.0
+      ],
+      "baseline": 493.0,
+      "inkBounds": [
+        352.0,
+        480.0,
+        237.26,
+        17.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer",
+      "role": "group",
+      "rect": [
+        300.0,
+        524.0,
+        520.0,
+        80.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "footer",
+      "borderColor": "#ded8ccff",
+      "baseline": 569.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer/#0",
+      "role": "group",
+      "rect": [
+        316.0,
+        540.0,
+        488.0,
+        48.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 569.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer/#0/new-project-cancel",
+      "role": "button",
+      "rect": [
+        585.55,
+        552.0,
+        67.28,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "new-project-cancel",
+      "label": "Cancel",
+      "baseline": 569.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer/#0/new-project-cancel/label",
+      "role": "text",
+      "rect": [
+        597.55,
+        554.0,
+        43.28,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "Cancel",
+      "color": "#17191dff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        43.28,
+        20.0
+      ],
+      "baseline": 569.0,
+      "inkBounds": [
+        597.55,
+        554.0,
+        43.27,
+        20.0
+      ]
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer/#0/new-project-create",
+      "role": "button",
+      "rect": [
+        660.83,
+        552.0,
+        125.17,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#c23e1aff",
+      "key": "new-project-create",
+      "label": "Create video",
+      "baseline": 571.0
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer/#0/new-project-create/#0",
+      "role": "icon",
+      "rect": [
+        672.83,
+        557.0,
+        14.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#fff8f2ff"
+    },
+    {
+      "path": "kit-root/new-project-dialog-layer/new-project-dialog-dialog/footer/#0/new-project-create/label",
+      "role": "text",
+      "rect": [
+        692.83,
+        554.0,
+        81.17,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "label",
+      "text": "Create video",
+      "color": "#fff8f2ff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 20.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        81.17,
+        20.0
+      ],
+      "baseline": 569.0,
+      "inkBounds": [
+        692.83,
+        554.0,
+        81.17,
+        20.0
+      ]
+    }
+  ],
+  "warnings": [],
+  "title": "Framekit",
+  "accessibility": {
+    "bounds": [
+      0.0,
+      0.0,
+      1120.0,
+      720.0
+    ],
+    "children": [
+      {
+        "bounds": [
+          0.0,
+          0.0,
+          1120.0,
+          720.0
+        ],
+        "children": [
+          {
+            "bounds": [
+              0.0,
+              0.0,
+              1120.0,
+              720.0
+            ],
+            "children": [
+              {
+                "bounds": [
+                  300.0,
+                  116.0,
+                  520.0,
+                  488.0
+                ],
+                "children": [
+                  {
+                    "bounds": [
+                      300.0,
+                      116.0,
+                      520.0,
+                      76.0
+                    ],
+                    "children": [
+                      {
+                        "bounds": [
+                          316.0,
+                          132.0,
+                          470.0,
+                          20.0
+                        ],
+                        "name": "New video",
+                        "role": "label"
+                      },
+                      {
+                        "bounds": [
+                          316.0,
+                          156.0,
+                          470.0,
+                          20.0
+                        ],
+                        "name": "A blank Framekit project with a design brief and agent instructions.",
+                        "role": "label"
+                      },
+                      {
+                        "actions": [
+                          "click",
+                          "focus"
+                        ],
+                        "bounds": [
+                          786.0,
+                          130.0,
+                          20.0,
+                          20.0
+                        ],
+                        "key": "close",
+                        "name": "Close",
+                        "role": "button",
+                        "states": [
+                          "focused"
+                        ]
+                      }
+                    ],
+                    "key": "header",
+                    "role": "group"
+                  },
+                  {
+                    "bounds": [
+                      300.0,
+                      192.0,
+                      520.0,
+                      332.0
+                    ],
+                    "children": [
+                      {
+                        "bounds": [
+                          316.0,
+                          192.0,
+                          488.0,
+                          316.0
+                        ],
+                        "children": [
+                          {
+                            "bounds": [
+                              316.0,
+                              192.0,
+                              488.0,
+                              16.0
+                            ],
+                            "name": "Name",
+                            "role": "label"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              214.0,
+                              480.0,
+                              32.0
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "set-value",
+                                  "replace-selected-text",
+                                  "set-text-selection"
+                                ],
+                                "bounds": [
+                                  324.0,
+                                  222.0,
+                                  472.0,
+                                  16.0
+                                ],
+                                "key": "input",
+                                "name": "Video name",
+                                "placeholder": "Untitled video",
+                                "role": "text-input",
+                                "selection": [
+                                  1,
+                                  14,
+                                  1,
+                                  14
+                                ],
+                                "value": "Untitled video"
+                              }
+                            ],
+                            "key": "value",
+                            "role": "group"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              260.0,
+                              65.4,
+                              16.0
+                            ],
+                            "name": "Aspect ratio",
+                            "role": "label"
+                          },
+                          {
+                            "bounds": [
+                              686.8,
+                              260.5,
+                              117.2,
+                              15.0
+                            ],
+                            "name": "Landscape · 1920 × 1080",
+                            "role": "label"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              316.0,
+                              282.0,
+                              49.0,
+                              24.0
+                            ],
+                            "key": "new-aspect-16:9",
+                            "name": "16:9",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              371.0,
+                              282.0,
+                              49.0,
+                              24.0
+                            ],
+                            "key": "new-aspect-9:16",
+                            "name": "9:16",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              425.9,
+                              282.0,
+                              38.2,
+                              24.0
+                            ],
+                            "key": "new-aspect-1:1",
+                            "name": "1:1",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              470.1,
+                              282.0,
+                              44.1,
+                              24.0
+                            ],
+                            "key": "new-aspect-4:5",
+                            "name": "4:5",
+                            "role": "button"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              320.0,
+                              488.0,
+                              16.0
+                            ],
+                            "name": "Frame rate",
+                            "role": "label"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              316.0,
+                              342.0,
+                              63.0,
+                              24.0
+                            ],
+                            "key": "new-fps-24",
+                            "name": "24 fps",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              385.0,
+                              342.0,
+                              63.7,
+                              24.0
+                            ],
+                            "key": "new-fps-30",
+                            "name": "30 fps",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              454.7,
+                              342.0,
+                              64.0,
+                              24.0
+                            ],
+                            "key": "new-fps-60",
+                            "name": "60 fps",
+                            "role": "button"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              380.0,
+                              488.0,
+                              16.0
+                            ],
+                            "name": "Duration",
+                            "role": "label"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              402.0,
+                              142.0,
+                              32.0
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "set-value",
+                                  "replace-selected-text",
+                                  "set-text-selection"
+                                ],
+                                "bounds": [
+                                  324.0,
+                                  410.0,
+                                  134.0,
+                                  16.0
+                                ],
+                                "key": "input",
+                                "name": "Duration in seconds",
+                                "placeholder": "10",
+                                "role": "text-input",
+                                "selection": [
+                                  1,
+                                  2,
+                                  1,
+                                  2
+                                ],
+                                "value": "10"
+                              }
+                            ],
+                            "key": "value",
+                            "role": "group"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              474.0,
+                              406.0,
+                              38.0,
+                              24.0
+                            ],
+                            "key": "new-duration-5",
+                            "name": "5s",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              517.0,
+                              406.0,
+                              44.6,
+                              24.0
+                            ],
+                            "key": "new-duration-10",
+                            "name": "10s",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              566.6,
+                              406.0,
+                              43.1,
+                              24.0
+                            ],
+                            "key": "new-duration-15",
+                            "name": "15s",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              614.7,
+                              406.0,
+                              47.2,
+                              24.0
+                            ],
+                            "key": "new-duration-30",
+                            "name": "30s",
+                            "role": "button"
+                          },
+                          {
+                            "actions": [
+                              "click",
+                              "focus"
+                            ],
+                            "bounds": [
+                              666.8,
+                              406.0,
+                              47.4,
+                              24.0
+                            ],
+                            "key": "new-duration-60",
+                            "name": "60s",
+                            "role": "button"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              440.0,
+                              488.0,
+                              15.0
+                            ],
+                            "name": "Anywhere from 1 to 600 seconds.",
+                            "role": "label"
+                          },
+                          {
+                            "bounds": [
+                              316.0,
+                              469.0,
+                              488.0,
+                              39.0
+                            ],
+                            "children": [
+                              {
+                                "bounds": [
+                                  352.0,
+                                  480.0,
+                                  237.3,
+                                  17.0
+                                ],
+                                "name": "1920 × 1080 · Landscape · 300 frames · 30 fps",
+                                "role": "label"
+                              }
+                            ],
+                            "key": "new-project-summary",
+                            "role": "group"
+                          }
+                        ],
+                        "key": "new-project-body",
+                        "role": "group"
+                      }
+                    ],
+                    "key": "body",
+                    "role": "group"
+                  },
+                  {
+                    "bounds": [
+                      300.0,
+                      524.0,
+                      520.0,
+                      80.0
+                    ],
+                    "children": [
+                      {
+                        "actions": [
+                          "click",
+                          "focus"
+                        ],
+                        "bounds": [
+                          585.6,
+                          552.0,
+                          67.3,
+                          24.0
+                        ],
+                        "key": "new-project-cancel",
+                        "name": "Cancel",
+                        "role": "button"
+                      },
+                      {
+                        "actions": [
+                          "click",
+                          "focus"
+                        ],
+                        "bounds": [
+                          660.8,
+                          552.0,
+                          125.2,
+                          24.0
+                        ],
+                        "key": "new-project-create",
+                        "name": "Create video",
+                        "role": "button"
+                      }
+                    ],
+                    "key": "footer",
+                    "role": "group"
+                  }
+                ],
+                "description": "A blank Framekit project with a design brief and agent instructions.",
+                "key": "new-project-dialog-dialog",
+                "name": "New video",
+                "role": "dialog",
+                "states": [
+                  "modal"
+                ]
+              }
+            ],
+            "key": "new-project-dialog-layer",
+            "role": "group"
+          }
+        ],
+        "key": "kit-root",
+        "role": "group"
+      },
+      {
+        "bounds": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "role": "status",
+        "states": [
+          "live-polite"
+        ]
+      }
+    ],
+    "name": "Framekit",
+    "role": "window"
+  }
+}

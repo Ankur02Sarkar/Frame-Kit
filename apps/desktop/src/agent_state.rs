@@ -563,7 +563,6 @@ pub struct AgentUiState {
     pub reference_error: Option<String>,
     pub scan_attempted: bool,
     pub expanded_diagnostics: Option<String>,
-    pub skills_popover_open: bool,
 }
 
 impl Default for AgentUiState {
@@ -585,7 +584,6 @@ impl Default for AgentUiState {
             reference_error: None,
             scan_attempted: false,
             expanded_diagnostics: None,
-            skills_popover_open: false,
         }
     }
 }

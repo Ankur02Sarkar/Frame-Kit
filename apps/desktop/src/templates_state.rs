@@ -653,7 +653,6 @@ impl AppState {
                 self.settings.last_project_id = Some(id);
                 self.settings.agent_dock_collapsed = false;
                 self.persist_settings();
-                self.refresh_skills();
                 self.enter_workspace();
                 if let Some(dock) = &mut self.agent_ui.dock {
                     dock.composer = TextEdit::new(prompt);

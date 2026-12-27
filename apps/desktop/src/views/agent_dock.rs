@@ -101,9 +101,6 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, layer: &mut Vec<El>) -> El {
         .child(header)
         .child(el().w_full().h(1.0).shrink().fill(p.border))
         .child(options);
-    if let Some(panel) = crate::views::skills::skills_panel(state, p, k) {
-        dock_col = dock_col.child(panel);
-    }
     if !changed.is_empty() {
         dock_col = dock_col.child(
             row()
@@ -259,7 +256,6 @@ fn header(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit, layer: &mut 
         .items_center()
         .gap(2.0)
         .child(trigger)
-        .child(crate::views::skills::skills_chip(state, p, k))
         .child(refresh)
         .child(new_session)
         .child(collapse)
@@ -595,7 +591,7 @@ fn ready_empty_state(dock: &AgentDock, card: &HarnessCard, p: &Palette, k: &Kit)
                 ),
         )
         .child(
-            text("Describe the video you want. The agent edits this project's HyperFrames files directly, and the preview refreshes when it renders.")
+            text("Describe the video you want. The agent edits this project's files directly, and the preview refreshes when it renders.")
                 .font(caption_style())
                 .color(p.text_muted)
                 .wrap(),
@@ -659,7 +655,7 @@ fn ready_empty_state(dock: &AgentDock, card: &HarnessCard, p: &Palette, k: &Kit)
             .gap(7.0)
             .child(icons::render(&icons::INFO, 13.0, p.text_faint).shrink())
             .child(
-                text("HyperFrames skills and the local framekit CLI arrive in Phase 4. Until then the agent follows this project's AGENTS.md directly.")
+                text("The agent edits your project files directly; Framekit watches for changes and refreshes the preview.")
                     .grow(1.0)
                     .min_w(0.0)
                     .wrap()

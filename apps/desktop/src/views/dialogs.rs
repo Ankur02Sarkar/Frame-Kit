@@ -311,7 +311,7 @@ fn new_project_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El
         );
 
     Dialog::new("new-project-dialog", "New video")
-        .description("A blank HyperFrames project with a design brief and agent instructions.")
+        .description("A blank Framekit project with a design brief and agent instructions.")
         .open(true)
         .fit()
         .width(520.0)

@@ -1350,7 +1350,7 @@ impl AppState {
         let clock = self.clock;
         if let Some(ws) = &mut self.workspace {
             ws.live.phase = LivePhase::Fallback;
-            ws.live.fallback_reason = Some(message);
+            ws.live.fallback_reason = Some(crate::desktop_integration::user_facing_error(&message));
             ws.live.session_id = None;
             ws.live.inflight = None;
             ws.live.queued_time = None;
@@ -1835,21 +1835,26 @@ impl AppState {
                             }
                         }
                         Err(error) => {
-                            self.audio
-                                .waveform_errors
-                                .insert(src.to_string(), error.message.clone());
+                            self.audio.waveform_errors.insert(
+                                src.to_string(),
+                                crate::desktop_integration::user_facing_error(&error.message),
+                            );
                         }
                     }
                 } else if let Some(src) = tag.strip_prefix("media-probe:") {
                     let mapped = match result {
                         Ok(value) => Ok(value),
-                        Err(error) => Err(error.message),
+                        Err(error) => Err(crate::desktop_integration::user_facing_error(
+                            &error.message,
+                        )),
                     };
                     self.handle_media_probe_result(src, mapped);
                 } else if let Some(file) = tag.strip_prefix("audio-probe:") {
                     let mapped = match result {
                         Ok(value) => Ok(value),
-                        Err(error) => Err(error.message),
+                        Err(error) => Err(crate::desktop_integration::user_facing_error(
+                            &error.message,
+                        )),
                     };
                     self.handle_audio_probe_result(file, mapped);
                 } else if tag == "live:open" {
@@ -2188,7 +2193,7 @@ impl AppState {
                         }
                     })
                     .unwrap_or_else(|| error.message.clone());
-                ws.preview_error = Some(detail);
+                ws.preview_error = Some(crate::desktop_integration::user_facing_error(&detail));
             }
         }
         self.workspace = Some(ws);
@@ -2211,7 +2216,7 @@ impl AppState {
         {
             ws.active_preview = None;
             ws.rendering = false;
-            ws.preview_error = Some(message);
+            ws.preview_error = Some(crate::desktop_integration::user_facing_error(&message));
         }
         let next = self.queue.on_finished(job_id);
         self.dispatch_queue_actions(next);
@@ -2228,7 +2233,7 @@ impl AppState {
             ws.active_export = None;
             ws.pending_exports.remove(&job_id);
             ws.export.running = false;
-            ws.export.error = Some(message.clone());
+            ws.export.error = Some(crate::desktop_integration::user_facing_error(&message));
             cancelled = false;
         }
         let _ = cancelled;
@@ -2276,6 +2281,7 @@ impl AppState {
                         .and_then(Value::as_str)
                         .map(|tail| format!("{}\n{}", error.message, tail.trim()))
                         .unwrap_or_else(|| error.message.clone());
+                    let detail = crate::desktop_integration::user_facing_error(&detail);
                     ws.export.running = false;
                     ws.export.error = Some(detail.clone());
                     failed = Some(detail);
@@ -3055,7 +3061,7 @@ pub fn scene_workspace(state: &mut AppState, scene: WorkspaceScene) {
             scene_base(state, true);
             let mut ws = fixture_workspace(state, true, false);
             ws.preview_error = Some(
-                "hyperframes render failed (exit 1)\nError: composition has an invalid timeline reference at index.html:42"
+                "framekit render failed (exit 1)\nError: composition has an invalid timeline reference at index.html:42"
                     .into(),
             );
             state.workspace = Some(ws);
@@ -3224,13 +3230,14 @@ pub fn fixture_preview() -> Option<RenderedPreview> {
 }
 
 fn issue_error_message(error: &framekit_core::bridge::RpcError) -> String {
-    error
+    let raw = error
         .data
         .as_ref()
         .and_then(|data| data.get("message"))
         .and_then(Value::as_str)
         .map(str::to_string)
-        .unwrap_or_else(|| error.message.clone())
+        .unwrap_or_else(|| error.message.clone());
+    crate::desktop_integration::user_facing_error(&raw)
 }
 
 fn parse_issue_findings(value: &Value, project_dir: &std::path::Path) -> Vec<IssueFinding> {

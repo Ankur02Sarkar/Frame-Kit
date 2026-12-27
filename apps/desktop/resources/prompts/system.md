@@ -37,7 +37,7 @@ user's own coding-agent harness.
 
 ## Capabilities
 
-Voiceovers are unavailable until local Kokoro TTS is installed (Phase 6); do not promise or
+Voiceovers are unavailable until local Kokoro TTS is installed; do not promise or
 fake them. Template variables and timeline-selection context arrive in later phases. The
 active skills catalogue in `<framekit_context>` is authoritative; use `framekit skill list`
 and `framekit skill get <uid>` to read full instructions. Disabled skills are intentionally

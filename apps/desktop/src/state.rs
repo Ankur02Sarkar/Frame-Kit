@@ -231,7 +231,6 @@ pub struct AppState {
     pub audio: crate::audio_state::AudioUi,
     pub timeline: crate::timeline_state::TimelineUi,
     pub agent_ui: AgentUiState,
-    pub skills: crate::skills_state::SkillsUi,
     pub templates: crate::templates_state::TemplatesUi,
     pub live_cache: Option<rune::ImageCache>,
     pub update: crate::release_state::UpdateUi,
@@ -346,7 +345,6 @@ impl AppState {
             audio,
             timeline,
             agent_ui: AgentUiState::default(),
-            skills: crate::skills_state::SkillsUi::default(),
             templates,
             live_cache: None,
             update: crate::release_state::UpdateUi::default(),
@@ -395,7 +393,6 @@ impl AppState {
         for warning in warnings {
             state.push_toast(ToastKind::Error, "Framekit", Some(warning));
         }
-        state.refresh_skills();
         if state.screen == Screen::Templates {
             state.open_templates_screen();
         }
@@ -861,51 +858,6 @@ pub fn scenes() -> &'static [Scene] {
             s.timeline.selection_timecode = true;
         }),
         ("skills", scene_skills),
-        ("skills-hyperframes", |s| {
-            scene_skills(s);
-            s.select_skill("framekit/hyperframes");
-        }),
-        ("skills-extras", |s| {
-            scene_skills(s);
-            scene_skills_extra(s);
-        }),
-        ("skills-disabled", |s| {
-            scene_skills(s);
-            scene_skills_extra(s);
-            if let Some(entry) = s
-                .skills
-                .catalogue
-                .entries
-                .iter_mut()
-                .find(|entry| entry.uid == "acme/demo-style")
-            {
-                entry.enabled = false;
-            }
-            if let Some(entry) = s
-                .skills
-                .catalogue
-                .entries
-                .iter_mut()
-                .find(|entry| entry.uid == "framekit/core")
-            {
-                entry.enabled = true;
-            }
-            s.skills.selected_uid = Some("acme/demo-style".into());
-            s.skills.markdown = Some(
-                "---\nname: demo-style\ndescription: Demo user skill for layout previews.\n---\n\n# Demo Style\n\nUse warm gradients and bold editorial spacing.\n".into(),
-            );
-            s.skills.files = vec![
-                "SKILL.md".into(),
-                "framekit.json".into(),
-                "references/palette.md".into(),
-            ];
-        }),
-        ("skills-empty-extras", |s| {
-            scene_skills(s);
-            s.skills.selected_uid = None;
-            s.skills.markdown = None;
-            s.skills.files.clear();
-        }),
         ("agents", |s| crate::agent_state::scene_agents(s, "mix")),
         ("agents-signing-in", |s| {
             crate::agent_state::scene_agents(s, "signing-in")
@@ -963,12 +915,6 @@ pub fn scenes() -> &'static [Scene] {
         ("dock-missing", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "missing");
-        }),
-        ("dock-skills-popover", |s| {
-            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
-            crate::agent_state::attach_demo_dock(s, "chat");
-            s.refresh_skills();
-            s.agent_ui.skills_popover_open = true;
         }),
         ("dock-project-updated", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
@@ -1198,41 +1144,6 @@ fn scene_skills(state: &mut AppState) {
     state.settings.last_screen = Screen::Skills;
     state.selected = None;
     state.dialog = ActiveDialog::None;
-    state.skills.error = None;
-    state.refresh_skills();
-}
-
-fn scene_skills_extra(state: &mut AppState) {
-    let entry = framekit_core::skills::SkillEntry {
-        uid: "acme/demo-style".into(),
-        owner: "acme".into(),
-        name: "demo-style".into(),
-        title: "Demo Style".into(),
-        description: "Demo user skill for layout previews.".into(),
-        version: Some("1.0.0".into()),
-        source: "user".into(),
-        license: Some("MIT".into()),
-        requires: vec!["framekit/core".into()],
-        tags: vec!["style".into(), "demo".into()],
-        priority: 60,
-        tools: vec![],
-        locked: false,
-        enabled: true,
-        layer: framekit_core::skills::SkillLayer::User,
-        folder: "/Users/ankur/Library/Application Support/Framekit/skills/acme/demo-style".into(),
-        files: 3,
-    };
-    state.skills.catalogue.entries.push(entry);
-    state.skills.catalogue.active.push("acme/demo-style".into());
-    state.skills.selected_uid = Some("acme/demo-style".into());
-    state.skills.markdown = Some(
-        "---\nname: demo-style\ndescription: Demo user skill for layout previews.\n---\n\n# Demo Style\n\nUse warm gradients and bold editorial spacing.\n\n## Rules\n\n- Prefer ember and mint accents\n- Keep captions inside the title-safe area\n".into(),
-    );
-    state.skills.files = vec![
-        "SKILL.md".into(),
-        "framekit.json".into(),
-        "references/palette.md".into(),
-    ];
 }
 
 fn scene_settings(state: &mut AppState) {

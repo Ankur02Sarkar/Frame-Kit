@@ -51,3 +51,15 @@ fn platform_reveal(path: &Path) -> Result<(), String> {
         Err("revealing files is not supported on this platform".into())
     }
 }
+
+/// Replaces internal engine brand names in user-visible error/diagnostic text.
+///
+/// Raw sidecar error strings may mention the underlying engine; product copy shows Framekit
+/// instead. Legal attribution (licenses/notices) never goes through this helper.
+pub fn user_facing_error(message: &str) -> String {
+    message
+        .replace("HyperFrames", "Framekit")
+        .replace("HYPERFRAMES", "FRAMEKIT")
+        .replace("hyperframes", "framekit")
+        .replace("hyperframe", "framekit")
+}

@@ -217,7 +217,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit) -> El {
             .gap(8.0)
             .child(el().size(6.0, 6.0).radius(3.0).fill(p.accent_2))
             .child(
-                text("More ACP harnesses (from the ACP registry) and HyperFrames skills arrive in Phase 4.")
+                text("More coding agents from the ACP registry are coming in a future update.")
                     .font(caption_style())
                     .color(p.text_faint),
             ),

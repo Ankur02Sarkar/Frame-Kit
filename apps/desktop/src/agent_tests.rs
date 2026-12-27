@@ -929,10 +929,8 @@ fn p3_dock_blocked_states_explain_next_actions() {
         assert!(has_key(&rt, expected_button), "{scene}: {expected_button}");
         assert!(has_text(&rt, expected_text), "{scene}: {expected_text}");
         assert!(has_key(&rt, "dock-open-agents"));
-        assert!(!has_text(
-            &rt,
-            "HyperFrames skills and the local framekit CLI arrive in Phase 4"
-        ));
+        assert!(!has_text(&rt, "Phase 4"));
+        assert!(!has_text(&rt, "HyperFrames"));
         if matches!(scene, "dock-missing" | "dock-outdated") {
             rt.click(expected_button);
             frames(&mut rt, 1);
@@ -1263,7 +1261,7 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     );
     assert!(has_text(
         &rt,
-        "HyperFrames skills and the local framekit CLI arrive in Phase 4."
+        "The agent edits your project files directly; Framekit watches for changes and refreshes the preview."
     ));
     // Turn 1: send a prompt; fake harness asks for permission; allow once.
     rt.state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Make a title");

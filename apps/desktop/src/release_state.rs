@@ -268,7 +268,7 @@ struct DiagnosticsSnapshot {
 
 fn build_diagnostics_report(snapshot: DiagnosticsSnapshot) -> String {
     let node_version = crate::runtime_paths::node_version(&snapshot.node_bin);
-    diagnostics_report(&DiagnosticsInput {
+    crate::desktop_integration::user_facing_error(&diagnostics_report(&DiagnosticsInput {
         data_dir: &snapshot.data_dir,
         projects_dir: &snapshot.projects_dir,
         project_count: snapshot.project_count,
@@ -276,7 +276,7 @@ fn build_diagnostics_report(snapshot: DiagnosticsSnapshot) -> String {
         node_version,
         components: snapshot.components,
         harnesses: snapshot.harnesses,
-    })
+    }))
 }
 
 pub fn open_external_url(url: &str) -> Result<(), String> {

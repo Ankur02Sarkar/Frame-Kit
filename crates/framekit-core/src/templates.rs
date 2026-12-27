@@ -522,10 +522,7 @@ fn validate_variable_default(variable: &TemplateVariable) -> Result<(), String> 
         return Err(format!("variable '{}' needs a label", variable.id));
     }
     let Some(default) = &variable.default else {
-        return Err(format!(
-            "variable '{}' needs a default value (HyperFrames requires a declaration default)",
-            variable.id
-        ));
+        return Err(format!("variable '{}' needs a default value", variable.id));
     };
     if default.is_null() {
         return Err(format!(
@@ -1660,8 +1657,10 @@ pub fn render_template_agents_md(
     out.push_str("\n## Starting prompt\n\n");
     out.push_str(manifest.prompt.trim());
     out.push_str("\n\n## Rules\n\n");
-    out.push_str("- Load `framekit/hyperframes` and the relevant sibling skills before editing.\n");
-    out.push_str("- Keep `index.html` deterministic and valid HyperFrames (`class=\"clip\"`, `data-start`, `data-duration`, paused GSAP timeline in `window.__timelines`).\n");
+    out.push_str(
+        "- Load the relevant Framekit video skills (`framekit skill list`) before editing.\n",
+    );
+    out.push_str("- Keep `index.html` deterministic and valid Framekit (`class=\"clip\"`, `data-start`, `data-duration`, paused GSAP timeline in `window.__timelines`).\n");
     out.push_str("- Keep template timing, motion system and visual hierarchy unless the user asks to restyle it.\n");
     out.push_str("- Stay offline: `framekit hf lint`, `framekit hf check`, `framekit look`, `framekit render`; never `npx` or remote assets.\n");
     out.push_str("- Keep media under `assets/` (template media in `assets/template/`), references in `references/`, never overwrite `design.md`, `AGENTS.md` or `.framekit/` unless asked.\n");

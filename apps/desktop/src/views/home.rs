@@ -26,18 +26,21 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &m
             page_heading(
                 p,
                 "Projects",
-                Some("Your agent-built videos live here. Each project is a plain HyperFrames folder."),
+                Some("Your agent-built videos live here. Each project is a plain Framekit folder."),
             )
             .grow(1.0)
             .min_w(0.0),
         )
-        .child(widgets::ember_button(
-            "New video",
-            Some(&icons::PLUS),
-            k,
-            *p,
-            |s: &mut AppState, _| s.open_new_project_dialog(),
-        ).key("home-new-project"));
+        .child(
+            widgets::ember_button(
+                "New video",
+                Some(&icons::PLUS),
+                k,
+                *p,
+                |s: &mut AppState, _| s.open_new_project_dialog(),
+            )
+            .key("home-new-project"),
+        );
     page = page.child(header);
 
     if state.setup.ready_count() < 3 {
@@ -346,7 +349,7 @@ fn empty_state(p: &Palette, k: &Kit) -> El {
                 .color(p.text),
         )
         .child(
-            text("Create your first video and Framekit will set up a HyperFrames project, a design brief and agent instructions for you.")
+            text("Create your first video and Framekit will set up a project, a design brief and agent instructions for you.")
                 .key("empty-detail")
                 .w(430.0)
                 .wrap()

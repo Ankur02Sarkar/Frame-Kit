@@ -387,9 +387,9 @@ fn issues_dialog(ws: &WorkspaceState, k: &Kit, p: &Palette, layer: &mut Vec<El>)
             let errors = ws.issues.error_count();
             let warnings = ws.issues.warning_count();
             if errors == 0 && warnings == 0 {
-                "HyperFrames lint found no errors or warnings.".to_string()
+                "Framekit lint found no errors or warnings.".to_string()
             } else {
-                format!("HyperFrames lint: {errors} error(s) · {warnings} warning(s)")
+                format!("Framekit lint: {errors} error(s) · {warnings} warning(s)")
             }
         }
     };
@@ -602,7 +602,7 @@ fn issues_dialog(ws: &WorkspaceState, k: &Kit, p: &Palette, layer: &mut Vec<El>)
 
     Dialog::new("issues-dialog", "Project issues")
         .description(
-            "HyperFrames lint and the optional full check surface problems the agent should fix.",
+            "Framekit lint and the optional full check surface problems the agent should fix.",
         )
         .open(true)
         .fit()
@@ -962,7 +962,7 @@ fn live_loading_card(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32
     let detail = if ws.live.failures > 0 {
         "Retrying the live session…"
     } else {
-        "HyperFrames is warming up in headless Chrome. This takes about half a second."
+        "Framekit is starting the live preview in headless Chrome. This takes about half a second."
     };
     col()
         .key("live-loading-card")
@@ -1197,7 +1197,7 @@ fn rendering_card(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32) -
             p.border,
         ))
         .child(
-            text("HyperFrames is capturing frames with Chrome and encoding with FFmpeg.")
+            text("Framekit is capturing frames with Chrome and encoding with FFmpeg.")
                 .w(inner_width.min(420.0))
                 .wrap()
                 .align(rune::Align::Center)
@@ -2010,7 +2010,7 @@ fn timeline_toolbar(
     let snap = toggle_chip(
         "Snap",
         "timeline-snap",
-        "Snap clips (editing arrives in Phase 8)",
+        "Snap clips to edges, the playhead and the timeline",
         ws.snapping,
         p,
         |s| s.toggle_snapping(),
@@ -3759,7 +3759,7 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
 
     let _ = state;
     Dialog::new("export-dialog", "Export video")
-        .description("Render an MP4 with HyperFrames. Exports never overwrite earlier files.")
+        .description("Render an MP4 with Framekit. Exports never overwrite earlier files.")
         .open(true)
         .fit()
         .width(560.0)
@@ -3816,13 +3816,12 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
         return true;
     }
     if matches!(event.key, Key::Escape) {
-        let has_dock_ui = state.agent_ui.skills_popover_open
-            || state.agent_ui.dock.as_ref().is_some_and(|dock| {
-                dock.model_picker_open
-                    || dock.harness_menu_open
-                    || dock.option_menu_open.is_some()
-                    || dock.current_permission().is_some()
-            });
+        let has_dock_ui = state.agent_ui.dock.as_ref().is_some_and(|dock| {
+            dock.model_picker_open
+                || dock.harness_menu_open
+                || dock.option_menu_open.is_some()
+                || dock.current_permission().is_some()
+        });
         if state
             .workspace
             .as_ref()
@@ -3852,9 +3851,7 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
                 .dock
                 .as_ref()
                 .is_some_and(|dock| dock.option_menu_open.is_some());
-            if state.agent_ui.skills_popover_open {
-                state.agent_ui.skills_popover_open = false;
-            } else if model_picker {
+            if model_picker {
                 state.agent_close_model_picker();
             } else if harness_menu {
                 state.agent_close_harness_menu();
@@ -3948,7 +3945,7 @@ pub fn handle_key(state: &mut AppState, event: &KeyEvent, _tx: &mut Tx) -> bool 
     }
 }
 
-// Keep unused exports available for tests and future Phase 8 editing.
+// Keep unused exports available for tests and timeline editing.
 #[allow(dead_code)]
 pub fn export_ui_is_running(export: &ExportUi) -> bool {
     export.running

@@ -10,7 +10,6 @@ mod agent;
 mod agent_state;
 mod audio_state;
 mod desktop_integration;
-mod skills_state;
 mod templates_state;
 mod timeline_state;
 mod tts;
@@ -23,6 +22,8 @@ mod capabilities_spike;
 mod icons;
 mod media;
 mod menu;
+#[cfg(test)]
+mod phase3_tests;
 #[cfg(test)]
 mod phase4_tests;
 #[cfg(test)]

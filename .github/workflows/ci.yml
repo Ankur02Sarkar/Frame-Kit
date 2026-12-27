@@ -40,6 +40,8 @@ jobs:
         run: bun run skills:check
       - name: Third-party notices check
         run: bun run licenses:check
+      - name: User-facing copy guard
+        run: bun run copy:check
       - name: Runtime type-check and build
         run: |
           bun --filter @framekit/runtime check-types

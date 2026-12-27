@@ -301,10 +301,11 @@ fn nav_item(
         .fill(fill)
         .focusable(true)
         .role("button")
-        .label(if active {
-            format!("{label}, current")
-        } else {
-            label.to_string()
+        .label(match (screen, active) {
+            (Screen::Skills, true) => "Skills, coming soon, current".to_string(),
+            (Screen::Skills, false) => "Skills, coming soon".to_string(),
+            (_, true) => format!("{label}, current"),
+            (_, false) => label.to_string(),
         })
         .help(label)
         .focus_ring(2.0, 2.0, p.focus)
@@ -346,6 +347,11 @@ fn nav_item(
                 })
                 .color(ink),
         );
+        if screen == Screen::Skills {
+            item = item.child(
+                widgets::pill(p, p.surface_overlay, p.text_muted, "Soon").key("nav-skills-soon"),
+            );
+        }
     }
     item
 }

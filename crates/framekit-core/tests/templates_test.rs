@@ -399,6 +399,8 @@ fn clone_template_copies_applies_and_preserves_source() {
 
     let agents = fs::read_to_string(dir.join("AGENTS.md")).unwrap();
     assert!(agents.contains("Launch Promo"));
+    assert!(!agents.to_lowercase().contains("hyperframes"));
+    assert!(!agents.contains("Phase "));
     assert!(agents.contains("**Headline** (`headline`, text): Launch <fast> & safe"));
     assert!(agents.contains("Preserve"));
     assert!(agents.contains(&result.prompt));

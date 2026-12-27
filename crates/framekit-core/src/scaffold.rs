@@ -184,7 +184,7 @@ pub fn render_design_md(meta: &ProjectMeta) -> String {
 ## Rules
 
 - Offline only: reference local assets under `assets/` (never remote fonts, scripts or media).
-- Keep `index.html` deterministic and valid HyperFrames (`data-composition-id`, `data-width`,
+- Keep `index.html` deterministic and valid Framekit (`data-composition-id`, `data-width`,
   `data-height`, `data-fps`, `data-duration`, clip timing attributes, paused GSAP timeline in
   `window.__timelines`).
 - Put imported references in `references/`, media and fonts in `assets/`, exports in `renders/`.
@@ -246,13 +246,12 @@ pub fn render_agents_md(meta: &ProjectMeta) -> String {
         r#"# {name} — project brief for coding agents
 
 You are working inside a **Framekit** project. Framekit is a native studio for agent-authored
-video; every project is a plain HyperFrames composition folder.
+video; every project is a plain Framekit composition folder.
 
 ## Must-read before editing
 
-1. Load the bundled HyperFrames skills before editing: run `framekit skill list`, then
-   `framekit skill get framekit/hyperframes` and read the sibling skills it points to
-   (`framekit/hyperframes-cli`, `framekit/hyperframes-registry`, `framekit/media-use`).
+1. Load the bundled Framekit video skills before editing: run `framekit skill list`, then
+   read the skills it lists for video, CLI and media guidance.
 2. Read `design.md` for the project's palette, typography and motion direction.
 3. Read `index.html` before changing anything; it is the source of truth for the timeline.
 
@@ -267,7 +266,7 @@ video; every project is a plain HyperFrames composition folder.
 
 ## Rules
 
-- Every video task must use HyperFrames HTML compositions: deterministic markup, `data-*`
+- Every video task must use Framekit HTML compositions: deterministic markup, `data-*`
   timing attributes on clips, and a paused GSAP timeline registered in `window.__timelines`.
 - Keep everything offline. Reference only local files under this project; add no remote scripts,
   fonts, images or media URLs.
@@ -375,7 +374,9 @@ mod tests {
         assert!(design.contains("Outfit") && design.contains("IBM Plex Mono"));
         assert!(design.contains("1920×1080"));
         assert!(agents.contains("design.md"));
-        assert!(agents.contains("HyperFrames"));
+        assert!(agents.contains("Framekit"));
+        assert!(!agents.to_lowercase().contains("hyperframes"));
+        assert!(!design.to_lowercase().contains("hyperframes"));
         assert!(!agents.contains("http://") && !agents.contains("https://"));
     }
 }
