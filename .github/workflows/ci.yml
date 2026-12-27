@@ -48,6 +48,10 @@ jobs:
         run: |
           bun --filter @framekit/runtime check-types
           bun run runtime:build
+      - name: Install runtime media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - name: Runtime tests
         run: bun run runtime:test
       - name: Rust format
@@ -90,7 +94,7 @@ jobs:
 
   rune:
     name: Rune check and bundle dry-run (macOS)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -99,6 +103,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Rune CLI
+        shell: bash
         run: cargo install rune-cli --git https://github.com/anomalyco/rune --rev "$RUNE_REV" --locked
       - run: bun install --frozen-lockfile
       - name: Rune check
@@ -110,7 +115,7 @@ jobs:
 
   snapshot:
     name: Headless snapshot smoke (macOS)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

@@ -26,11 +26,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             target: macos-arm64
             formats: app,dmg,app-zip
             icon: icons/framekit.icns
-          - os: macos-13
+          - os: macos-15-intel
             target: macos-x64
             formats: app,dmg,app-zip
             icon: icons/framekit.icns
@@ -79,6 +79,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install Rune CLI
+        shell: bash
         run: cargo install rune-cli --git https://github.com/anomalyco/rune --rev "$RUNE_REV" --locked
       - name: Install dependencies
         run: bun install --frozen-lockfile
