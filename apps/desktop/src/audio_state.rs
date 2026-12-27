@@ -1229,7 +1229,7 @@ impl AppState {
         };
         let path = ws.project_dir.join(file);
         if path.exists() {
-            let _ = tx.reveal_path(path);
+            let _ = crate::desktop_integration::reveal_in_file_manager(tx, &path);
             true
         } else {
             false

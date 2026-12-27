@@ -9,6 +9,7 @@ use framekit_core::components::{CHROMIUM_COMPONENT, ComponentStatus};
 use framekit_core::settings::Screen;
 use rune::{Env, Key, KeyEvent, Mods, Runtime, Tx};
 
+use crate::media::BackgroundEvent;
 use crate::state::{self, ActiveDialog, AppState};
 use crate::views;
 
@@ -230,6 +231,14 @@ fn p9_component_repair_needed_is_detected_and_rendered() {
     }
     assert!(!state.engine_ready());
     state.verify_component(CHROMIUM_COMPONENT);
+    assert!(state.component_verify_in_flight.is_some());
+    state.handle_background_event(BackgroundEvent::ComponentVerifyDone {
+        component: CHROMIUM_COMPONENT.to_string(),
+        status: ComponentStatus::RepairNeeded {
+            reason: "installation receipt is missing".into(),
+        },
+    });
+    assert!(state.component_verify_in_flight.is_none());
     assert!(
         state
             .toasts

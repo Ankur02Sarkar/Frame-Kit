@@ -627,8 +627,10 @@ fn engine_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) ->
                 )
                 .child(if item.ready {
                     widgets::pill(p, p.success.alpha(0.16), p.success, "Ready")
+                } else if item.needs_repair {
+                    widgets::pill(p, p.warning.alpha(0.16), p.warning, "Needs repair")
                 } else {
-                    widgets::phase_badge(p, "Phase 2")
+                    widgets::pill(p, p.surface_overlay, p.text_muted, "Not set up")
                 }),
         );
     for component in [CHROMIUM_COMPONENT, FFMPEG_COMPONENT] {

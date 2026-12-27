@@ -209,6 +209,13 @@ pub struct AppState {
     pub kokoro_status: ComponentStatus,
     pub component_install: Option<ComponentInstallUi>,
     pub component_cancel: Option<Arc<AtomicBool>>,
+    pub component_audit_in_flight: bool,
+    pub component_audit_dirty: bool,
+    pub component_verify_in_flight: Option<String>,
+    pub startup_audit_attempted: bool,
+    pub diagnostics_text: Option<String>,
+    pub diagnostics_loading: bool,
+    pub diagnostics_dirty: bool,
     pub engine_setup_queue: VecDeque<String>,
     pub bg_tx: Sender<BackgroundEvent>,
     pub bg_rx: Receiver<BackgroundEvent>,
@@ -317,6 +324,13 @@ impl AppState {
             kokoro_status,
             component_install: None,
             component_cancel: None,
+            component_audit_in_flight: false,
+            component_audit_dirty: false,
+            component_verify_in_flight: None,
+            startup_audit_attempted: false,
+            diagnostics_text: None,
+            diagnostics_loading: false,
+            diagnostics_dirty: false,
             engine_setup_queue: VecDeque::new(),
             bg_tx,
             bg_rx,
@@ -573,6 +587,15 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         state.maybe_auto_update_check();
         changed = true;
     }
+    if state.clock > 0.2
+        && !state.startup_audit_attempted
+        && matches!(state.screen, Screen::Home | Screen::Settings)
+    {
+        state.startup_audit_attempted = true;
+        state.request_component_audit();
+        state.request_diagnostics_report();
+        changed = true;
+    }
     let agent_screen = state.screen == Screen::Agents
         || state.screen == Screen::Home
         || state.onboarding.as_ref().is_some_and(|flow| flow.step == 1)
@@ -642,6 +665,9 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         .preview
         .as_ref()
         .is_some_and(|preview| preview.playing);
+    let background_busy = state.component_audit_in_flight
+        || state.diagnostics_loading
+        || state.component_verify_in_flight.is_some();
     let pace = if template_preview || tts_fast || audio_fast {
         PollPace::Fast
     } else if let Some(ws) = &state.workspace {
@@ -654,7 +680,8 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
             || agent_fast
         {
             PollPace::Fast
-        } else if ws.watcher.is_some()
+        } else if background_busy
+            || ws.watcher.is_some()
             || ws.waveform_requested.len() > ws.waveforms.len()
             || agent_slow
         {
@@ -664,7 +691,7 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         }
     } else if state.component_install.is_some() || agent_fast {
         PollPace::Fast
-    } else if agent_slow {
+    } else if background_busy || agent_slow {
         PollPace::Slow
     } else {
         PollPace::Idle
@@ -983,6 +1010,21 @@ pub fn scenes() -> &'static [Scene] {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "error");
         }),
+        ("dock-error-long", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            if let Some(dock) = &mut s.agent_ui.dock {
+                dock.error = Some("Could not open file picker: permission denied while reading /Users/ankur/Library/Application Support/Framekit/references/a-very-long-folder-name/example.mov".into());
+            }
+        }),
+        ("dock-error-long-narrow", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            s.settings.agent_dock_width = 300.0;
+            if let Some(dock) = &mut s.agent_ui.dock {
+                dock.error = Some("Could not open file picker: permission denied while reading /Users/ankur/Library/Application Support/Framekit/references/a-very-long-folder-name/example.mov".into());
+            }
+        }),
         ("dock-crash", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "crash");
@@ -1007,6 +1049,7 @@ pub fn scenes() -> &'static [Scene] {
                 reason: "Checksum mismatch in chrome-headless-shell".into(),
             };
             s.refresh_setup();
+            s.cache_diagnostics_now();
         }),
         ("home-repair", |s| {
             scene_settings(s);
@@ -1034,6 +1077,7 @@ pub fn scenes() -> &'static [Scene] {
                 "/Applications/Framekit/runtime/components/ffmpeg/6.1.1",
             );
             s.refresh_setup();
+            s.cache_diagnostics_now();
             s.dialog = ActiveDialog::Diagnostics;
         }),
         ("onboarding", scene_onboarding),
@@ -1179,6 +1223,7 @@ fn scene_settings(state: &mut AppState) {
     state.selected = None;
     state.dialog = ActiveDialog::None;
     state.refresh_settings_input();
+    state.cache_diagnostics_now();
 }
 
 fn scene_onboarding(state: &mut AppState) {
@@ -1256,7 +1301,7 @@ fn scene_toast(state: &mut AppState) {
     state.push_toast(
         ToastKind::Success,
         "Project created",
-        Some("Summer Launch Film is ready for Phase 2.".into()),
+        Some("Summer Launch Film is ready.".into()),
     );
 }
 

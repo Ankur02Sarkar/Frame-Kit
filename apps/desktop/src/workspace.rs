@@ -685,12 +685,41 @@ impl AppState {
         )
     }
 
+    /// Cheap status refresh for navigation/render: reads receipts and file metadata only.
+    /// Deep checksum verification runs on a background thread via `request_component_audit`.
     pub fn refresh_component_statuses(&mut self) {
-        self.chromium_status = self.components.status_deep(CHROMIUM_COMPONENT);
-        self.ffmpeg_status = self.components.status_deep(FFMPEG_COMPONENT);
-        self.kokoro_status = self.components.status_deep(KOKORO_COMPONENT);
+        self.chromium_status = self.components.status(CHROMIUM_COMPONENT);
+        self.ffmpeg_status = self.components.status(FFMPEG_COMPONENT);
+        self.kokoro_status = self.components.status(KOKORO_COMPONENT);
         self.sync_tts_status();
         self.refresh_setup();
+    }
+
+    /// Starts a coalesced deep checksum audit of all managed components off the UI thread.
+    pub fn request_component_audit(&mut self) {
+        if self.component_audit_in_flight {
+            self.component_audit_dirty = true;
+            return;
+        }
+        self.component_audit_in_flight = true;
+        self.component_audit_dirty = false;
+        let manager = self.components.clone();
+        let tx = self.bg_tx.clone();
+        let spawned = std::thread::Builder::new()
+            .name("framekit-component-audit".into())
+            .spawn(move || {
+                let chromium = manager.status_deep(CHROMIUM_COMPONENT);
+                let ffmpeg = manager.status_deep(FFMPEG_COMPONENT);
+                let kokoro = manager.status_deep(KOKORO_COMPONENT);
+                let _ = tx.send(BackgroundEvent::ComponentAudit {
+                    chromium: Box::new(chromium),
+                    ffmpeg: Box::new(ffmpeg),
+                    kokoro: Box::new(kokoro),
+                });
+            });
+        if spawned.is_err() {
+            self.component_audit_in_flight = false;
+        }
     }
 
     pub fn component_ready(&self, id: &str) -> bool {
@@ -794,6 +823,10 @@ impl AppState {
         match self.components.remove(id) {
             Ok(()) => {
                 self.refresh_component_statuses();
+                self.request_component_audit();
+                if self.screen == framekit_core::settings::Screen::Settings {
+                    self.request_diagnostics_report();
+                }
                 if id == framekit_core::components::KOKORO_COMPONENT {
                     self.tts_after_component_change();
                 }
@@ -816,25 +849,22 @@ impl AppState {
     }
 
     pub fn verify_component(&mut self, id: &str) {
-        let status = self.components.status_deep(id);
-        let ok = status.is_installed();
-        let reason = match status {
-            ComponentStatus::RepairNeeded { reason } => Some(reason),
-            _ => None,
-        };
-        self.refresh_component_statuses();
-        if ok {
-            self.push_toast(
-                ToastKind::Success,
-                "Component verified",
-                Some(format!("{id} passed checksum verification.")),
-            );
-        } else {
-            self.push_toast(
-                ToastKind::Error,
-                "Component needs repair",
-                reason.or_else(|| Some(format!("{id} is not installed."))),
-            );
+        if self.component_verify_in_flight.is_some() {
+            return;
+        }
+        let component = id.to_string();
+        self.component_verify_in_flight = Some(component.clone());
+        let manager = self.components.clone();
+        let tx = self.bg_tx.clone();
+        let spawned = std::thread::Builder::new()
+            .name("framekit-component-verify".into())
+            .spawn(move || {
+                let status = manager.status_deep(&component);
+                let _ = tx.send(BackgroundEvent::ComponentVerifyDone { component, status });
+            });
+        if spawned.is_err() {
+            self.component_verify_in_flight = None;
+            self.push_toast(ToastKind::Error, "Could not start verification", None);
         }
     }
 
@@ -1947,6 +1977,84 @@ impl AppState {
                     }
                 } else {
                     self.start_next_engine_install();
+                }
+                self.request_component_audit();
+                if self.screen == framekit_core::settings::Screen::Settings {
+                    self.request_diagnostics_report();
+                }
+                true
+            }
+            BackgroundEvent::ComponentAudit {
+                chromium,
+                ffmpeg,
+                kokoro,
+            } => {
+                self.chromium_status = *chromium;
+                self.ffmpeg_status = *ffmpeg;
+                self.kokoro_status = *kokoro;
+                self.component_audit_in_flight = false;
+                self.sync_tts_status();
+                self.refresh_setup();
+                let ready = self.engine_ready();
+                if let Some(ws) = &mut self.workspace {
+                    ws.engine_ready = ready;
+                }
+                if self.screen == framekit_core::settings::Screen::Settings
+                    || matches!(self.dialog, crate::state::ActiveDialog::Diagnostics)
+                {
+                    self.request_diagnostics_report();
+                }
+                if self.component_audit_dirty {
+                    self.component_audit_dirty = false;
+                    self.request_component_audit();
+                }
+                true
+            }
+            BackgroundEvent::ComponentVerifyDone { component, status } => {
+                self.component_verify_in_flight = None;
+                let ok = status.is_installed();
+                let reason = match &status {
+                    ComponentStatus::RepairNeeded { reason } => Some(reason.clone()),
+                    _ => None,
+                };
+                match component.as_str() {
+                    CHROMIUM_COMPONENT => self.chromium_status = status,
+                    FFMPEG_COMPONENT => self.ffmpeg_status = status,
+                    KOKORO_COMPONENT => self.kokoro_status = status,
+                    _ => {}
+                }
+                self.sync_tts_status();
+                self.refresh_setup();
+                let ready = self.engine_ready();
+                if let Some(ws) = &mut self.workspace {
+                    ws.engine_ready = ready;
+                }
+                if self.screen == framekit_core::settings::Screen::Settings
+                    || matches!(self.dialog, crate::state::ActiveDialog::Diagnostics)
+                {
+                    self.request_diagnostics_report();
+                }
+                if ok {
+                    self.push_toast(
+                        ToastKind::Success,
+                        "Component verified",
+                        Some(format!("{component} passed checksum verification.")),
+                    );
+                } else {
+                    self.push_toast(
+                        ToastKind::Error,
+                        "Component needs repair",
+                        reason.or_else(|| Some(format!("{component} is not installed."))),
+                    );
+                }
+                true
+            }
+            BackgroundEvent::DiagnosticsReady { text } => {
+                self.diagnostics_text = Some(text);
+                self.diagnostics_loading = false;
+                if self.diagnostics_dirty {
+                    self.diagnostics_dirty = false;
+                    self.request_diagnostics_report();
                 }
                 true
             }

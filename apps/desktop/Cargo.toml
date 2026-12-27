@@ -15,7 +15,7 @@ framekit-core = { workspace = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
-rune = { workspace = true, default-features = true }
+rune = { workspace = true, default-features = true, features = ["native-file-dialog"] }
 rune-kit = { workspace = true, default-features = false, features = ["markdown", "shell-layout", "timeline", "menu"] }
 
 [lints]

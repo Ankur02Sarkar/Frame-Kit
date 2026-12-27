@@ -676,7 +676,7 @@ pub fn settings_section(state: &AppState, p: &Palette, k: &Kit) -> El {
                             )
                             .font(caption_style())
                             .color(p.text_muted)
-                            .truncate(),
+                            .wrap(),
                         ),
                 )
                 .child(status_pill(card, p));

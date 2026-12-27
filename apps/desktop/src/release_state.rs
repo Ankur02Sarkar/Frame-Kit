@@ -1,13 +1,17 @@
 //! Release-related desktop state: opt-in update checks, diagnostics and bundled licenses.
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use framekit_core::components::{CHROMIUM_COMPONENT, FFMPEG_COMPONENT, KOKORO_COMPONENT};
+use framekit_core::components::{
+    CHROMIUM_COMPONENT, ComponentStatus, FFMPEG_COMPONENT, KOKORO_COMPONENT,
+};
 use framekit_core::diagnostics::{
     ComponentDiagnostic, DiagnosticsInput, HarnessDiagnostic, diagnostics_report,
 };
 use framekit_core::update::{UpdateResult, check_for_update, update_url};
 
+use crate::media::BackgroundEvent;
 use crate::state::{AppState, ToastKind};
 
 pub enum UpdateMessage {
@@ -131,6 +135,7 @@ impl AppState {
     }
 
     pub fn open_diagnostics(&mut self) {
+        self.request_diagnostics_report();
         self.dialog = crate::state::ActiveDialog::Diagnostics;
     }
 
@@ -141,11 +146,10 @@ impl AppState {
         self.dialog = crate::state::ActiveDialog::Licenses;
     }
 
-    /// Full diagnostics report with live component/harness/log state.
-    pub fn diagnostics_report(&self) -> String {
+    /// Snapshot of the cheap, UI-owned fields needed to build a diagnostics report off-thread.
+    fn diagnostics_snapshot(&self) -> DiagnosticsSnapshot {
         let node_bin =
             crate::runtime_paths::media_host_launch(self.app_resources.as_deref()).node_bin;
-        let node_version = crate::runtime_paths::node_version(&node_bin);
         let mut components = Vec::new();
         for id in [CHROMIUM_COMPONENT, FFMPEG_COMPONENT, KOKORO_COMPONENT] {
             let (name, version) = self
@@ -155,21 +159,19 @@ impl AppState {
                 .unwrap_or_else(|_| (id.to_string(), String::new()));
             let status = self.component_status_for(id);
             let (state, path, bytes, detail) = match status {
-                framekit_core::components::ComponentStatus::Installed(installed) => (
+                ComponentStatus::Installed(installed) => (
                     "installed".to_string(),
                     Some(installed.dir.display().to_string()),
                     Some(installed.total_bytes),
                     None,
                 ),
-                framekit_core::components::ComponentStatus::RepairNeeded { reason } => (
+                ComponentStatus::RepairNeeded { reason } => (
                     "repair needed".to_string(),
                     None,
                     None,
                     Some(reason.clone()),
                 ),
-                framekit_core::components::ComponentStatus::Missing => {
-                    ("missing".to_string(), None, None, None)
-                }
+                ComponentStatus::Missing => ("missing".to_string(), None, None, None),
             };
             components.push(ComponentDiagnostic {
                 id: id.to_string(),
@@ -193,15 +195,53 @@ impl AppState {
                 path: card.path.clone(),
             })
             .collect();
-        diagnostics_report(&DiagnosticsInput {
-            data_dir: self.paths.data_dir(),
-            projects_dir: &self.projects_dir,
+        DiagnosticsSnapshot {
+            data_dir: self.paths.data_dir().to_path_buf(),
+            projects_dir: self.projects_dir.clone(),
             project_count: self.projects.len(),
-            app_version: framekit_core::APP_VERSION,
-            node_version,
+            node_bin,
             components,
             harnesses,
-        })
+        }
+    }
+
+    /// Full diagnostics report with live component/harness/log state, built synchronously.
+    /// Used by explicit Copy/Save actions and tests; views read the cached report instead.
+    pub fn diagnostics_report(&self) -> String {
+        build_diagnostics_report(self.diagnostics_snapshot())
+    }
+
+    /// The last report computed on a background thread, if any.
+    pub fn cached_diagnostics_report(&self) -> Option<&str> {
+        self.diagnostics_text.as_deref()
+    }
+
+    /// Builds a fresh report synchronously and stores it for immediate headless scenes/tests.
+    pub fn cache_diagnostics_now(&mut self) {
+        self.diagnostics_text = Some(self.diagnostics_report());
+        self.diagnostics_loading = false;
+        self.diagnostics_dirty = false;
+    }
+
+    /// Recomputes the cached diagnostics report off the UI thread. Coalesces overlapping requests.
+    pub fn request_diagnostics_report(&mut self) {
+        if self.diagnostics_loading {
+            self.diagnostics_dirty = true;
+            return;
+        }
+        self.diagnostics_loading = true;
+        self.diagnostics_dirty = false;
+        let snapshot = self.diagnostics_snapshot();
+        let tx = self.bg_tx.clone();
+        let spawned = std::thread::Builder::new()
+            .name("framekit-diagnostics".into())
+            .spawn(move || {
+                let text = build_diagnostics_report(snapshot);
+                let _ = tx.send(BackgroundEvent::DiagnosticsReady { text });
+            });
+        if spawned.is_err() {
+            self.diagnostics_loading = false;
+        }
     }
 
     pub fn copy_diagnostics(&mut self, tx: &mut rune::Tx) {
@@ -214,6 +254,29 @@ impl AppState {
             ),
         );
     }
+}
+
+#[derive(Clone)]
+struct DiagnosticsSnapshot {
+    data_dir: PathBuf,
+    projects_dir: PathBuf,
+    project_count: usize,
+    node_bin: String,
+    components: Vec<ComponentDiagnostic>,
+    harnesses: Vec<HarnessDiagnostic>,
+}
+
+fn build_diagnostics_report(snapshot: DiagnosticsSnapshot) -> String {
+    let node_version = crate::runtime_paths::node_version(&snapshot.node_bin);
+    diagnostics_report(&DiagnosticsInput {
+        data_dir: &snapshot.data_dir,
+        projects_dir: &snapshot.projects_dir,
+        project_count: snapshot.project_count,
+        app_version: framekit_core::APP_VERSION,
+        node_version,
+        components: snapshot.components,
+        harnesses: snapshot.harnesses,
+    })
 }
 
 pub fn open_external_url(url: &str) -> Result<(), String> {

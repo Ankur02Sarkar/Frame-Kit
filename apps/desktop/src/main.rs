@@ -9,6 +9,7 @@ mod actions;
 mod agent;
 mod agent_state;
 mod audio_state;
+mod desktop_integration;
 mod skills_state;
 mod templates_state;
 mod timeline_state;

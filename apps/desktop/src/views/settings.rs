@@ -565,7 +565,8 @@ fn onboarding_card(p: &Palette, k: &Kit) -> El {
 }
 
 fn diagnostics_card(state: &AppState, p: &Palette, k: &Kit) -> El {
-    let text_block = state.diagnostics_report();
+    let report = state.cached_diagnostics_report();
+    let text_block = report.unwrap_or("Collecting diagnostics…");
     let mut block = col()
         .key("diagnostics-text")
         .w_full()

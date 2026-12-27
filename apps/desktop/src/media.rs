@@ -9,7 +9,9 @@ use std::thread;
 use std::time::Duration;
 
 use framekit_core::bridge::{RpcError, RpcIncoming, decode_incoming, encode_request};
-use framekit_core::components::{ComponentError, InstallProgress, InstalledComponent};
+use framekit_core::components::{
+    ComponentError, ComponentStatus, InstallProgress, InstalledComponent,
+};
 use serde_json::{Value, json};
 
 /// Events delivered from background workers (media-host process, component installs) to the UI.
@@ -37,6 +39,18 @@ pub enum BackgroundEvent {
     ComponentDone {
         component: String,
         result: Result<InstalledComponent, ComponentError>,
+    },
+    ComponentAudit {
+        chromium: Box<ComponentStatus>,
+        ffmpeg: Box<ComponentStatus>,
+        kokoro: Box<ComponentStatus>,
+    },
+    ComponentVerifyDone {
+        component: String,
+        status: ComponentStatus,
+    },
+    DiagnosticsReady {
+        text: String,
     },
 }
 

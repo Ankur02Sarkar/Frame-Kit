@@ -291,7 +291,12 @@ fn broken_list(state: &AppState, p: &Palette, k: &Kit) -> El {
                                 k,
                                 *p,
                                 move |s: &mut AppState, tx: &mut Tx| {
-                                    if let Err(error) = tx.reveal_path(&dir_reveal) {
+                                    if let Err(error) =
+                                        crate::desktop_integration::reveal_in_file_manager(
+                                            tx,
+                                            &dir_reveal,
+                                        )
+                                    {
                                         s.push_toast(
                                             ToastKind::Error,
                                             "Could not reveal folder",
@@ -417,7 +422,9 @@ fn project_card(
             MenuItem::new("Reveal in Finder")
                 .key("project-action-reveal")
                 .on_select_tx(move |s: &mut AppState, tx: &mut Tx| {
-                    if let Err(error) = tx.reveal_path(&reveal_path) {
+                    if let Err(error) =
+                        crate::desktop_integration::reveal_in_file_manager(tx, &reveal_path)
+                    {
                         s.push_toast(
                             ToastKind::Error,
                             "Could not reveal folder",

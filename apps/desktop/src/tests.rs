@@ -9,11 +9,12 @@ use framekit_core::project::Aspect;
 use framekit_core::settings::{AppSettings, Screen, SettingsStore, ThemePreference};
 use rune::{Env, Key, KeyEvent, Mods, Runtime, TextEdit};
 
+use crate::media::BackgroundEvent;
 use crate::state::{self, ActiveDialog, AppState, Startup};
 use crate::views;
 
 #[cfg(test)]
-use framekit_core::components::CHROMIUM_COMPONENT;
+use framekit_core::components::{CHROMIUM_COMPONENT, ComponentStatus};
 
 struct TempRoot(PathBuf);
 
@@ -1475,5 +1476,101 @@ fn t2_onboarding_engine_step_shows_real_controls() {
         "onboarding-next",
     ] {
         assert!(rt.find(key).is_some(), "missing {key}");
+    }
+}
+
+fn rendered_text_contains(rt: &Runtime<AppState>, needle: &str) -> bool {
+    rt.elements()
+        .into_iter()
+        .filter(|element| !element.exiting)
+        .any(|element| {
+            element
+                .text
+                .as_deref()
+                .is_some_and(|text| text.contains(needle))
+                || element
+                    .label
+                    .as_deref()
+                    .is_some_and(|text| text.contains(needle))
+        })
+}
+
+#[test]
+fn t1_settings_open_returns_before_background_component_audit_and_diagnostics() {
+    let root = TempRoot::new("async-settings");
+    let mut state = state::test_state(root.path());
+    state.navigate(Screen::Settings);
+    assert!(
+        state.component_audit_in_flight,
+        "audit should start in background"
+    );
+    assert!(
+        state.diagnostics_loading,
+        "diagnostics should start in background"
+    );
+    assert!(
+        state.cached_diagnostics_report().is_none(),
+        "diagnostics should not be computed synchronously on navigation"
+    );
+
+    // A second request coalesces into one follow-up audit after the first finishes.
+    state.request_component_audit();
+    assert!(state.component_audit_dirty);
+    state.handle_background_event(BackgroundEvent::ComponentAudit {
+        chromium: Box::new(ComponentStatus::RepairNeeded {
+            reason: "Checksum mismatch in chrome-headless-shell".into(),
+        }),
+        ffmpeg: Box::new(ComponentStatus::Missing),
+        kokoro: Box::new(ComponentStatus::Missing),
+    });
+    assert!(state.video_engine_needs_repair());
+    assert!(
+        state.component_audit_in_flight,
+        "dirty audit should be restarted after the first completes"
+    );
+    state.handle_background_event(BackgroundEvent::ComponentAudit {
+        chromium: Box::new(ComponentStatus::RepairNeeded {
+            reason: "Checksum mismatch in chrome-headless-shell".into(),
+        }),
+        ffmpeg: Box::new(ComponentStatus::Missing),
+        kokoro: Box::new(ComponentStatus::Missing),
+    });
+    assert!(!state.component_audit_in_flight);
+
+    state.handle_background_event(BackgroundEvent::DiagnosticsReady {
+        text: "diagnostics-cache-sentinel".into(),
+    });
+    assert_eq!(
+        state.cached_diagnostics_report(),
+        Some("diagnostics-cache-sentinel")
+    );
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(rt.find("settings-repair-alert").is_some());
+    assert!(rendered_text_contains(&rt, "diagnostics-cache-sentinel"));
+}
+
+#[test]
+fn t1_onboarding_setup_checklist_has_no_phase_numbers() {
+    let root = TempRoot::new("onboarding-no-phase");
+    let state = scene_state(root.path(), "onboarding-step2");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(rendered_text_contains(&rt, "Video engine"));
+    assert!(rendered_text_contains(&rt, "Not set up"));
+    assert!(!rendered_text_contains(&rt, "Phase 2"));
+}
+
+#[test]
+fn t1_dock_error_wraps_instead_of_clipping() {
+    for scene in ["dock-error-long", "dock-error-long-narrow"] {
+        let root = TempRoot::new(scene);
+        let state = scene_state(root.path(), scene);
+        let rt = runtime(state, (1120.0, 720.0), true);
+        assert!(rt.find("dock-composer-error").is_some());
+        let [x, _, w, _] = rect(&rt, "dock-composer-error");
+        assert!(x >= 0.0 && x + w <= 1120.5, "error row overflowed: {x} {w}");
+        assert!(rendered_text_contains(
+            &rt,
+            "a-very-long-folder-name/example.mov"
+        ));
     }
 }

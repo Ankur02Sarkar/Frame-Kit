@@ -184,7 +184,9 @@ fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
                     rune_kit::IconButtonVariant::Ghost,
                     k,
                     move |s: &mut AppState, tx: &mut Tx| {
-                        if let Err(error) = tx.reveal_path(&reveal_path) {
+                        if let Err(error) =
+                            crate::desktop_integration::reveal_in_file_manager(tx, &reveal_path)
+                        {
                             s.push_toast(
                                 ToastKind::Error,
                                 "Could not reveal folder",
@@ -3607,7 +3609,9 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
                         k,
                         *p,
                         move |s: &mut AppState, tx: &mut Tx| {
-                            if let Err(error) = tx.reveal_path(&path) {
+                            if let Err(error) =
+                                crate::desktop_integration::reveal_in_file_manager(tx, &path)
+                            {
                                 s.push_toast(
                                     ToastKind::Error,
                                     "Could not reveal export",
@@ -3690,7 +3694,9 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
                             rune_kit::IconButtonVariant::Ghost,
                             k,
                             move |s: &mut AppState, tx: &mut Tx| {
-                                if let Err(error) = tx.reveal_path(&path) {
+                                if let Err(error) =
+                                    crate::desktop_integration::reveal_in_file_manager(tx, &path)
+                                {
                                     s.push_toast(
                                         ToastKind::Error,
                                         "Could not reveal export",

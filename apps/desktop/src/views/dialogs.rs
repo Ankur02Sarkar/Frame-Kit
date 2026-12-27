@@ -732,7 +732,9 @@ fn licenses_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) 
 
 fn diagnostics_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
     use rune::{ScrollSpec, TextStyle};
-    let report = state.diagnostics_report();
+    let report = state
+        .cached_diagnostics_report()
+        .unwrap_or("Collecting diagnostics…");
     let mut body = col()
         .key("diagnostics-report-body")
         .w_full()

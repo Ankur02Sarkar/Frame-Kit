@@ -230,10 +230,6 @@ pub fn pill(_p: &Palette, fill: Color, ink: Color, label: &str) -> El {
         )
 }
 
-pub fn phase_badge(p: &Palette, phase: &str) -> El {
-    pill(p, p.accent_soft, p.accent, phase)
-}
-
 pub fn divider(p: &Palette) -> El {
     el().w_full().h(1.0).fill(p.border)
 }
@@ -251,11 +247,14 @@ pub fn meta_chip(label: &str, p: &Palette) -> El {
 pub fn field_error(message: &str, p: &Palette) -> El {
     row()
         .w_full()
+        .min_w(0.0)
         .items_center()
         .gap(7.0)
-        .child(icons::render(&icons::WARNING, 14.0, p.danger))
+        .child(icons::render(&icons::WARNING, 14.0, p.danger).shrink())
         .child(
             text(message)
+                .grow(1.0)
+                .min_w(0.0)
                 .font(style(font_size::LABEL, weight::MEDIUM, 17.0))
                 .color(p.danger)
                 .wrap(),

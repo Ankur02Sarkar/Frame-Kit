@@ -80,6 +80,8 @@ impl AppState {
             self.settings_error = None;
             self.refresh_settings_input();
             self.refresh_component_statuses();
+            self.request_component_audit();
+            self.request_diagnostics_report();
         }
         if screen == Screen::Skills {
             self.skills.error = None;
@@ -487,6 +489,7 @@ impl AppState {
         self.dialog = ActiveDialog::None;
         self.onboarding = Some(OnboardingState { step: 1 });
         self.refresh_component_statuses();
+        self.request_component_audit();
     }
 
     pub fn cancel_preview_render(&mut self) {
