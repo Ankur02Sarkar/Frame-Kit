@@ -27,7 +27,7 @@ Framekit is a desktop app for making videos with the coding agent you already us
 
 ### Download
 
-Download the installer for your platform from the [Download page](https://framekit.app/download) or the [GitHub releases](https://github.com/Ankur02Sarkar/Frame-Kit/releases) page.
+Download the installer for your platform from the [Download page](https://framekit.ankur.codes/download) or the [GitHub releases](https://github.com/Ankur02Sarkar/Frame-Kit/releases) page.
 
 - **macOS:** `.dmg` or `.zip` app archive. Unsigned builds need the standard "Open Anyway" approval in System Settings > Privacy & Security.
 - **Windows:** portable zip or MSIX package.
@@ -209,7 +209,7 @@ See `docs/release.md` and `docs/release-checklist.md` for artifact names, packag
 
 ## Deploying the website and release API
 
-`apps/api` serves release data from GitHub and `apps/web` serves the website and documentation. Each has its own `cloudflare.config.ts`.
+`apps/api` serves release data from GitHub and `apps/web` serves the website and documentation. The deployed site is `https://framekit.ankur.codes` and the deployed release API is `https://framekit-api.ankur.codes`. Each app has its own `cloudflare.config.ts`.
 
 ### Cloudflare bindings
 
@@ -227,7 +227,7 @@ bun run web:qa
 bun run check-types
 bun run build
 bun run --filter api deploy --dry-run
-FRAMEKIT_API_ORIGIN="https://api.your-domain.example" bun run --filter web deploy --dry-run
+FRAMEKIT_API_ORIGIN="https://framekit-api.ankur.codes" bun run --filter web deploy --dry-run
 ```
 
 ### Deploy
@@ -237,18 +237,18 @@ FRAMEKIT_API_ORIGIN="https://api.your-domain.example" bun run --filter web deplo
 bun run --filter api deploy
 
 # 2. Point the website at the deployed API and deploy
-FRAMEKIT_API_ORIGIN="https://api.your-domain.example" bun run --filter web deploy
+FRAMEKIT_API_ORIGIN="https://framekit-api.ankur.codes" bun run --filter web deploy
 ```
 
-Set the `API_ORIGIN` binding in the deployed website environment to the same API origin. If you use custom domains, add them in Cloudflare for both Workers after the first deploy.
+`FRAMEKIT_API_ORIGIN` sets the `API_ORIGIN` binding for the deployed website; use `https://framekit-api.ankur.codes` for production. Both Workers are already bound to their custom domains (`framekit.ankur.codes` and `framekit-api.ankur.codes`).
 
 ### Post-deploy smoke checks
 
-1. `curl https://api.your-domain.example/api/health` returns `{"status":"ok","service":"framekit-api"}`.
-2. `curl https://api.your-domain.example/api/releases/latest` returns the latest release or a JSON `no_release` error before the first release.
-3. `curl -I https://api.your-domain.example/api/download/macos-arm64` returns `302` once a matching asset exists.
+1. `curl https://framekit-api.ankur.codes/api/health` returns `{"status":"ok","service":"framekit-api"}`.
+2. `curl https://framekit-api.ankur.codes/api/releases/latest` returns the latest release or a JSON `no_release` error before the first release.
+3. `curl -I https://framekit-api.ankur.codes/api/download/macos-arm64` returns `302` once a matching asset exists.
 4. `GET /api/releases?limit=0` returns `400`, and `POST /api/releases/latest` returns `405`.
-5. Open the website: `/`, `/download`, `/docs`, `/templates`, `/changelog` and `/legal/licenses` load with the production API origin (not `127.0.0.1`).
+5. Open `https://framekit.ankur.codes`: `/`, `/download`, `/docs`, `/templates`, `/changelog` and `/legal/licenses` load with the production API origin (not `127.0.0.1`).
 6. In the packaged desktop app, open **Settings > Updates > Check now** after a release is published; the latest version and release link should appear.
 
 ## Troubleshooting

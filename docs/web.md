@@ -4,7 +4,8 @@
 Workers (React Router 8 SSR + Tailwind v4 + shadcn/ui + Outfit). `apps/api` (worker
 `framekit-api`) is the Hono release API. They are independent Workers: the site calls the
 API over HTTP using the `API_ORIGIN` binding (default `http://127.0.0.1:8787` for local
-`cf dev`; the QA script overrides it with `FRAMEKIT_API_ORIGIN`).
+`cf dev`; the QA script overrides it with `FRAMEKIT_API_ORIGIN`). The production deployment is
+`https://framekit.ankur.codes` with `API_ORIGIN=https://framekit-api.ankur.codes`.
 
 ## Routes
 

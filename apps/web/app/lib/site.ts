@@ -1,5 +1,5 @@
 export const SITE_NAME = "Framekit";
-export const SITE_ORIGIN = "https://framekit.app";
+export const SITE_ORIGIN = "https://framekit.ankur.codes";
 export const SITE_TAGLINE =
   "Make videos with your coding agent on your desktop.";
 export const GITHUB_URL = "https://github.com/Ankur02Sarkar/Frame-Kit";
