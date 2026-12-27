@@ -1,7 +1,7 @@
 export const SITE_NAME = "Framekit";
 export const SITE_ORIGIN = "https://framekit.app";
 export const SITE_TAGLINE =
-  "The native studio for videos made with your coding-agent harness.";
+  "Make videos with your coding agent on your desktop.";
 export const GITHUB_URL = "https://github.com/Ankur02Sarkar/Frame-Kit";
 export const RELEASES_URL = `${GITHUB_URL}/releases`;
 export const ISSUES_URL = `${GITHUB_URL}/issues`;

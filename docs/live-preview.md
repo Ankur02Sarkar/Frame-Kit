@@ -1,10 +1,9 @@
-# Live scrub preview (Phase 8b)
+# Live scrub preview
 
 Live preview shows the composition immediately while you scrub, step or play in the workspace
 stage. It drives the project in Framekit's managed headless Chrome over CDP, returning JPEG
-frames to `media-host` and displaying them as native Rune images. It is **muted** and is an
-enhancement on top of the Phase 2 rendered-draft preview — export and audio playback always use
-the rendered MP4.
+frames to `media-host` and displaying them as native Rune images. It is **muted** and sits on
+top of the rendered-draft preview; export and audio playback always use the rendered MP4.
 
 ## Enabling
 

@@ -273,7 +273,7 @@ fn p5_use_template_form_validation_media_and_clone_to_workspace() {
     assert!(!rt.state.settings.agent_dock_collapsed);
     let dock = rt.state.agent_ui.dock.as_ref().expect("dock");
     assert!(dock.composer.text.contains("Launch Promo template"));
-    assert!(dock.composer.text.contains("framekit hf lint"));
+    assert!(dock.composer.text.contains("Keep the scene structure"));
     assert!(!dock.running);
     assert!(
         rt.state

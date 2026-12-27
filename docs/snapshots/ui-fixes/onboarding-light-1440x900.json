@@ -6196,7 +6196,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Templates, voiceovers and music are ready when you are — only the video engine and a coding agent are needed to start.",
+      "text": "Templates, voiceovers and music are ready to use — only the video engine and a coding agent are needed to start.",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 11.0,
@@ -6207,14 +6207,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        456.2,
+        470.01,
         30.0
       ],
       "baseline": 579.0,
       "inkBounds": [
         499.0,
         567.5,
-        458.39,
+        472.21,
         30.0
       ]
     },
@@ -6665,7 +6665,7 @@
                                   483.0,
                                   30.0
                                 ],
-                                "name": "Templates, voiceovers and music are ready when you are — only the video engine and a coding agent are needed to start.",
+                                "name": "Templates, voiceovers and music are ready to use — only the video engine and a coding agent are needed to start.",
                                 "role": "label"
                               }
                             ],

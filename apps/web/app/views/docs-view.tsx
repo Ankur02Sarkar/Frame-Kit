@@ -6,17 +6,19 @@ import { GITHUB_URL, RELEASES_URL } from "~/lib/site";
 const sections = [
   { id: "overview", label: "How Framekit works" },
   { id: "requirements", label: "Requirements" },
-  { id: "install", label: "Install & first launch" },
-  { id: "harness", label: "Connect a harness" },
+  { id: "install", label: "Install and first launch" },
+  { id: "harness", label: "Connect your coding agent" },
   { id: "video-engine", label: "Video engine" },
+  { id: "agent-video", label: "Make a video with your agent" },
   { id: "templates", label: "Templates" },
-  { id: "skills", label: "Skills & CLI" },
-  { id: "tts", label: "Kokoro voiceovers" },
-  { id: "audio", label: "Music & timeline" },
+  { id: "timeline", label: "Timeline and editing" },
+  { id: "audio", label: "Music and audio" },
+  { id: "tts", label: "Voiceovers" },
   { id: "live-preview", label: "Live preview" },
-  { id: "export", label: "Preview, issues & export" },
+  { id: "export", label: "Export" },
+  { id: "settings", label: "Settings, updates and diagnostics" },
   { id: "troubleshooting", label: "Troubleshooting" },
-  { id: "privacy", label: "Privacy & local-first" },
+  { id: "privacy", label: "Privacy and local-first" },
   { id: "build-from-source", label: "Build from source" },
 ];
 
@@ -37,19 +39,15 @@ export function DocsView() {
             <BookOpen className="size-3.5" aria-hidden="true" />
             Documentation
           </div>
-          <h1 className="page-title max-w-3xl">
-            Everything you need to make your first video.
-          </h1>
+          <h1 className="page-title max-w-3xl">Framekit guide.</h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-            Framekit is a desktop studio for agent-made video. This guide covers
-            connecting a coding agent harness, setting up the video engine and
-            voice model, using templates and skills, editing the timeline, and
-            exporting — all without a Framekit account.
+            Install Framekit, connect your coding agent, install the video
+            engine, and make your first video. This guide covers projects,
+            templates, the timeline, music, voiceovers, live preview and export.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <span className="chip chip-accent">
-              <Terminal className="size-3" aria-hidden="true" /> Desktop
-              quickstart
+              <Terminal className="size-3" aria-hidden="true" /> Desktop guide
             </span>
             <span className="chip">macOS · Windows · Linux</span>
             <a
@@ -83,57 +81,55 @@ export function DocsView() {
             </ul>
           </nav>
           <div className="mt-4 hidden rounded-xl border border-line bg-surface-raised p-4 text-xs leading-relaxed text-ink-faint lg:block">
-            Need a release installer? See{" "}
+            Need an installer? See the{" "}
             <Link
               to="/download"
               className="text-ember underline underline-offset-4"
             >
-              Download
+              Download page
             </Link>
-            . No public release yet? Build locally below.
+            . No public release yet? Follow the build steps below.
           </div>
         </aside>
 
         <article className="prose-doc min-w-0">
           <h2 id="overview">How Framekit works</h2>
           <p>
-            Framekit is a native Rust desktop app built on <strong>Rune</strong>
-            . It does not ship its own video editor rendering engine or AI
-            model. Instead it connects to the coding-agent harness you already
-            use over the <strong>Agent Client Protocol (ACP)</strong>, then
-            gives that agent a real project folder and a set of tools:
+            Framekit is a desktop app for making videos with a coding agent you
+            already use. It connects to agents that support the{" "}
+            <strong>Agent Client Protocol (ACP)</strong> and gives the agent a
+            project folder to work in.
           </p>
           <ul>
             <li>
-              <strong>Projects are folders.</strong> Each project is a
-              HyperFrames composition (<code>index.html</code> with HTML/CSS and
-              a deterministic GSAP timeline), a<code>design.md</code>, an{" "}
-              <code>AGENTS.md</code> brief, and <code>.framekit/</code>
-              metadata.
+              <strong>Projects are folders.</strong> Each project contains an{" "}
+              <code>index.html</code> composition, a <code>design.md</code>{" "}
+              brief, an <code>AGENTS.md</code> file for the agent, and a small{" "}
+              <code>.framekit</code> folder for project metadata.
             </li>
             <li>
-              <strong>The agent edits files.</strong> Framekit watches the
-              project, lints it, and renders a draft preview in the background.
-              You can also use live scrub preview in headless Chrome.
+              <strong>Your agent edits the files.</strong> Framekit watches the
+              project, checks it for problems, renders a draft preview in the
+              background, and updates the player when it is ready.
             </li>
             <li>
-              <strong>You direct and polish.</strong> Use the agent dock to
-              prompt, review plans, approve tool permissions and attach
-              references. Use the native player, timeline, audio inspector,
-              templates and voice studio for the rest.
+              <strong>You direct and polish.</strong> Use the agent dock to ask
+              for changes, approve tool permissions and attach references. Use
+              the player, timeline, templates, music tools and voice studio for
+              the rest.
             </li>
             <li>
-              <strong>Export is local.</strong> Exports are unique MP4 files
-              under <code>renders/</code> with history and checksums.
+              <strong>Export stays local.</strong> Exports are saved as unique
+              MP4 files under the project’s <code>renders/</code> folder.
             </li>
           </ul>
           <div className="callout">
             <strong className="text-ink">
-              Agent harnesses are bring-your-own.
+              Coding agents are bring-your-own.
             </strong>{" "}
-            Framekit never bundles OpenCode, Claude Code, Antigravity or Codex
-            and never asks for API keys. Install a harness yourself; Framekit
-            detects it and opens Terminal for its own sign-in flow.
+            Framekit does not bundle OpenCode, Claude Code, Antigravity or Codex
+            and never asks for API keys. Install the agent tool yourself;
+            Framekit finds it and opens Terminal for its own sign-in.
           </div>
 
           <h2 id="requirements">Requirements</h2>
@@ -141,417 +137,411 @@ export function DocsView() {
             <li>
               <strong>Desktop OS:</strong> macOS 13 Ventura or later (Apple
               Silicon or Intel), Windows 10/11 x64, or a modern Linux desktop
-              (x64/arm64).
+              (x64 or arm64).
             </li>
             <li>
-              <strong>An agent harness CLI</strong> installed and signed in:
-              OpenCode, Claude Code, Google Antigravity, or Codex. Framekit
-              validates tested minimum versions and shows an update hint when
-              your CLI is older.
+              <strong>A coding agent</strong> installed and signed in: OpenCode,
+              Claude Code, Google Antigravity, or Codex. Framekit shows a hint
+              when your installed version is older than the tested version.
             </li>
             <li>
-              <strong>Disk space:</strong> the installer plus on-demand video
-              engine components (Chrome headless shell and FFmpeg/FFprobe) and
-              the optional Kokoro voice model.
+              <strong>Disk space</strong> for the app, the video engine
+              components (Chrome headless shell and FFmpeg/FFprobe) and the
+              optional voice model.
             </li>
             <li>
-              <strong>Optional:</strong> FFmpeg/FFprobe on your PATH is not
-              required — Framekit downloads and verifies its own pinned builds.
+              <strong>No system FFmpeg needed:</strong> Framekit downloads and
+              verifies its own video engine components.
             </li>
           </ul>
 
-          <h2 id="install">Install &amp; first launch</h2>
+          <h2 id="install">Install and first launch</h2>
           <ol>
             <li>
-              Download the build for your platform from{" "}
-              <Link to="/download">the download page</Link>. macOS builds use a
-              disk image or zip; Windows uses a portable zip/MSIX; Linux uses a
+              Download the build for your platform from the{" "}
+              <Link to="/download">download page</Link>. macOS builds use a disk
+              image or zip; Windows uses a portable zip or MSIX; Linux uses a
               tarball or <code>.deb</code>.
             </li>
             <li>
-              Open Framekit. On first launch the onboarding walks through three
-              setup items: video engine, agent harness, and voice.
+              Open Framekit. On first launch, onboarding walks through setup:
+              the video engine, your coding agent, and the optional voice model.
             </li>
             <li>
-              Choose where projects live. The default is inside Framekit’s
-              app-data folder; you can point the Projects folder setting
-              anywhere writable.
+              Choose where projects live or keep the default folder inside
+              Framekit’s app-data folder. You can change the Projects folder
+              later in Settings.
             </li>
             <li>
-              Create a blank video or start from a template. Settings are saved
-              atomically in <code>&lt;dataDir&gt;/settings.json</code>; a
-              corrupt settings file is quarantined and defaults are loaded with
-              a warning.
+              Create a blank video or start from a template. Framekit saves your
+              settings and reopens your last project on the next launch.
             </li>
           </ol>
 
-          <h2 id="harness">Connect your agent harness</h2>
+          <h2 id="harness">Connect your coding agent</h2>
           <p>
-            Open <strong>Agents</strong> from the left rail. Framekit scans
-            common install locations and PATH for each harness, resolves
-            symlinks, checks <code>--version</code>, and shows a status pill:{" "}
-            <em>Ready</em>, <em>Sign-in needed</em>, <em>Outdated</em>,{" "}
-            <em>Not installed</em>, or <em>Error</em>.
+            Open <strong>Agents</strong> from the left sidebar. Framekit checks
+            common install locations and your PATH for each agent, reads its
+            version, and shows a status: <em>Ready</em>, <em>Sign-in needed</em>
+            , <em>Outdated</em>, <em>Not installed</em>, or <em>Error</em>.
           </p>
           <ul>
             <li>
-              <strong>OpenCode:</strong> native ACP command{" "}
-              <code>opencode acp</code>. Sign in with{" "}
-              <code>opencode auth login</code> from the Agents screen; Framekit
-              opens Terminal and polls auth status.
+              <strong>OpenCode:</strong> uses its built-in ACP mode (
+              <code>opencode acp</code>). Sign in with{" "}
+              <code>opencode auth login</code> from the Agents screen.
             </li>
             <li>
-              <strong>Claude Code:</strong> uses the bundled Apache-2.0 ACP
-              adapter and your installed <code>claude</code> executable. Sign in
-              with <code>claude auth login</code> or the adapter’s terminal
-              method.
+              <strong>Claude Code:</strong> uses the Claude Code ACP adapter and
+              your installed <code>claude</code> executable. Sign in with{" "}
+              <code>claude auth login</code> or the adapter’s Terminal sign-in.
             </li>
             <li>
-              <strong>Google Antigravity:</strong> native ACP via{" "}
-              <code>agy acp</code>.
+              <strong>Google Antigravity:</strong> uses its ACP mode (
+              <code>agy acp</code>).
             </li>
             <li>
-              <strong>Codex:</strong> uses the bundled ACP adapter and your
-              installed <code>codex</code>; run <code>codex login</code> in your
+              <strong>Codex:</strong> uses the Codex ACP adapter and your
+              installed <code>codex</code>. Run <code>codex login</code> in your
               own terminal.
             </li>
           </ul>
           <p>
-            If a harness lives somewhere unusual, use <strong>Locate…</strong>{" "}
-            on its card to pick the executable. The chosen path is saved in
-            settings and passed to the agent host. Model lists come from the
-            live ACP session’s config options and are cached for six hours with
-            backoff on failures; the dock’s model picker is searchable and
-            includes dependent options such as mode, thinking level or speed
-            when the harness exposes them.
+            If your agent is installed somewhere unusual, choose{" "}
+            <strong>Locate…</strong> on its card to pick the executable. The
+            model list comes from the agent session itself. In the workspace
+            dock you can search models and, for OpenCode, switch between{" "}
+            <strong>Plan</strong> and <strong>Build</strong> mode from the
+            composer. New OpenCode sessions start in Plan mode.
           </p>
           <p>
-            Credentials never enter Framekit’s storage. Sign-in uses argv-only
-            launcher scripts in the app-runtime folder that are deleted
-            afterward, and stderr/permission text is redacted for emails and
-            token-like strings.
+            Sign-in runs the agent’s own command in Terminal. Framekit never
+            reads, copies or stores your agent credentials.
           </p>
 
-          <h2 id="video-engine">Video engine setup</h2>
+          <h2 id="video-engine">Video engine</h2>
           <p>
-            Rendering and media probing use managed components installed under{" "}
-            <code>&lt;dataDir&gt;/runtime/components/</code>:
+            Framekit installs the components used to render previews, probe
+            media and export video under its app-data folder:
           </p>
           <ul>
             <li>
-              <strong>Chrome headless shell</strong> pinned to{" "}
-              <code>158.0.8127.107</code> (matches HyperFrames{" "}
-              <code>0.10.63</code>).
+              <strong>Chrome headless shell</strong> for rendering frames.
             </li>
             <li>
-              <strong>FFmpeg + FFprobe</strong> pinned to <code>6.1.1</code>.
+              <strong>FFmpeg and FFprobe</strong> for encoding and media
+              inspection.
             </li>
           </ul>
           <p>
-            Go to <strong>Settings → Video engine</strong> and choose{" "}
-            <strong>Set up video engine</strong> (or follow the prompt in a
-            workspace when you first preview). Each download is verified against
-            a pinned SHA-256, extracted safely, written with a receipt, and can
-            be verified, repaired, or removed later. If a file becomes damaged,
-            Settings shows a <strong>Repair needed</strong> alert and the Home
-            setup strip marks the item — repairing downloads a fresh verified
-            copy without touching your projects.
+            Open <strong>Settings → Video engine</strong> and choose{" "}
+            <strong>Set up video engine</strong>, or follow the prompt in a
+            workspace when you first preview. Downloads are checked against
+            pinned SHA-256 hashes and can be verified, repaired, or removed
+            later. If a file is damaged, Settings shows{" "}
+            <strong>Repair needed</strong> and a repair downloads a fresh copy
+            without touching your projects.
           </p>
           <p>
-            All HyperFrames commands run offline: update checks, telemetry,
-            auto-install, preview discovery and skill sync are disabled, and an
-            isolated config directory keeps <code>~/.hyperframes</code> state
-            out of renders.
+            Previews and exports do not check for updates or send telemetry.
+          </p>
+
+          <h2 id="agent-video">Make a video with your agent</h2>
+          <ol>
+            <li>
+              Open a project and use the agent dock on the right. Pick a model,
+              choose a mode when the agent offers one, and describe the video
+              you want.
+            </li>
+            <li>
+              Attach images, video, audio, documents or links with the
+              attachment buttons or the Add link field. Files are copied into
+              the project’s <code>references/</code> folder.
+            </li>
+            <li>
+              Review plans, tool calls and permission requests as the agent
+              works. Choose <strong>Allow once</strong>,{" "}
+              <strong>Always allow</strong>, <strong>Deny</strong> or dismiss a
+              request.
+            </li>
+            <li>
+              When the agent edits the project, Framekit checks it for problems
+              and renders a new draft preview. A stale preview stays playable
+              while the new one renders.
+            </li>
+            <li>
+              Open <strong>Issues</strong> in the top bar to see problems found
+              by the project check. Use <strong>Recheck</strong> or{" "}
+              <strong>Run full check</strong> at any time.
+            </li>
+          </ol>
+          <p>
+            You can stop a running turn, start a new session, or restart the
+            agent if it stops responding. Your conversation is saved with the
+            project so you can pick it up again later.
           </p>
 
           <h2 id="templates">Templates</h2>
           <p>
-            Open <strong>Templates</strong> to browse four bundled HyperFrames
-            projects: Launch Promo, Social Reel, Kinetic Title and List
-            Explainer. Each card plays a real preview loop rendered from the
-            bundled composition and lists its aspect, frame rate, duration and
-            tags.
+            Open <strong>Templates</strong> to browse the four bundled projects:
+            Launch Promo, Social Reel, Kinetic Title and List Explainer. Each
+            card plays a preview rendered from the template and shows its aspect
+            ratio, frame rate, length and tags.
           </p>
           <ol>
             <li>
               Pick a template and choose <strong>Use template</strong>.
             </li>
             <li>
-              Fill in the typed form — text, long text, color, number, boolean,
-              enum, URL and media variables with validation, defaults and file
+              Fill in the form: text, long text, color, number, on/off choices,
+              options, links and media fields with validation, defaults and file
               pickers.
             </li>
             <li>
-              Framekit clones the project folder, copies chosen media into{" "}
-              <code>assets/template/</code>, bakes values into the composition’s
-              variable declaration and fallbacks, writes{" "}
-              <code>.framekit/template.json</code>, and opens the workspace with
-              the template prompt prefilled in the composer (not sent until you
-              press send).
+              Framekit copies the project, adds your media to{" "}
+              <code>assets/template/</code>, fills your values into the project
+              files and opens the workspace with the template prompt ready in
+              the composer. Nothing is sent until you press send.
             </li>
             <li>
-              The agent receives the template values in its context so later
-              edits preserve them.
+              The agent receives your template values in its context so later
+              edits keep them.
             </li>
           </ol>
 
-          <h2 id="skills">Skills &amp; the offline framekit CLI</h2>
+          <h2 id="timeline">Timeline and editing</h2>
           <p>
-            Framekit ships a locked skill catalogue: Framekit Core plus the
-            official HyperFrames <code>0.10.63</code> core skills (hyperframes,
-            hyperframes-cli, hyperframes-registry and media-use). The catalogue
-            is injected into every agent session with a mandatory policy saying
-            to use HyperFrames for video work, stay offline, read the project
-            files first and keep edits inside the project.
-          </p>
-          <p>
-            Agent sessions get a PATH shim so harnesses can run{" "}
-            <code>framekit</code> commands offline:
-          </p>
-          <CodeBlock>{`framekit skill list [--json]
-framekit skill get <uid|name>
-framekit skill path <uid>
-framekit hf lint
-framekit look --at 0,2.5 --out preview/looks
-framekit render --quality draft --fps 30
-framekit project info [--json]
-framekit template info [--json]
-framekit tts --voice af_heart --text "Hello"
-framekit audio add --file assets/music/loop.wav --start 0`}</CodeBlock>
-          <p>
-            Network-oriented <code>framekit hf</code> subcommands (cloud,
-            publish, upgrade, usage beacons and similar) are blocked with an
-            offline error. The Skills screen shows the locked bundled skills,
-            lets you enable/disable or remove installed extras, and installs a
-            skill from a local folder with validation. System guidance is sent
-            natively when the harness advertises ACP system prompt support, with
-            a first-message fallback otherwise; context is re-sent only when it
-            changes or after context compaction.
-          </p>
-
-          <h2 id="tts">Local Kokoro voiceovers</h2>
-          <p>
-            Open <strong>Voices</strong>. Choose{" "}
-            <strong>Install Kokoro-82M</strong> to download the quantized ONNX
-            model and 28 English voice packs from a pinned Hugging Face revision
-            into Framekit’s component folder (checksum-verified, resumable,
-            cancellable). No Python is required: synthesis runs through Node
-            with onnxruntime.
+            The player and timeline sit below the preview. Use the player
+            controls to play, pause, step a frame, change speed, adjust volume,
+            loop, fit the frame or go fullscreen. On the timeline you can:
           </p>
           <ul>
             <li>
-              Search voices, preview them with the native audio player, pick a
-              default voice and a speed preset (0.5×–2×).
+              Scrub the playhead, zoom, fit the project, and follow the playhead
+              during playback.
             </li>
             <li>
-              Write a script in the composer; Framekit chunks long text and
-              shows estimated duration.
+              Select a clip to see its details and edit it: drag the clip to
+              move it, drag either edge to trim it, or drag it to another track.
+              Snapping aligns to the playhead, clip edges and timeline bounds;
+              hold Alt to turn snapping off.
             </li>
             <li>
-              Generate a 24 kHz mono PCM16 WAV, preview it, then insert it as a
-              voiceover clip at the playhead or start time of the current
-              project.
+              Mute, hide or lock a clip, delete a clip with confirmation, and
+              change track order.
             </li>
             <li>
-              Agents can call <code>framekit tts</code> directly; the bundled
-              media-use skill points to Framekit’s local TTS instead of Python
-              installs.
+              Undo and redo edits from the timeline toolbar or with{" "}
+              <code>Cmd/Ctrl+Z</code> and <code>Cmd/Ctrl+Shift+Z</code>. If
+              another program changes the files, Framekit asks you to reload
+              before applying the next edit.
+            </li>
+            <li>
+              Select a clip or click the timecode to attach that selection to
+              your next message. <strong>Ask agent</strong> fills in an editable
+              prompt with the clip and playhead context; it never sends
+              automatically.
             </li>
           </ul>
 
-          <h2 id="audio">Music, audio and timeline editing</h2>
+          <h2 id="audio">Music and audio</h2>
           <p>
-            The timeline dock shows a frame strip, track lanes, clip bars,
-            waveform bars and a draggable playhead. Use the zoom controls and
-            Fit to frame the project, and follow the playhead while playing.
+            Open <strong>Music &amp; audio</strong> from the timeline toolbar or
+            choose <strong>+ Music</strong>. You can import MP3, M4A, AAC, WAV,
+            FLAC or OGG files up to 50 MB, preview them, and add them at the
+            playhead. Two original loops are included with the app.
           </p>
           <ul>
             <li>
-              <strong>Music &amp; audio</strong> (timeline toolbar → Add music)
-              imports MP3, M4A, AAC, WAV, FLAC or OGG files (max 50 MB) into{" "}
-              <code>assets/music/</code>, keeps metadata in{" "}
-              <code>.framekit/audio.json</code>, and includes two original CC0
-              loops. WAV imports work without the video engine; compressed
-              formats need FFprobe.
+              WAV files work without the video engine. Compressed formats need
+              FFprobe from the video engine.
             </li>
             <li>
-              Selecting an audio clip opens the inspector: volume, mute, trim
-              in/out, duplicate, remove and (for music) replace source. Edits
-              patch only the root <code>&lt;audio&gt;</code> element in{" "}
-              <code>index.html</code> and fail with a conflict notice if the
-              file changed since it was read.
+              Select an audio clip on the timeline to open the inspector:
+              volume, mute, trim in/out, duplicate, remove, and replace the
+              source for music clips.
             </li>
             <li>
-              Direct timeline edits support drag move, trim handles, vertical
-              lane changes, snapping (playhead, clip edges, start/end; hold Alt
-              to bypass), mute/hide/lock flags, delete with confirmation, and
-              track order. Edits apply only to parser-resolved clips with a DOM
-              locator and revalidate before writing.
+              Imported music is copied into <code>assets/music/</code> and
+              listed in the project’s audio library. Removing a library item
+              only deletes the file when no clip uses it.
+            </li>
+          </ul>
+
+          <h2 id="tts">Voiceovers</h2>
+          <p>
+            Open <strong>Voices</strong> and choose{" "}
+            <strong>Install Kokoro-82M</strong> to download the voice model and
+            28 English voices. No Python is required.
+          </p>
+          <ul>
+            <li>
+              Search voices, preview each voice with the audio player, pick a
+              default voice and choose a speed from 0.5× to 2×.
             </li>
             <li>
-              <strong>Undo/redo</strong> stores 50 snapshot entries under{" "}
-              <code>.framekit/history/</code> and refuses to apply when another
-              writer changed the files (reloading the timeline first).
+              Write a script in the composer. Framekit shows the character count
+              and estimated length, splits long scripts into chunks, and
+              generates a 24 kHz mono WAV file.
             </li>
             <li>
-              Selecting a clip or clicking the timecode adds a structured
-              selection chip to the composer; <strong>Ask agent</strong>{" "}
-              prefills an editable prompt with the clip and playhead context —
-              it never auto-sends.
+              Preview the result, then insert it as a voiceover clip at the
+              playhead or a start time you choose in the current project.
+            </li>
+            <li>
+              In a project, <strong>Voiceover…</strong> in the top bar opens the
+              same composer for the current project.
             </li>
           </ul>
 
           <h2 id="live-preview">Live preview</h2>
           <p>
-            Enable <strong>Live</strong> in the workspace timeline toolbar or
-            Settings. Framekit serves the project on a loopback server with a
-            random token, launches the managed headless Chrome with
-            deterministic network-blocked flags, injects the HyperFrames
-            runtime, and captures JPEG frames over the Chrome DevTools Protocol
-            as you scrub or play.
+            Turn on <strong>Live</strong> in the timeline toolbar or in
+            Settings. Framekit renders frames in headless Chrome as you scrub or
+            play, so you can check motion without waiting for a full draft
+            render.
           </p>
           <ul>
             <li>
-              Seeks are coalesced (one in flight, latest queued) and playback is
-              muted; the rendered draft remains the audio and export path.
+              Live preview is muted and skips some capture steps. Use the
+              rendered draft preview for audio and for the final look.
             </li>
             <li>
-              Requests are measured against a benchmark gate (median seek &lt;
-              150 ms, p95 &lt; 350 ms, fidelity checks) recorded in the
-              repository.
+              If live preview is unavailable, slow, or the engine is not
+              installed, Framekit shows a message and returns to the rendered
+              draft preview. Choose <strong>Retry live</strong> to try again.
             </li>
             <li>
-              If Chrome, the session, or the engine is unavailable or slow,
-              Framekit shows a fallback banner and returns to the rendered draft
-              preview; Retry reopens live mode.
+              Live preview is off by default and uses the video engine
+              components you installed.
             </li>
           </ul>
 
-          <h2 id="export">Preview, issues &amp; export</h2>
+          <h2 id="export">Export</h2>
           <p>
-            When the video engine is ready and auto-preview is on, opening a
-            project or changing files renders a draft preview (debounced 800 ms)
-            with one global render queue: previews can coalesce and cancel stale
-            renders, exports preempt previews, and only successful renders swap
-            into the player. A stale preview stays playable until the new one is
-            ready.
+            Choose <strong>Export…</strong> in the workspace top bar. Pick a
+            quality (Draft, Looks or Delivery) and frame rate (24, 30 or 60
+            fps), watch progress, and cancel if needed.
           </p>
           <ul>
             <li>
-              <strong>Project issues</strong> in the top bar runs HyperFrames
-              lint after changes and offers Recheck lint plus a manual Run full
-              check.
+              Exports are saved as unique MP4 files under the project’s{" "}
+              <code>renders/</code> folder and never overwrite earlier files.
+              Export history is kept in the project and shown in the export
+              dialog.
             </li>
             <li>
-              <strong>Export…</strong> writes a unique file under{" "}
-              <code>renders/</code> with quality, frame rate, progress and
-              cancel. Export history is stored in{" "}
-              <code>.framekit/renders.json</code>; exports never overwrite
-              existing files.
+              If an export is running, it takes priority over a background
+              preview render. Cancelling an export keeps earlier exports and
+              history intact.
             </li>
             <li>
-              The native player supports play/pause, frame stepping, seeking,
-              speed 0.5×–2×, volume, mute, loop, Fit/Fill/Stretch and
-              fullscreen, with keyboard shortcuts (Space, arrows with Shift for
-              1 s, Home/End, M, L).
+              Player shortcuts: <code>Space</code> or <code>K</code> play/pause,{" "}
+              <code>←</code>/<code>→</code> step a frame (with{" "}
+              <code>Shift</code> = 1 second), <code>Home</code>/<code>End</code>{" "}
+              jump to start/end, <code>M</code> mute and <code>L</code> loop.
             </li>
           </ul>
 
-          <h2 id="troubleshooting">Troubleshooting &amp; diagnostics</h2>
+          <h2 id="settings">Settings, updates and diagnostics</h2>
           <ul>
             <li>
-              <strong>“Video engine needs repair”</strong> — open Settings and
-              choose Repair video engine. Checksums failed for an installed
-              Chrome or FFmpeg file; repair downloads a fresh copy. Projects are
-              untouched.
+              <strong>Appearance:</strong> System, Light or Dark theme.
             </li>
             <li>
-              <strong>Harness stays “Not installed”</strong> — check the Agents
-              diagnostics expander for searched paths, install the harness, or
-              use Locate… to point at its executable.
+              <strong>Projects folder:</strong> choose where new projects are
+              created. Existing projects stay where they are.
             </li>
             <li>
-              <strong>Sign-in doesn’t finish</strong> — complete login in the
-              Terminal window; if it times out, press Sign in again. Framekit
+              <strong>Agents, Voice and Video engine:</strong> manage your agent
+              connections, voice model and engine components.
+            </li>
+            <li>
+              <strong>Diagnostics:</strong> open, copy or save a report with app
+              versions, paths, component status, agent status and recent
+              redacted logs.
+            </li>
+            <li>
+              <strong>Updates:</strong> choose <strong>Check now</strong> in
+              Settings or Help. An optional startup check is off by default.
+              Framekit never sends telemetry.
+            </li>
+            <li>
+              <strong>Custom skills</strong> are coming in a future update. The
+              Skills item in the sidebar shows what is planned.
+            </li>
+          </ul>
+
+          <h2 id="troubleshooting">Troubleshooting</h2>
+          <ul>
+            <li>
+              <strong>“Video engine needs repair”</strong>: open Settings and
+              choose Repair. A checksum failed for an installed component;
+              repair downloads a fresh copy. Projects are untouched.
+            </li>
+            <li>
+              <strong>Your agent shows “Not installed”</strong>: open the
+              diagnostics details on the agent’s card to see where Framekit
+              looked, install the agent, or use <strong>Locate…</strong> to pick
+              its executable.
+            </li>
+            <li>
+              <strong>Sign-in does not finish</strong>: complete login in the
+              Terminal window. If it times out, choose Sign in again. Framekit
               never reads credentials from disk.
             </li>
             <li>
-              <strong>Preview fails or looks stale</strong> — open Project
-              issues, run Recheck lint, or run the full check. Render errors
-              keep the previous preview visible.
+              <strong>A preview fails or looks old</strong>: open{" "}
+              <strong>Issues</strong>, choose Recheck or Run full check. A
+              failed render keeps the previous preview visible.
             </li>
             <li>
-              <strong>Report a bug:</strong> Settings → Diagnostics has Open
-              report, Copy diagnostics and Save… The report includes Framekit
-              version, OS/arch, Rune rev, runtime/Node version, data paths,
-              project count, component statuses with paths/sizes, harness rows
-              and the last 40 lines of each redacted log.
-            </li>
-            <li>
-              <strong>Check for updates</strong> — Settings → Updates (manual
-              Check now; optional opt-in startup check, off by default). No
-              telemetry is sent.
+              <strong>Report a bug</strong>: open Settings → Diagnostics to copy
+              or save the report, or use the GitHub issues link in the footer.
             </li>
           </ul>
           <p>
-            More detail is in the repository docs:{" "}
+            More developer documentation lives in the{" "}
             <a
-              href={`${GITHUB_URL}/blob/main/docs/release.md`}
+              href={`${GITHUB_URL}#readme`}
               target="_blank"
               rel="noreferrer noopener"
             >
-              packaging/release
-            </a>
-            ,{" "}
-            <a
-              href={`${GITHUB_URL}/blob/main/docs/cli.md`}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              CLI reference
-            </a>{" "}
-            and{" "}
-            <a
-              href={`${GITHUB_URL}/tree/main/docs/adr`}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              architecture decisions
+              repository README
             </a>
             .
           </p>
 
-          <h2 id="privacy">Privacy &amp; local-first</h2>
+          <h2 id="privacy">Privacy and local-first</h2>
           <ul>
             <li>
-              No Framekit account, no cloud sync and no analytics/telemetry.
+              No Framekit account, no cloud sync and no analytics or telemetry.
             </li>
             <li>
-              Projects, renders, previews, voice audio, chat transcripts and
-              skill state live under your projects folder and app-data folder on
-              this device.
+              Projects, renders, previews, voice files, chat transcripts and
+              settings live in your projects folder and Framekit’s app-data
+              folder on this device.
             </li>
             <li>
-              Network access happens only for your actions: component/model
-              downloads, your harness talking to its model provider, links you
-              attach as references, and an opt-in update check.
+              Network access happens only for your actions: component and model
+              downloads, your agent talking to its model provider, links you
+              attach as references, and the optional update check.
             </li>
             <li>
-              Logs rotate at 1 MiB and redact emails and token-like values.
-              Diagnostics shows the same redacted report before copying or
-              saving.
+              Logs rotate at 1 MiB and hide emails and token-like values.
+              Diagnostics shows the same redacted report before you copy or save
+              it.
             </li>
             <li>
-              Deleting a project moves its folder to Framekit’s app-managed
-              trash rather than destroying it immediately.
+              Deleting a project moves its folder to Framekit’s own trash folder
+              instead of deleting it immediately.
             </li>
           </ul>
 
           <h2 id="build-from-source">Build from source</h2>
           <p>
-            Until a release is published (or if you want to hack on Framekit),
-            build the desktop app locally. Requirements: Rust, the pinned Rune
-            CLI, Node 24 and Bun.
+            To run Framekit from source, install Rust, Node 24, Bun and the
+            pinned Rune CLI.
           </p>
           <CodeBlock>{`# Install the pinned Rune CLI (once)
 cargo install --git https://github.com/anomalyco/rune \\
@@ -560,28 +550,21 @@ cargo install --git https://github.com/anomalyco/rune \\
 # Install workspace dependencies
 bun install
 
-# Build/run the desktop app
-cargo run -p framekit-desktop
-
-# Or build a packaged app (macOS example)
-node scripts/stage-runtime.mjs --target macos-x64 --out target/bundle-runtime/macos-x64
-(cd apps/desktop && rune bundle --bin framekit-desktop \\
-  --out-dir ../../target/bundle --format app,dmg,app-zip \\
-  --icon icons/framekit.icns \\
-  --resource "../../target/bundle-runtime/macos-x64:resources/runtime" --json)
-node scripts/verify-bundle.mjs --app target/bundle/Framekit.app --target macos-x64`}</CodeBlock>
+# Run the desktop app
+cargo run -p framekit-desktop`}</CodeBlock>
           <p>
-            Use <code>FRAMEKIT_HOME=&lt;temp dir&gt;</code> when running
-            snapshots or tests so your real project library is untouched. See
-            the repository{" "}
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer noopener">
-              README and AGENTS guides
+            See the repository{" "}
+            <a
+              href={`${GITHUB_URL}#readme`}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              README
             </a>{" "}
-            for the full verification sweep, runtime tests and release
-            checklist.
+            for development commands, tests, packaging and release steps.
           </p>
           <p>
-            There is no public release yet? Watch{" "}
+            No public release yet? Watch{" "}
             <a href={RELEASES_URL} target="_blank" rel="noreferrer noopener">
               GitHub releases
             </a>{" "}

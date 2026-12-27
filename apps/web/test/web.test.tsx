@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { ReleaseNotes } from "../app/components/site/release-notes";
+import { SiteFooter, SiteHeader } from "../app/components/site/site-chrome";
 import noticesData from "../app/data/generated/notices.json";
 import templatesData from "../app/data/generated/templates.json";
 import type {
@@ -203,18 +204,20 @@ describe("release API client", () => {
 describe("website content and states", () => {
   test("T10-web-routes-content home has product copy, real screenshots and templates", () => {
     const html = render(<HomeView />);
-    expect(html).toContain("Framekit makes it real");
+    expect(html).toContain("Make videos with your coding agent");
+    expect(html).toContain("Preview, edit and export on your desktop");
     expect(html).toContain("live-preview.png");
     expect(html).toContain("agent-dock.png");
     expect(html).toContain("template-detail.png");
-    expect(html).toContain("skills.png");
+    expect(html).toContain("timeline.png");
+    expect(html).toContain("voices.png");
+    expect(html).not.toContain("skills.png");
     expect(html).toContain("Launch Promo");
     expect(html).toContain("OpenCode");
     expect(html).toContain("Kokoro");
     expect(html).toContain("/download");
     expect(html).toContain("/docs");
     expect(html).not.toContain("React Router, Tailwind CSS, and Hono");
-    expect(html).not.toContain("Get started");
   });
 
   test("download page renders real release, empty and error states with no fake links", () => {
@@ -278,14 +281,18 @@ describe("website content and states", () => {
     const html = render(<DocsView />);
     for (const section of [
       "How Framekit works",
-      "Connect your agent harness",
-      "Video engine setup",
-      "Skills &amp; the offline framekit CLI",
-      "Local Kokoro voiceovers",
-      "Music, audio and timeline editing",
+      "Connect your coding agent",
+      "Video engine",
+      "Make a video with your agent",
+      "Templates",
+      "Timeline and editing",
+      "Music and audio",
+      "Voiceovers",
       "Live preview",
-      "Troubleshooting &amp; diagnostics",
-      "Privacy &amp; local-first",
+      "Export",
+      "Settings, updates and diagnostics",
+      "Troubleshooting",
+      "Privacy and local-first",
       "Build from source",
     ]) {
       expect(html).toContain(section);
@@ -294,9 +301,11 @@ describe("website content and states", () => {
     expect(html).toContain("Claude Code");
     expect(html).toContain("Antigravity");
     expect(html).toContain("Codex");
-    expect(html).toContain("framekit skill list");
+    expect(html).toContain("Custom skills");
+    expect(html).toContain("coming in a future update");
     expect(html).toContain("Settings → Diagnostics");
     expect(html).toContain('id="build-from-source"');
+    expect(html).not.toContain("framekit skill list");
   });
 
   test("templates page showcases all four real templates", () => {
@@ -311,7 +320,7 @@ describe("website content and states", () => {
     }
     expect(html).toContain("/media/templates/launch-promo/preview.mp4");
     expect(html).toContain("/media/templates/launch-promo/cover.png");
-    expect(html).toContain("Typed variables in");
+    expect(html).toContain("Fill in a form");
   });
 
   test("changelog renders release notes safely and handles empty/error states", () => {
@@ -360,6 +369,92 @@ describe("website content and states", () => {
     expect(html).toContain("HyperFrames");
     expect(html).toContain("Apache-2.0");
     expect(html).toContain("Kokoro-82M");
+  });
+
+  test("public website copy has no engine names, phase language or hype", () => {
+    const banned = [
+      /hyperframes?/i,
+      /\bphase\s+\d+[a-z]?\b/i,
+      /\bnext\s+phases?\b/i,
+      /\b(?:arrives?|arriving|coming)\s+in\s+phase\b/i,
+      /\brevolutionary\b/i,
+      /\bseamless(?:ly)?\b/i,
+      /\beffortless(?:ly)?\b/i,
+      /\bunleash\b/i,
+      /\bsupercharge\b/i,
+      /\bcutting[- ]edge\b/i,
+      /\bgame[- ]chang(?:er|ing)\b/i,
+      /\bworld[- ]class\b/i,
+      /\bAI[- ]powered\b/i,
+      /makes it real/i,
+      /bring the agent/i,
+      /ready when you are/i,
+      /no mockups/i,
+    ];
+    const check = (label: string, html: string) => {
+      for (const pattern of banned) {
+        expect(html, `${label} matched ${pattern}`).not.toMatch(pattern);
+      }
+    };
+    check("home", render(<HomeView />));
+    check("docs", render(<DocsView />));
+    check(
+      "templates",
+      render(<TemplatesView templates={templatesData.templates} />),
+    );
+    const base = detectPlatform({
+      userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+    });
+    check(
+      "download",
+      render(
+        <DownloadView
+          apiOrigin="https://api.example"
+          result={{ state: "ok", release }}
+          initialPlatform={base}
+        />,
+      ),
+    );
+    check(
+      "download-empty",
+      render(
+        <DownloadView
+          apiOrigin="https://api.example"
+          result={{ state: "empty" }}
+          initialPlatform={base}
+        />,
+      ),
+    );
+    check(
+      "download-error",
+      render(
+        <DownloadView
+          apiOrigin="https://api.example"
+          result={{ state: "error", message: "Unavailable" }}
+          initialPlatform={base}
+        />,
+      ),
+    );
+    check(
+      "changelog",
+      render(
+        <ChangelogView
+          apiOrigin="https://api.example"
+          result={{ state: "ok", releases: [release] }}
+        />,
+      ),
+    );
+    check(
+      "changelog-empty",
+      render(
+        <ChangelogView
+          apiOrigin="https://api.example"
+          result={{ state: "empty" }}
+        />,
+      ),
+    );
+    check("header", render(<SiteHeader />));
+    check("footer", render(<SiteFooter />));
   });
 
   test("metadata includes canonical, OpenGraph and Twitter tags", () => {

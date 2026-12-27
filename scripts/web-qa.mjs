@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Headless visual + accessibility QA for the Framekit marketing site.
 // Starts a deterministic fixture release API and the web dev server, drives Chrome over CDP,
-// checks tokens/Outfit/overflow/headings/focus for every route, and writes screenshots to
-// docs/snapshots/phase-10/. Usage: node scripts/web-qa.mjs [--out <dir>] [--keep-open]
+// checks tokens/Outfit/overflow/headings/focus/copy for every route, and writes screenshots to
+// docs/snapshots/web/. Usage: node scripts/web-qa.mjs [--out <dir>] [--keep-open]
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -13,7 +13,7 @@ import { createApp } from "../apps/api/src/index.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = resolve(
-  argValue("--out") ?? join(root, "docs", "snapshots", "phase-10"),
+  argValue("--out") ?? join(root, "docs", "snapshots", "web"),
 );
 const keepOpen = process.argv.includes("--keep-open");
 const WEB_URL = "http://127.0.0.1:5173";
@@ -379,13 +379,34 @@ async function launchChrome(chromePath, width, height) {
   return { child, port, profile, target };
 }
 
+const BANNED_COPY_PATTERNS = [
+  "hyperframes?",
+  String.raw`\bphase\s+\d+[a-z]?\b`,
+  String.raw`\bnext\s+phases?\b`,
+  String.raw`\b(?:arrives?|arriving|coming)\s+in\s+phase\b`,
+  String.raw`\brevolutionary\b`,
+  String.raw`\bseamless(?:ly)?\b`,
+  String.raw`\beffortless(?:ly)?\b`,
+  String.raw`\bunleash\b`,
+  String.raw`\bsupercharge\b`,
+  String.raw`\bcutting[- ]edge\b`,
+  String.raw`\bgame[- ]chang(?:er|ing)\b`,
+  String.raw`\bworld[- ]class\b`,
+  String.raw`\bAI[- ]powered\b`,
+  "makes it real",
+  "bring the agent",
+  "ready when you are",
+  "no mockups",
+];
+
 const routes = [
   {
     id: "home",
     path: "/",
     title: "Framekit",
     expectText: [
-      "Framekit makes it real",
+      "Make videos with your coding agent",
+      "Preview, edit and export on your desktop",
       "Launch Promo",
       "OpenCode",
       "Kokoro",
@@ -411,7 +432,7 @@ const routes = [
     title: "Documentation — Framekit",
     expectText: [
       "How Framekit works",
-      "Connect your agent harness",
+      "Connect your coding agent",
       "Build from source",
     ],
     expectSelector: "#build-from-source",
@@ -421,6 +442,7 @@ const routes = [
     path: "/templates",
     title: "Templates — Framekit",
     expectText: [
+      "Start from a ready-made template",
       "Launch Promo",
       "Social Reel",
       "Kinetic Title",
@@ -540,6 +562,11 @@ async function capture(cdp, spec, theme, width, height) {
       const expected = ${JSON.stringify(spec.expectText ?? [])};
       const text = body.textContent || "";
       const missing = expected.filter((value) => !text.includes(value));
+      const bannedPatterns = ${JSON.stringify(spec.id === "licenses" ? [] : BANNED_COPY_PATTERNS)};
+      const bannedCopy = bannedPatterns
+        .map((pattern) => ({ pattern, source: new RegExp(pattern, "i") }))
+        .filter(({ source }) => source.test(text))
+        .map(({ pattern }) => pattern);
       const imgs = [...document.images].filter((img) => {
         const rect = img.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0;
@@ -556,6 +583,7 @@ async function capture(cdp, spec, theme, width, height) {
         bodyFont,
         h1Font,
         missing,
+        bannedCopy,
         overflow: Math.max(html.scrollWidth, body.scrollWidth) - window.innerWidth,
         brokenImages,
         selectorPresent,
@@ -630,6 +658,8 @@ async function capture(cdp, spec, theme, width, height) {
     check.problems.push(`h1 font is ${info.h1Font}, expected Outfit`);
   if (info.missing.length > 0)
     check.problems.push(`missing text: ${info.missing.join(" | ")}`);
+  if (info.bannedCopy.length > 0)
+    check.problems.push(`banned copy: ${info.bannedCopy.join(" | ")}`);
   if (info.overflow > 1)
     check.problems.push(`horizontal overflow: ${info.overflow}px`);
   if (info.brokenImages.length > 0)

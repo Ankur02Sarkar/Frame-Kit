@@ -7,7 +7,7 @@ export const meta: Route.MetaFunction = () =>
   metaFor({
     title: "Third-party licenses",
     description:
-      "Third-party software, skills, fonts and components used by Framekit.",
+      "Third-party software, fonts and components included in Framekit.",
     path: "/legal/licenses",
   });
 

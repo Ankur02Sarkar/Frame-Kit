@@ -185,7 +185,7 @@ fn welcome_body(p: &Palette) -> El {
                     p,
                     &icons::VOICES,
                     "Ready to grow",
-                    "Templates, voiceovers and music are ready when you are — only the video engine and a coding agent are needed to start.",
+                    "Templates, voiceovers and music are ready to use — only the video engine and a coding agent are needed to start.",
                 )),
         )
 }

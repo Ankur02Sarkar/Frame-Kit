@@ -178,7 +178,7 @@ waveform requests through `media-host`.
   workspace project, dialog prefill/Escape/unavailable, and a real `tts-host` roundtrip
   (generate → preview cache → insert) when the cached model is available.
 
-## Voiceover clip editing (Phase 7)
+## Voiceover clip editing
 
 Existing voiceover clips can be selected on the timeline and adjusted with the shared audio clip
 inspector: mute toggle, volume, trim in/out (+/-0.1 s, backed by `data-media-start` and

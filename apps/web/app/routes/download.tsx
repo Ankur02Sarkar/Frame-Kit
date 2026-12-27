@@ -9,7 +9,7 @@ export const meta: Route.MetaFunction = () =>
   metaFor({
     title: "Download",
     description:
-      "Download Framekit for macOS, Windows or Linux. Real installers and checksums are served from the latest GitHub release.",
+      "Download Framekit for macOS, Windows or Linux from the latest GitHub release.",
     path: "/download",
     image: "/media/app/workspace.png",
   });

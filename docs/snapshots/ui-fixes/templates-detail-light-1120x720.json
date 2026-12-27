@@ -2808,7 +2808,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "A bold typographic opener that lands in seconds.",
+      "text": "A square title card with three motion styles.",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 11.0,
@@ -2819,14 +2819,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        236.98,
+        210.42,
         15.0
       ],
       "baseline": 332.0,
       "inkBounds": [
         440.0,
         320.5,
-        236.97,
+        210.42,
         15.0
       ]
     },
@@ -3443,7 +3443,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "A polished product launch film in 20 seconds.",
+      "text": "A 20-second product launch video.",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 11.0,
@@ -3454,14 +3454,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        216.75,
+        169.06,
         15.0
       ],
       "baseline": 462.0,
       "inkBounds": [
         440.0,
         450.5,
-        216.74,
+        169.06,
         15.0
       ]
     },
@@ -4078,7 +4078,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Turn four ideas into a clear, paced explainer.",
+      "text": "A paced explainer for four points.",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 11.0,
@@ -4089,14 +4089,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        214.59,
+        163.37,
         15.0
       ],
       "baseline": 592.0,
       "inkBounds": [
         440.0,
         580.5,
-        214.59,
+        163.36,
         15.0
       ]
     },
@@ -4713,7 +4713,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "A punchy vertical reel with a hook, three points and a CTA.",
+      "text": "A vertical reel with a hook, three points and a call to action.",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 11.0,
@@ -4724,14 +4724,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        255.72,
+        249.6,
         30.0
       ],
       "baseline": 714.5,
       "inkBounds": [
         440.0,
         703.0,
-        257.92,
+        251.8,
         30.0
       ]
     },
@@ -5259,7 +5259,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "A polished product launch film in 20 seconds.",
+      "text": "A 20-second product launch video.",
       "color": "#c23e1aff",
       "textStyle": {
         "size": 12.0,
@@ -5270,14 +5270,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        236.45,
+        184.43,
         16.0
       ],
       "baseline": 334.5,
       "inkBounds": [
         762.0,
         322.0,
-        236.45,
+        184.43,
         16.0
       ]
     },
@@ -5302,7 +5302,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "A 16:9 product launch promo with an animated brand intro, headline, three feature cards over a screenshot slot and a call-to-action finale. Swap colors, copy, logo and screenshot without touching timing.",
+      "text": "A 16:9 product launch promo with a brand intro, headline, three feature cards over a screenshot slot and a closing call to action. Change colors, copy, logo and screenshot without touching timing.",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 11.0,
@@ -5313,14 +5313,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        302.5,
+        306.54,
         60.0
       ],
       "baseline": 359.5,
       "inkBounds": [
         762.0,
         348.0,
-        302.5,
+        308.0,
         60.0
       ]
     },
@@ -8322,7 +8322,7 @@
                                       308.0,
                                       16.0
                                     ],
-                                    "name": "A polished product launch film in 20 seconds.",
+                                    "name": "A 20-second product launch video.",
                                     "role": "label"
                                   },
                                   {
@@ -8335,7 +8335,7 @@
                                       308.0,
                                       60.0
                                     ],
-                                    "name": "A 16:9 product launch promo with an animated brand intro, headline, three feature cards over a screenshot slot and a call-to-action finale. Swap colors, copy, logo and screenshot without touching timing.",
+                                    "name": "A 16:9 product launch promo with a brand intro, headline, three feature cards over a screenshot slot and a closing call to action. Change colors, copy, logo and screenshot without touching timing.",
                                     "role": "label"
                                   },
                                   {

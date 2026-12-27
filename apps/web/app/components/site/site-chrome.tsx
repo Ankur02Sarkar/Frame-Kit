@@ -149,7 +149,7 @@ export function SiteFooter() {
             {SITE_TAGLINE}
           </p>
           <p className="mt-3 font-mono text-[11px] leading-relaxed text-ink-faint">
-            Local-first desktop app. Your projects, renders and agent sessions
+            Framekit runs on your computer. Projects, renders and agent sessions
             stay on your Mac, PC or Linux workstation.
           </p>
         </div>
@@ -246,12 +246,9 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <div className="site-container flex flex-col gap-2 py-5 text-xs text-ink-faint sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            © {new Date().getFullYear()} Framekit. Built with Rune +
-            HyperFrames.
-          </span>
+          <span>© {new Date().getFullYear()} Framekit.</span>
           <span className="font-mono text-[10.5px] tracking-wide">
-            Desktop studio · ACP agent harnesses · HyperFrames projects
+            Desktop studio · macOS · Windows · Linux
           </span>
         </div>
       </div>

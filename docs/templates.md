@@ -93,8 +93,8 @@ same values.
 
 ## Authoring rules
 
-- **Single-file `index.html`** (no sub-compositions in Phase 5) avoids per-mount variable
-  precedence ambiguity.
+- **Single-file `index.html`** (no sub-compositions) avoids per-mount variable precedence
+  ambiguity.
 - **Offline:** local fonts under `assets/fonts/` with OFL licenses, vendored GSAP, no remote
   URLs, no timers, no `Math.random`/`Date.now`, no audio other than local media.
 - **Lint-clean:** every bundled template must pass `framekit hf lint --json` with 0 errors and 0
@@ -149,4 +149,4 @@ notes. `framekit template info [--json]` reads the record for agents.
   preview/cover media probes, optional real snapshot + draft render smoke, CLI `template info`.
 - `apps/desktop/src/phase5_tests.rs` — gallery/filter/detail/empty/error, form validation, media
   copy, clone → workspace → pre-filled agent prompt, Escape/Enter, large-form scroll, scene fit.
-- Reference snapshots live in `docs/snapshots/phase-5/` (dark and light at 1440×900 and 1120×720).
+- Reference snapshots live under `docs/snapshots/`.

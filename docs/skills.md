@@ -104,8 +104,9 @@ symlinks, absolute/`..` paths, more than 400 files or more than 20 MB. Installed
 are never executed automatically. Removing a user skill moves its folder to
 `<dataDir>/trash/skills/<owner>-<name>`.
 
-Project-level overrides and project skills are supported by the loader and CLI; the Phase 4 UI
-manages bundled and user layers.
+Project-level overrides and project skills are supported by the loader and CLI. The desktop Skills
+screen is currently a coming-soon placeholder; bundled and user layers still load for agent
+context and the CLI.
 
 ## Context injection
 
@@ -115,9 +116,9 @@ On the first prompt of a session, the agent receives:
    `sessionCapabilities.systemPrompt` when the harness advertises it (Claude Code and Codex
    adapters do), otherwise as a one-time `<framekit_instructions>` block.
 2. `<framekit_context>` built by `crates/framekit-core/src/agent_context.rs`: project name,
-   aspect/canvas/fps/duration, active skill catalogue + mandatory HyperFrames policy line,
-   TTS status (currently “Not installed (Phase 6)”), references in `references/`, timeline
-   selection (none until Phase 8) and the current model.
+   aspect/canvas/fps/duration, active skill catalogue + mandatory video policy line, TTS
+   installed status, references in `references/`, the current timeline selection (if any) and
+   the current model.
 
 On later prompts, a `<framekit_context_note>` is sent only when the context fingerprint changed
 (skills enabled/disabled/installed, references added/removed, selection, project facts, TTS
@@ -147,7 +148,7 @@ never remove, overwrite, retime, mute, trim or change the volume of the user's m
 voiceovers unless asked; never fetch external audio. The `framekit_context` block lists audio
 files and clip summaries (trim/volume/muted/lane) with change notes when they change.
 
-## Timeline selection guidance (Phase 8a)
+## Timeline selection guidance
 
 `framekit/core` v0.4.0 documents the structured `Timeline selection:` context (clip id/label/kind/
 range/source trim/file/selector/optional `data-hf-id` plus playhead timecode/frame), says it

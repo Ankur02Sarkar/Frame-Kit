@@ -6,7 +6,7 @@ export const meta: Route.MetaFunction = () =>
   metaFor({
     title: "Framekit",
     description:
-      "Framekit is a native desktop studio that connects your coding-agent harness to HyperFrames projects — preview, timeline, templates, local Kokoro voiceovers and export, all local-first.",
+      "Framekit is a desktop studio for making videos with your coding agent: preview, timeline, templates, local voiceovers and export on your Mac, PC or Linux workstation.",
     path: "/",
   });
 

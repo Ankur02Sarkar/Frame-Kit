@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Guards user-facing desktop copy against internal engine names and phase/development language.
-// Scope: desktop view string literals, template display metadata and template design briefs.
-// Legal notices, vendored skills/prompts, tests, contributor docs, historical snapshots and the
-// website (handled by its own copy pass) are intentionally outside this check.
+// Guards user-facing copy against internal engine names, phase/development language and hype.
+// Scope: desktop views + template display metadata/design briefs, website source + README,
+// app/runtime READMEs, and contributor docs. Legal notices, ADRs and historical snapshots keep
+// real attribution/history and are excluded.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -10,8 +10,10 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const BANNED = [
-  { name: "HyperFrames", test: (text) => /hyperframes/i.test(text) },
+const ENGINE_RULES = [
+  { name: "engine name", test: (text) => /hyperframes?/i.test(text) },
+];
+const PHASE_RULES = [
   { name: "Phase N", test: (text) => /\bphase\s+\d+[a-z]?\b/i.test(text) },
   { name: "next phases", test: (text) => /\bnext\s+phases?\b/i.test(text) },
   {
@@ -19,6 +21,27 @@ const BANNED = [
     test: (text) => /\b(?:arrives?|arriving|coming)\s+in\s+phase\b/i.test(text),
   },
 ];
+const SLOP_RULES = [
+  { name: "hype word", test: (text) => /\brevolutionary\b/i.test(text) },
+  { name: "hype word", test: (text) => /\bseamless(?:ly)?\b/i.test(text) },
+  { name: "hype word", test: (text) => /\beffortless(?:ly)?\b/i.test(text) },
+  { name: "hype word", test: (text) => /\bunleash\b/i.test(text) },
+  { name: "hype word", test: (text) => /\bsupercharge\b/i.test(text) },
+  { name: "hype word", test: (text) => /\bcutting[- ]edge\b/i.test(text) },
+  {
+    name: "hype word",
+    test: (text) => /\bgame[- ]chang(?:er|ing)\b/i.test(text),
+  },
+  { name: "hype word", test: (text) => /\bworld[- ]class\b/i.test(text) },
+  { name: "hype word", test: (text) => /\bAI[- ]powered\b/i.test(text) },
+  { name: "hype phrase", test: (text) => /makes it real/i.test(text) },
+  { name: "hype phrase", test: (text) => /bring the agent/i.test(text) },
+  { name: "hype phrase", test: (text) => /ready when you are/i.test(text) },
+  { name: "hype phrase", test: (text) => /no mockups/i.test(text) },
+];
+const FULL_RULES = [...ENGINE_RULES, ...PHASE_RULES, ...SLOP_RULES];
+const DOC_RULES = [...PHASE_RULES, ...SLOP_RULES];
+const JS_RULES = [...FULL_RULES];
 
 const ALLOWED_TEMPLATE_KEYS = new Set([
   "$schema",
@@ -33,12 +56,19 @@ const ALLOWED_TEMPLATE_KEYS = new Set([
   "accept",
 ]);
 
-function* walkFiles(dir) {
-  for (const entry of readdirSync(dir)) {
+function* walkFiles(dir, extensions) {
+  let entries = [];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
     const path = join(dir, entry);
     const info = statSync(path);
-    if (info.isDirectory()) yield* walkFiles(path);
-    else if (path.endsWith(".rs")) yield path;
+    if (info.isDirectory()) yield* walkFiles(path, extensions);
+    else if (extensions.some((extension) => path.endsWith(extension)))
+      yield path;
   }
 }
 
@@ -86,7 +116,6 @@ export function rustStringLiterals(source) {
       continue;
     }
     if (ch === "'") {
-      // Char literal ('a', '\n') vs lifetime ('a). Skip only char literals.
       if (source[i + 1] === "\\") {
         advance(2);
         while (i < source.length && source[i] !== "'") advance();
@@ -160,7 +189,11 @@ export function rustStringLiterals(source) {
         advance();
       }
       if (source[i] === '"') advance();
-      literals.push({ text: content, line: startLine, column: startColumn });
+      literals.push({
+        text: content,
+        line: startLine,
+        column: startColumn,
+      });
       continue;
     }
     advance();
@@ -168,12 +201,39 @@ export function rustStringLiterals(source) {
   return literals;
 }
 
+function finding(file, line, rule, text, extra = {}) {
+  return {
+    file: relative(root, file),
+    line,
+    rule,
+    text: text.replace(/\s+/g, " ").trim().slice(0, 160),
+    ...extra,
+  };
+}
+
+function scanTextLines(file, rules, findings) {
+  const lines = readFileSync(file, "utf8").split("\n");
+  lines.forEach((line, index) => {
+    for (const rule of rules) {
+      if (rule.test(line)) {
+        findings.push(finding(file, index + 1, rule.name, line));
+      }
+    }
+  });
+}
+
 function scanTemplateJson(file) {
   const findings = [];
   const data = JSON.parse(readFileSync(file, "utf8"));
   const visit = (value, keyPath) => {
     if (typeof value === "string") {
-      checkText(file, JSON.stringify(value), value, findings, `$${keyPath}`);
+      for (const rule of FULL_RULES) {
+        if (rule.test(value)) {
+          findings.push(
+            finding(file, undefined, rule.name, value, { location: keyPath }),
+          );
+        }
+      }
     } else if (Array.isArray(value)) {
       for (const [index, item] of value.entries())
         visit(item, `${keyPath}[${index}]`);
@@ -188,42 +248,26 @@ function scanTemplateJson(file) {
   return findings;
 }
 
-function checkText(file, raw, text, findings, location = "") {
-  for (const banned of BANNED) {
-    if (banned.test(text)) {
-      const line =
-        typeof raw === "string" && raw.includes("\n")
-          ? raw.split("\n").findIndex((part) => banned.test(part)) + 1
-          : undefined;
-      findings.push({
-        file: relative(root, file),
-        line,
-        location,
-        rule: banned.name,
-        text: text.replace(/\s+/g, " ").slice(0, 160),
-      });
-    }
-  }
-}
-
 export function collectFindings() {
   const findings = [];
-  for (const file of walkFiles(join(root, "apps/desktop/src/views"))) {
+
+  // 1. Desktop view string literals.
+  for (const file of walkFiles(join(root, "apps/desktop/src/views"), [".rs"])) {
     const source = readFileSync(file, "utf8");
     for (const literal of rustStringLiterals(source)) {
-      for (const banned of BANNED) {
-        if (banned.test(literal.text)) {
-          findings.push({
-            file: relative(root, file),
-            line: literal.line,
-            column: literal.column,
-            rule: banned.name,
-            text: literal.text.replace(/\s+/g, " ").slice(0, 160),
-          });
+      for (const rule of FULL_RULES) {
+        if (rule.test(literal.text)) {
+          findings.push(
+            finding(file, literal.line, rule.name, literal.text, {
+              column: literal.column,
+            }),
+          );
         }
       }
     }
   }
+
+  // 2. Template display metadata and design briefs.
   const templatesDir = join(root, "apps/desktop/resources/templates");
   for (const entry of readdirSync(templatesDir)) {
     const dir = join(templatesDir, entry);
@@ -236,24 +280,46 @@ export function collectFindings() {
     }
     const design = join(dir, "design.md");
     try {
-      const text = readFileSync(design, "utf8");
-      const lines = text.split("\n");
-      for (const banned of BANNED) {
-        lines.forEach((line, index) => {
-          if (banned.test(line)) {
-            findings.push({
-              file: relative(root, design),
-              line: index + 1,
-              rule: banned.name,
-              text: line.trim().slice(0, 160),
-            });
-          }
-        });
-      }
+      scanTextLines(design, FULL_RULES, findings);
     } catch {
-      // Only template.json is required; design.md is optional.
+      // design.md is optional in test fixtures.
     }
   }
+
+  // 3. Website source (excluding generated notices/tokens and tests with guard literals).
+  const webApp = join(root, "apps/web/app");
+  for (const file of walkFiles(webApp, [".ts", ".tsx", ".css"])) {
+    const rel = relative(root, file);
+    if (rel.startsWith("apps/web/app/data/generated/")) continue;
+    if (rel === "apps/web/app/generated/tokens.css") continue;
+    if (rel.endsWith(".css")) continue;
+    // JSX text and string literals: scan the source directly; comments in views are copy too.
+    scanTextLines(file, JS_RULES, findings);
+  }
+
+  // 4. READMEs (user/developer facing, no engine names or phases).
+  for (const file of [
+    "README.md",
+    "apps/web/README.md",
+    "apps/api/README.md",
+    "services/runtime/README.md",
+  ]) {
+    try {
+      scanTextLines(join(root, file), FULL_RULES, findings);
+    } catch {
+      // Optional README.
+    }
+  }
+
+  // 5. Contributor docs: phase + hype rules; technical tool names allowed.
+  const docsDir = join(root, "docs");
+  for (const entry of readdirSync(docsDir)) {
+    const path = join(docsDir, entry);
+    if (!statSync(path).isFile() || !path.endsWith(".md")) continue;
+    if (entry === "licenses.md") continue;
+    scanTextLines(path, DOC_RULES, findings);
+  }
+
   return findings;
 }
 
@@ -263,9 +329,9 @@ if (
 ) {
   const findings = collectFindings();
   if (findings.length > 0) {
-    for (const finding of findings) {
-      const pos = `${finding.file}${finding.line ? `:${finding.line}` : ""}${finding.column ? `:${finding.column}` : ""}`;
-      console.error(`${pos}  [${finding.rule}] ${finding.text}`);
+    for (const item of findings) {
+      const pos = `${item.file}${item.line ? `:${item.line}` : ""}${item.column ? `:${item.column}` : ""}${item.location ? ` (${item.location})` : ""}`;
+      console.error(`${pos}  [${item.rule}] ${item.text}`);
     }
     console.error(`user copy check failed: ${findings.length} violation(s)`);
     process.exit(1);

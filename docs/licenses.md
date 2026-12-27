@@ -54,5 +54,5 @@ and in the pre-commit verification sweep (`bun run licenses:check`).
 1. Change the dependency with Bun (`bun add` / `bun remove`) so `bun.lock` updates.
 2. Add/update its entry in `packaging/licenses.json` (`runtimePackages`) or `artifacts`.
 3. Run `bun run licenses:generate` and commit the manifest plus regenerated notices files.
-4. `bun run licenses:check` must pass; the license dialog snapshots in `docs/snapshots/phase-9/`
+4. `bun run licenses:check` must pass; the license dialog snapshots in `docs/snapshots/`
    will show the updated first section.

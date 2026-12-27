@@ -8,7 +8,7 @@ export const meta: Route.MetaFunction = () =>
   metaFor({
     title: "Templates",
     description:
-      "Browse Framekit’s bundled HyperFrames templates — Launch Promo, Social Reel, Kinetic Title and List Explainer — with real preview loops and typed variables.",
+      "Browse Framekit's four video templates — Launch Promo, Social Reel, Kinetic Title and List Explainer — with previews and forms for your content.",
     path: "/templates",
   });
 

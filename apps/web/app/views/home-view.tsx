@@ -35,65 +35,65 @@ import { cn } from "~/lib/utils";
 const templates = templatesData.templates as TemplateSummary[];
 
 const harnesses = [
-  { name: "OpenCode", detail: "Native `opencode acp`" },
-  { name: "Claude Code", detail: "Official ACP adapter" },
-  { name: "Google Antigravity", detail: "Native `agy acp`" },
-  { name: "Codex", detail: "Official ACP adapter" },
+  { name: "OpenCode", detail: "Native ACP" },
+  { name: "Claude Code", detail: "ACP adapter" },
+  { name: "Google Antigravity", detail: "Native ACP" },
+  { name: "Codex", detail: "ACP adapter" },
 ];
 
 const features = [
   {
     icon: Terminal,
     title: "Your own coding agent",
-    body: "Connect OpenCode, Claude Code, Google Antigravity or Codex over ACP. Pick any model the harness exposes, sign in through its own Terminal flow, and keep credentials with the harness — never in Framekit.",
+    body: "Connect OpenCode, Claude Code, Google Antigravity or Codex. Choose any model the agent offers, sign in through the agent's own Terminal flow, and keep credentials with the agent, never in Framekit.",
   },
   {
     icon: Film,
-    title: "HyperFrames projects, natively",
-    body: "Every video is a plain HyperFrames project folder with an HTML + GSAP composition. The agent edits real files while Framekit watches, lints, previews and renders them.",
+    title: "Projects are folders",
+    body: "Each project is a folder of HTML, styles, scripts and media that your agent edits directly. Framekit watches the folder, checks it for problems and renders a preview.",
   },
   {
     icon: MonitorPlay,
     title: "Player, timeline and live preview",
-    body: "Step frames, scrub a frame-strip timeline, drag and trim clips with snapping, toggle live headless-Chrome preview, and fall back to rendered drafts whenever you want.",
+    body: "Step frame by frame, scrub the timeline, drag and trim clips with snapping, and switch on live preview when you want faster feedback.",
   },
   {
     icon: Layers,
-    title: "Typed templates",
-    body: "Start from four bundled HyperFrames templates. Fill in brand, copy, colors and media with a typed form; values are baked into the composition and handed to the agent.",
+    title: "Templates with forms",
+    body: "Start from one of four bundled templates. Fill in text, colors, numbers and media; Framekit creates a project with your values filled in and passes them to the agent.",
   },
   {
     icon: Mic,
-    title: "Local Kokoro voice studio",
-    body: "One-click install of Kokoro-82M ONNX, 28 English voices, speed control, cached previews and WAV voiceover clips inserted on the timeline — no Python required.",
+    title: "Local voiceovers",
+    body: "Install the Kokoro voice model in one click, pick from 28 English voices, preview takes and add generated voiceovers to the timeline. No Python required.",
   },
   {
     icon: AudioLines,
-    title: "Music, audio and skills",
-    body: "Import music, tune volume, mute and trim any audio clip, use bundled CC0 loops, and give your agent the bundled HyperFrames skills plus an offline framekit CLI.",
+    title: "Music, audio and timeline editing",
+    body: "Import music, adjust volume, mute and trim clips, use the bundled loops, and edit video clips directly on the timeline with undo and redo.",
   },
 ];
 
 const steps = [
   {
     number: "01",
-    title: "Connect a harness",
-    body: "Framekit detects installed agent CLIs, checks versions, opens Terminal for sign-in, and lists the real models from ACP config options.",
+    title: "Connect your agent",
+    body: "Framekit finds installed agent tools, checks their versions and opens Terminal when you need to sign in. Available models come from the agent itself.",
   },
   {
     number: "02",
     title: "Start a project or template",
-    body: "Create a blank HyperFrames composition or clone a bundled template with your values baked in. Projects stay as ordinary folders on disk.",
+    body: "Create an empty project or clone a template with your values filled in. Projects are ordinary folders on disk.",
   },
   {
     number: "03",
-    title: "Prompt and iterate",
-    body: "Chat in the agent dock with references attached. Every edit triggers lint and a debounced draft preview; permissions always show first.",
+    title: "Describe what you want",
+    body: "Chat with your agent in the dock, attach references and approve tool permissions. Changes are checked and a new preview renders in the background.",
   },
   {
     number: "04",
     title: "Polish and export",
-    body: "Use the timeline, audio inspector, voiceovers and live preview, then export a unique MP4 to renders/ with history and checksums.",
+    body: "Adjust clips, music and voiceovers on the timeline, preview live, then export an MP4 to the project's renders folder.",
   },
 ];
 
@@ -101,22 +101,22 @@ const shots = [
   {
     src: "/media/app/agent-dock.png",
     title: "Agent dock",
-    body: "Streaming Markdown, tool rows, plans, permission cards, attachments and a searchable model picker.",
+    body: "Chat with your agent, review plans and tool calls, approve permissions, attach references and pick a model.",
   },
   {
     src: "/media/app/templates.png",
-    title: "Template gallery",
-    body: "Real preview loops, filters, search and typed variable forms that clone straight into a workspace.",
+    title: "Templates",
+    body: "Preview all four templates, fill in a form and create a project ready for your agent.",
   },
   {
     src: "/media/app/voices.png",
-    title: "Voice studio",
-    body: "Kokoro install status, searchable voices, previews, speed presets, script composer and voiceover clips.",
+    title: "Voices",
+    body: "Install the voice model, preview voices, pick a default speed and generate a voiceover for the timeline.",
   },
   {
-    src: "/media/app/skills.png",
-    title: "Skills & policy",
-    body: "Locked Framekit core and HyperFrames skills, bundled metadata, installed extras and the policy sent to every agent.",
+    src: "/media/app/timeline.png",
+    title: "Timeline",
+    body: "Frame strip, tracks and clip editing, with selection tools that pass context to your agent.",
   },
 ];
 
@@ -132,22 +132,23 @@ export function HomeView() {
           <div className="max-w-2xl">
             <div className="eyebrow mb-5">
               <Sparkles className="size-3.5" aria-hidden="true" />
-              Native desktop studio · macOS · Windows · Linux
+              Desktop video studio · macOS · Windows · Linux
             </div>
             <h1 className="display-title">
-              Your coding agent makes the video.
-              <span className="block text-ember">Framekit makes it real.</span>
+              Make videos with your coding agent.
+              <span className="block text-ember">
+                Preview, edit and export on your desktop.
+              </span>
             </h1>
             <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-muted">
-              Framekit turns the coding-agent harness you already use into a
-              video studio. The agent authors HyperFrames HTML compositions in a
-              real project folder while you preview, scrub, edit, add music and
-              voiceovers, and export — all locally.
+              Framekit connects to the coding agent you already use, opens a
+              project folder it can edit, and gives you a player, timeline,
+              templates, music, voiceovers and export in one desktop app.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <CtaLink to="/download" className="gap-2">
                 <Download className="size-4" aria-hidden="true" />
-                Download for desktop
+                Download Framekit
               </CtaLink>
               <Link
                 to="/docs"
@@ -156,7 +157,7 @@ export function HomeView() {
                   "h-10 gap-2 rounded-lg px-4 text-sm font-semibold no-underline",
                 )}
               >
-                Read the quickstart
+                Read the docs
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
               <a
@@ -174,9 +175,9 @@ export function HomeView() {
                 <ShieldCheck className="size-3" aria-hidden="true" />{" "}
                 Local-first
               </span>
-              <span className="chip">Bring your own harness</span>
-              <span className="chip">Offline framekit CLI</span>
-              <span className="chip chip-mint">HyperFrames native</span>
+              <span className="chip">Bring your own agent</span>
+              <span className="chip">Built-in templates</span>
+              <span className="chip chip-mint">Local voiceovers</span>
             </div>
             <div className="mt-10 grid max-w-lg grid-cols-2 gap-x-8 gap-y-5 border-t border-line pt-6 sm:grid-cols-4">
               <StatBlock value="4" label="ACP harnesses" />
@@ -225,7 +226,7 @@ export function HomeView() {
       <section className="border-b border-line bg-surface/60">
         <div className="site-container py-8">
           <p className="mb-4 font-mono text-[10.5px] uppercase tracking-[0.18em] text-ink-faint">
-            Works with the coding agents you already have
+            Works with the coding agents you already use
           </p>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {harnesses.map((harness) => (
@@ -248,9 +249,9 @@ export function HomeView() {
       <section className="site-container py-20 sm:py-24">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <SectionHeading
-            eyebrow="Built for agent-made video"
-            title="A studio around your agent, not another closed editor."
-            description="The agent works in files you own. Framekit supplies the preview, timeline, voice, audio, skills and validation that turn a folder of HTML into a finished video."
+            eyebrow="Features"
+            title="What Framekit handles"
+            description="Your agent edits the project files. Framekit gives you the tools around it: preview, timeline, templates, audio, checks and export."
           />
           <ArrowLink to="/docs">Explore the docs</ArrowLink>
         </div>
@@ -281,7 +282,7 @@ export function HomeView() {
         <div className="site-container py-20 sm:py-24">
           <SectionHeading
             eyebrow="How it works"
-            title="From prompt to export in four moves."
+            title="How it works"
             align="center"
           />
           <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -309,10 +310,10 @@ export function HomeView() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <SectionHeading
             eyebrow="Inside the app"
-            title="Real screens from the desktop studio."
-            description="These are actual headless captures from the Rune app — no mockups. Switch to light mode in the header to see the matching light theme."
+            title="Screens from the desktop app"
+            description="Screenshots from Framekit in dark mode. Use the theme switch in the header to see the light theme."
           />
-          <ArrowLink to="/docs">See every feature</ArrowLink>
+          <ArrowLink to="/docs">Read the guide</ArrowLink>
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           {shots.map((shot, index) => (
@@ -351,8 +352,8 @@ export function HomeView() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <SectionHeading
               eyebrow="Templates"
-              title="Start from a real composition, not a blank page."
-              description="Four original HyperFrames templates ship with Framekit. Every preview below is rendered from the bundled project."
+              title="Start from a ready-made template"
+              description="Four templates ship with Framekit. Every preview below is rendered from the bundled project."
             />
             <ArrowLink to="/templates">Browse templates</ArrowLink>
           </div>
@@ -373,16 +374,16 @@ export function HomeView() {
           <div className="panel relative overflow-hidden p-7 sm:p-10">
             <div className="eyebrow mb-4">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
-              Local-first by design
+              Local-first
             </div>
             <h2 className="section-title max-w-lg">
-              Your projects, credentials and renders stay yours.
+              Your projects, credentials and renders stay on your computer.
             </h2>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-muted">
-              No Framekit account, no cloud render queue and no telemetry. Agent
-              harnesses own their sign-in and tokens; Framekit only talks to
-              them over ACP. Projects are ordinary folders with `.framekit`
-              metadata, and the agent-facing CLI works offline.
+              No Framekit account, no cloud render queue and no telemetry. Each
+              agent handles its own sign-in and tokens; Framekit never reads
+              them. Projects are ordinary folders with a small `.framekit`
+              metadata folder.
             </p>
             <ul className="mt-6 grid gap-2.5 text-sm text-ink-muted sm:grid-cols-2">
               {[
@@ -405,14 +406,14 @@ export function HomeView() {
             <div>
               <div className="eyebrow mb-4">
                 <Wand2 className="size-3.5" aria-hidden="true" />
-                Ready when you are
+                Get started
               </div>
               <h2 className="text-[clamp(1.7rem,3vw,2.3rem)] font-bold leading-[1.06] tracking-[-0.03em]">
-                Bring the agent. Keep the workflow.
+                Install Framekit and connect your agent.
               </h2>
               <p className="mt-4 max-w-md text-[15px] leading-relaxed text-ink-muted">
-                Download Framekit, connect a harness, install the video engine
-                when you first render, and start from a template or a blank
+                Download Framekit, connect your agent, install the video engine
+                when you first preview, and start from a template or an empty
                 project.
               </p>
             </div>
@@ -425,7 +426,7 @@ export function HomeView() {
                 )}
               >
                 <Download className="size-4" aria-hidden="true" />
-                Get Framekit
+                Download
               </Link>
               <Link
                 to="/docs"
@@ -437,14 +438,15 @@ export function HomeView() {
             </div>
             <div className="flex flex-wrap gap-2 font-mono text-[10.5px] text-ink-faint">
               <span className="chip">
-                <Timer className="size-3" aria-hidden="true" /> Build locally
+                <Timer className="size-3" aria-hidden="true" /> Local desktop
+                app
               </span>
               <span className="chip">
-                <Puzzle className="size-3" aria-hidden="true" /> Bundled skills
+                <Puzzle className="size-3" aria-hidden="true" /> Four templates
               </span>
               <span className="chip">
-                <Clapperboard className="size-3" aria-hidden="true" />{" "}
-                HyperFrames renders
+                <Clapperboard className="size-3" aria-hidden="true" /> Local
+                voiceovers
               </span>
             </div>
           </div>

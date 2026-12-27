@@ -7,8 +7,7 @@ import type { Route } from "./+types/changelog";
 export const meta: Route.MetaFunction = () =>
   metaFor({
     title: "Changelog",
-    description:
-      "Framekit release notes and downloads, pulled from the latest GitHub releases.",
+    description: "Framekit release notes and downloads from GitHub releases.",
     path: "/changelog",
   });
 

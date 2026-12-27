@@ -2,17 +2,26 @@
   "schemaVersion": 1,
   "id": "kinetic-title",
   "name": "Kinetic Title",
-  "tagline": "A bold typographic opener that lands in seconds.",
-  "description": "A square kinetic typography title card with three motion variants (rise, sweep, zoom), a local Outfit display face and an IBM Plex Mono subtitle. Ideal for series openers, chapter cards and social title bumps.",
+  "tagline": "A square title card with three motion styles.",
+  "description": "A 7-second square title card with three motion variants (rise, sweep, zoom), a local Outfit heading font and an IBM Plex Mono subtitle. Works for series openers, chapter cards and social posts.",
   "version": "1.0.0",
   "aspect": "1:1",
   "fps": 30,
   "duration": 7,
-  "tags": ["title", "kinetic", "opener", "square"],
+  "tags": [
+    "title",
+    "kinetic",
+    "opener",
+    "square"
+  ],
   "cover": "cover.png",
   "preview": "preview.mp4",
-  "prompt": "Customize this Kinetic Title template with my content. Keep the kinetic typography system, timing and motion variant unless I ask for a restyle. Read AGENTS.md for the template values, then check the result with framekit hf lint and framekit look.",
-  "requiredSkills": ["framekit/core", "framekit/hyperframes", "framekit/hyperframes-cli"],
+  "prompt": "Customize this Kinetic Title template with my content. Keep the typography, timing and motion variant unless I ask for a restyle.",
+  "requiredSkills": [
+    "framekit/core",
+    "framekit/hyperframes",
+    "framekit/hyperframes-cli"
+  ],
   "capabilities": [],
   "license": "Original work (Framekit); fonts under SIL OFL",
   "source": "bundled:framekit",
@@ -74,9 +83,18 @@
       "required": true,
       "default": "sweep",
       "options": [
-        { "value": "rise", "label": "Rise" },
-        { "value": "sweep", "label": "Sweep" },
-        { "value": "zoom", "label": "Zoom" }
+        {
+          "value": "rise",
+          "label": "Rise"
+        },
+        {
+          "value": "sweep",
+          "label": "Sweep"
+        },
+        {
+          "value": "zoom",
+          "label": "Zoom"
+        }
       ],
       "group": "Motion"
     }

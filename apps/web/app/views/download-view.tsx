@@ -113,24 +113,25 @@ export function DownloadView({
             <Download className="size-3.5" aria-hidden="true" />
             Download Framekit
           </div>
-          <h1 className="page-title max-w-3xl">Get the desktop studio.</h1>
+          <h1 className="page-title max-w-3xl">Download Framekit.</h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-            Framekit runs natively on macOS, Windows and Linux. The installer
-            bundles the app and its Node runtime; the video engine (Chrome
-            headless shell + FFmpeg) and the optional Kokoro voice model are
-            downloaded on demand with checksum verification.
+            Framekit runs on macOS, Windows and Linux. The installer includes
+            the app and its runtime; the video engine components and the
+            optional voice model are downloaded when you need them and checked
+            against SHA-256 hashes before use.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
             <span className="chip chip-accent">
-              <Sparkles className="size-3" aria-hidden="true" /> Real releases
+              <Sparkles className="size-3" aria-hidden="true" /> Latest release
               from GitHub
             </span>
             <span className="chip">
-              <ShieldCheck className="size-3" aria-hidden="true" /> Harness CLIs
-              are user-provided
+              <ShieldCheck className="size-3" aria-hidden="true" /> Bring your
+              own coding agent
             </span>
             <span className="chip">
-              <Monitor className="size-3" aria-hidden="true" /> Desktop only
+              <Monitor className="size-3" aria-hidden="true" /> macOS · Windows
+              · Linux
             </span>
           </div>
         </div>
@@ -153,26 +154,23 @@ export function DownloadView({
           <article className="panel p-5">
             <h2 className="text-base font-semibold text-ink">macOS</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              macOS 13 Ventura or later. Apple Silicon builds are primary; an
-              Intel build is published alongside. First launch of an unsigned
-              build requires the standard macOS “Open Anyway” step in System
-              Settings → Privacy &amp; Security.
+              macOS 13 Ventura or later, for Apple Silicon and Intel. If a build
+              is not signed, approve it on first launch in System Settings →
+              Privacy &amp; Security.
             </p>
           </article>
           <article className="panel p-5">
             <h2 className="text-base font-semibold text-ink">Windows</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Windows 10 or 11, x64. The release includes a portable folder/zip
-              and an MSIX package. Signing is applied only when the release
-              workflow has the Windows signing secrets.
+              Windows 10 or 11, x64. Releases include a portable zip and an MSIX
+              package.
             </p>
           </article>
           <article className="panel p-5">
             <h2 className="text-base font-semibold text-ink">Linux</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              x64 and arm64 tarballs plus a Debian package for x64. Desktop
-              libraries such as libxkbcommon and libwayland-client are required
-              by the GUI toolkit.
+              x64 and arm64 tarballs plus a Debian package for x64. A desktop
+              environment with libxkbcommon and libwayland-client is required.
             </p>
           </article>
         </div>
@@ -180,16 +178,16 @@ export function DownloadView({
         <div className="mt-10 grid gap-4 lg:grid-cols-2">
           <Callout>
             <strong className="text-ink">What you install first:</strong>{" "}
-            Framekit itself, then connect an installed coding-agent CLI
-            (OpenCode, Claude Code, Antigravity or Codex). The agent binaries
-            and their sign-in are never bundled — Framekit detects them on your
-            machine and opens Terminal for the harness’s own login command.
+            Download Framekit, then connect a coding agent you already have
+            installed (OpenCode, Claude Code, Antigravity or Codex). Agent tools
+            and their sign-in are never bundled; Framekit finds them on your
+            computer and opens Terminal for their own login command.
           </Callout>
           <Callout>
             <strong className="text-ink">Verified downloads:</strong> the video
-            engine components (Chrome for Testing headless shell and
-            FFmpeg/FFprobe) and Kokoro-82M are pinned per platform, downloaded
-            on demand and checked against SHA-256 hashes before use.
+            engine components (Chrome headless shell and FFmpeg/FFprobe) and the
+            Kokoro voice model are downloaded on demand and checked against
+            SHA-256 hashes before use.
           </Callout>
         </div>
       </section>
@@ -336,7 +334,7 @@ function ReleaseDownloadCard({
                   Choose another platform
                 </h3>
                 <p className="mt-1 text-xs text-ink-faint">
-                  Detected: {platform.label}. Select the build that matches your
+                  Detected: {platform.label}. Select the build for your
                   computer.
                 </p>
                 <div className="mt-3 grid gap-2 smooth">
@@ -487,9 +485,9 @@ function EmptyReleaseCard() {
       </div>
       <h2 className="section-title max-w-2xl">No public release yet.</h2>
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-muted">
-        Framekit’s installers are published through the GitHub release workflow.
-        Until the first release is published, you can build the desktop app from
-        source or watch the repository for release announcements.
+        Installers are published on GitHub releases. Until the first release is
+        available, you can build Framekit from source or watch the repository
+        for release announcements.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
@@ -523,11 +521,6 @@ function EmptyReleaseCard() {
           Open repository
         </a>
       </div>
-      <p className="mt-5 max-w-2xl text-xs leading-relaxed text-ink-faint">
-        This page never shows placeholder or fabricated download links. When a
-        release is published, this card is replaced with the real version, date,
-        notes, checksums and platform installers from the release API.
-      </p>
     </div>
   );
 }
@@ -550,8 +543,8 @@ function ErrorReleaseCard({ message }: { message: string }) {
             {message}
           </p>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-faint">
-            This is usually a temporary upstream or network issue. You can retry
-            or open the GitHub releases page directly.
+            This is usually temporary. Try again or open the GitHub releases
+            page directly.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link

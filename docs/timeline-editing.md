@@ -1,8 +1,8 @@
 # Timeline editing, selection context and history
 
-Phase 8a adds direct timeline editing with undo/redo and structured selection context for the
-agent. Phase 8b adds the opt-in live scrub preview; see [docs/live-preview.md](live-preview.md).
-The Phase 2 rendered-draft preview remains the export and audio-playback path.
+The timeline supports direct clip editing with undo/redo and structured selection context for
+the agent. An opt-in live scrub preview is documented in [docs/live-preview.md](live-preview.md).
+The rendered-draft preview remains the export and audio-playback path.
 
 ## Selecting things
 
@@ -52,7 +52,7 @@ track controls.
 - **Delete** (`clip-delete`) opens `confirm-delete-clip-dialog`; confirming removes the clip
   element (line-aware whitespace cleanup) while leaving media files in the project. Deleting a
   clip whose id is referenced by another clip's timing expression is blocked with a message.
-- Audio clips show the Phase 7 `audio-inspector` (volume slider, clip mute, trim in/out ±0.1 s,
+- Audio clips show the `audio-inspector` (volume slider, clip mute, trim in/out ±0.1 s,
   duplicate, music-only replace, remove); every one of those actions now records history too.
 
 ### Timeline toolbar and shortcuts
@@ -141,8 +141,7 @@ skips are not selectable.
   context-and-clear, pointer drag move/trim/snap/undo/redo buttons and shortcut keys, invalid
   drag/overlap/conflict/expression detach, flags/lock/delete/track reorder/history persistence
   across reopen, and scene fit at 1440×900 and 1120×720.
-- Reviewed snapshots in `docs/snapshots/phase-8/` (7 scenes × dark/light × two sizes, 0
-  `--chrome` overlaps).
+- Reviewed snapshots live under `docs/snapshots/`.
 
 Out of scope for 8a/8b: synced live audio, keyframe/property editors, transitions,
 video/audio split, generic duplicate, drag-reordering track headers, file drag-drop, packaging.

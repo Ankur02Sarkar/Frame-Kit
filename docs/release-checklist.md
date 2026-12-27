@@ -18,7 +18,7 @@ remain manual and explicit.
 - [ ] `rune check`, `rune check --pins-only`, `(cd apps/desktop && rune bundle --dry-run --json)`
 - [ ] `bun run check-types`, `bun run build`, `bun run --filter web deploy --dry-run`,
       `bun run --filter api deploy --dry-run`
-- [ ] Review the four `docs/snapshots/phase-9/` themes/sizes if Settings/release UI changed
+- [ ] Review the Settings/release UI snapshots if Settings or release UI changed
 - [ ] `node scripts/stage-runtime.mjs --target <host-target> --force`
 - [ ] Real local bundle built and `node scripts/verify-bundle.mjs --app <dir> --target <target>`
       passes

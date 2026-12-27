@@ -27,25 +27,19 @@ const templateIds = [
 ];
 
 const screenshots = [
-  ["workspace", "docs/snapshots/phase-2/workspace-preview-dark-1440x900.png"],
-  ["agent-dock", "docs/snapshots/phase-3/dock-chat-dark-1440x900.png"],
-  ["agent-dock-light", "docs/snapshots/phase-3/dock-chat-light-1440x900.png"],
-  ["skills", "docs/snapshots/phase-4/skills-dark-1440x900.png"],
-  ["templates", "docs/snapshots/phase-5/templates-dark-1440x900.png"],
+  ["workspace", "docs/snapshots/ui-fixes/workspace-preview-dark-1440x900.png"],
+  ["agent-dock", "docs/snapshots/ui-fixes/dock-chat-dark-1440x900.png"],
+  ["templates", "docs/snapshots/ui-fixes/templates-detail-dark-1440x900.png"],
   [
     "template-detail",
-    "docs/snapshots/phase-5/templates-detail-dark-1440x900.png",
+    "docs/snapshots/ui-fixes/templates-detail-dark-1440x900.png",
   ],
-  ["voices", "docs/snapshots/phase-6/voices-dark-1440x900.png"],
+  ["voices", "docs/snapshots/ui-fixes/voices-dark-1440x900.png"],
   [
     "timeline",
-    "docs/snapshots/phase-8/timeline-clip-selected-dark-1440x900.png",
+    "docs/snapshots/ui-fixes/timeline-clip-selected-dark-1440x900.png",
   ],
-  ["live-preview", "docs/snapshots/phase-8b/live-stage-dark-1440x900.png"],
-  [
-    "diagnostics",
-    "docs/snapshots/phase-9/diagnostics-dialog-dark-1440x900.png",
-  ],
+  ["live-preview", "docs/snapshots/ui-fixes/live-stage-dark-1440x900.png"],
 ];
 
 const fontFiles = [

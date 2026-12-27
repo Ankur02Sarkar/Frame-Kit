@@ -41,16 +41,12 @@ export function LicensesView({ notices }: { notices: LicenseNotices }) {
           </div>
           <h1 className="page-title max-w-3xl">Third-party licenses.</h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-            Framekit is built on open-source software, bundled skills, fonts and
-            components. This page mirrors the notices bundled in the desktop app
-            and is generated from the repository’s license manifest and Cargo
-            metadata — {total} entries across {notices.sections.length}{" "}
-            sections.
+            Framekit includes open-source software, bundled skills, fonts and
+            components. This page lists the same notices bundled in the desktop
+            app: {total} entries across {notices.sections.length} sections.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
-            <span className="chip chip-accent">
-              Generated from packaging/licenses.json
-            </span>
+            <span className="chip chip-accent">Bundled with Framekit</span>
             <a
               href={`${GITHUB_URL}/blob/main/THIRD_PARTY_NOTICES.md`}
               target="_blank"

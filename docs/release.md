@@ -1,4 +1,4 @@
-# Packaging and releases (Phase 9)
+# Packaging and releases
 
 Framekit ships as a native Rune desktop bundle with a bundled Node 24 runtime and its
 production dependencies. Chrome headless shell, FFmpeg/FFprobe and Kokoro remain one-click

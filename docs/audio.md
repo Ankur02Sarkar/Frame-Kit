@@ -1,7 +1,7 @@
 # Music and audio
 
-Phase 7 adds a project music library, bundled CC0 loops, voiceover asset reuse, root `<audio>`
-clip editing and a timeline audio inspector. Everything is local and offline.
+Framekit projects have a music library, bundled CC0 loops, voiceover asset reuse, root
+`<audio>` clip editing and a timeline audio inspector. Everything is local and offline.
 
 ## Supported files and library
 
@@ -67,7 +67,7 @@ Validation rejects: volume outside 0–1 or non-finite, duration < 0.1 s, negati
 offset, clips past 600 s or past the known media duration (when probed/known), missing/nested
 clips, duplicate ids and invalid `src`. Writes validate structurally before atomic commit; the
 workspace then refreshes lint/Project issues, stale preview and auto-preview as with any project
-change (HyperFrames lint is not a blocking pre-write round-trip to avoid racing concurrent agent
+change (project lint is not a blocking pre-write round-trip to avoid racing concurrent agent
 edits; shared golden outputs are linted 0/0).
 
 ## Desktop UI
@@ -123,7 +123,7 @@ root `<audio>` rules, trim/mute attributes and the no-touch policy.
 
 - Core `tests/audio_test.rs`: shared HTML goldens, import/dedupe/sanitize/limits/errors, library
   scan/probe/remove protection, add/update/mute/trim/duplicate/replace/remove roundtrips with
-  HyperFrames lint, lane selection, duration extension, conflict/stale-hash refusal, formatting
+  project lint, lane selection, duration extension, conflict/stale-hash refusal, formatting
   preservation, context block/diff lines.
 - Runtime `test/audio.test.ts` + `media-host.test.ts`: TS/Rust golden parity, music lane choice,
   normalized ffprobe metadata and missing-binary errors, waveform cache + corrupt cache recompute,
@@ -134,4 +134,4 @@ root `<audio>` rules, trim/mute attributes and the no-touch policy.
   removal/remove/preview/bundled loop, inspector volume/mute/trim/duplicate/replace/remove with
   external-edit preservation, project duration extension, probe error/retry and voice section,
   agent context + core skill policy, and 1120×720 scene fit.
-- Reviewed snapshots in `docs/snapshots/phase-7/`.
+- Reviewed snapshots live under `docs/snapshots/`.

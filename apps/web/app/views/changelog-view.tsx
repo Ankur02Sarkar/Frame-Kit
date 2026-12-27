@@ -28,15 +28,12 @@ export function ChangelogView({ result }: ChangelogViewProps) {
             <History className="size-3.5" aria-hidden="true" />
             Changelog
           </div>
-          <h1 className="page-title max-w-3xl">What changed in Framekit.</h1>
+          <h1 className="page-title max-w-3xl">Framekit releases.</h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-            Release notes and downloadable assets come straight from the GitHub
-            releases API. Drafts and prereleases are filtered out; if the
-            release service is unavailable this page shows a retry instead of
-            stale or invented entries.
+            Release notes and downloads from GitHub releases.
           </p>
           <div className="mt-7 flex flex-wrap gap-2">
-            <span className="chip chip-accent">Live from /api/releases</span>
+            <span className="chip chip-accent">Release notes</span>
             <a
               href={RELEASES_URL}
               target="_blank"
@@ -237,9 +234,9 @@ function EmptyChangelog() {
         The first public release hasn’t been published.
       </h2>
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-muted">
-        Once the release workflow publishes a tagged build, its notes and assets
-        appear here automatically. Until then you can build Framekit from source
-        or watch the repository.
+        Release notes and downloads will appear here when the first release is
+        published. Until then you can build Framekit from source or watch the
+        repository.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link

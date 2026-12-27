@@ -8,14 +8,14 @@ API over HTTP using the `API_ORIGIN` binding (default `http://127.0.0.1:8787` fo
 
 ## Routes
 
-| Route             | Source                         | Data                                                                                                                                                               |
-| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/`               | `app/views/home-view.tsx`      | Hero with real live-preview capture, feature grid, how-it-works, real app captures, templates, local-first CTA                                                     |
-| `/download`       | `app/views/download-view.tsx`  | SSR loader → `GET /api/releases/latest`; platform detection in the browser; real release / no release / error states                                               |
-| `/docs`           | `app/views/docs-view.tsx`      | Single anchored quickstart (harness, video engine, templates, skills/CLI, TTS, audio, timeline, live preview, export, troubleshooting, privacy, build from source) |
-| `/templates`      | `app/views/templates-view.tsx` | Synced template metadata + real `cover.png`/`preview.mp4` from `apps/desktop/resources/templates/`                                                                 |
-| `/changelog`      | `app/views/changelog-view.tsx` | SSR loader → `GET /api/releases?limit=10`; safe Markdown notes renderer                                                                                            |
-| `/legal/licenses` | `app/views/licenses-view.tsx`  | Synced `notices.json` from `apps/desktop/resources/licenses/notices.json`                                                                                          |
+| Route             | Source                         | Data                                                                                                                                                                         |
+| ----------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | `app/views/home-view.tsx`      | Hero with real live-preview capture, feature grid, how-it-works, real app captures, templates, local-first CTA                                                               |
+| `/download`       | `app/views/download-view.tsx`  | SSR loader → `GET /api/releases/latest`; platform detection in the browser; real release / no release / error states                                                         |
+| `/docs`           | `app/views/docs-view.tsx`      | Single anchored user guide (setup, agent, video engine, templates, timeline, music, voiceovers, live preview, export, settings, troubleshooting, privacy, build from source) |
+| `/templates`      | `app/views/templates-view.tsx` | Synced template metadata + real `cover.png`/`preview.mp4` from `apps/desktop/resources/templates/`                                                                           |
+| `/changelog`      | `app/views/changelog-view.tsx` | SSR loader → `GET /api/releases?limit=10`; safe Markdown notes renderer                                                                                                      |
+| `/legal/licenses` | `app/views/licenses-view.tsx`  | Synced `notices.json` from `apps/desktop/resources/licenses/notices.json`                                                                                                    |
 
 The layout (`app/root.tsx`) provides the sticky header, footer, skip link, theme bootstrap
 script, metadata helpers and error boundary. Theme tokens are imported in `app/app.css`
@@ -69,8 +69,8 @@ folders; `bun run web:assets:check` fails when they are stale. Sources:
 
 - `apps/desktop/resources/templates/<id>/{template.json,cover.png,preview.mp4}` →
   `public/media/templates/` + `app/data/generated/templates.json`
-- curated reviewed headless captures from `docs/snapshots/phase-2`…`phase-9` under
-  `public/media/app/` (no fabricated screenshots)
+- curated reviewed headless captures from `docs/snapshots/ui-fixes/` under
+  `public/media/app/`
 - app icons `apps/desktop/icons/framekit*.{png,ico}`
 - fonts and OFL texts from `apps/desktop/resources/fonts/`
 - `apps/desktop/resources/licenses/notices.json` → `app/data/generated/notices.json`
@@ -86,9 +86,9 @@ folders; `bun run web:assets:check` fails when they are stale. Sources:
 - `bun run web:assets:check` — generated assets/metadata are current.
 - `bun run web:qa` — starts a fixture API + web dev server + headless Chrome, captures 36
   screenshots (6 routes + 3 empty/error states × dark/light × 1440×900/390×844) and checks
-  title/h1/Outfit/overflow/broken images/links/theme/Tab focus into
-  `docs/snapshots/phase-10/qa-report.json`. Set `FRAMEKIT_CHROME_PATH` if Chrome is not in
-  the managed cache.
+  title/h1/Outfit/overflow/broken images/links/theme/Tab focus/copy into
+  `docs/snapshots/web/qa-report.json` (the legal licenses route is skipped by the copy check).
+  Set `FRAMEKIT_CHROME_PATH` if Chrome is not in the managed cache.
 
 ## Commands
 
@@ -98,6 +98,7 @@ bun run --filter api dev            # cf dev on http://localhost:8787
 bun run --filter api test
 bun run --filter web test
 bun run web:assets:check
+bun run copy:check
 bun run web:qa
 bun --filter web check-types && bun --filter web build
 bun --filter api check-types && bun --filter api build
@@ -107,3 +108,13 @@ bun run --filter api deploy --dry-run
 
 Cloudflare deploys remain verify-only (`--dry-run`) unless the user explicitly provides
 credentials.
+
+## Copy guard
+
+`bun run copy:check` (`scripts/check-user-copy.mjs`) scans desktop views, template display
+metadata, website views/components/routes/root, `README.md`, app/runtime READMEs and
+`docs/*.md` for internal engine names, phase/development language and a list of hype phrases.
+Legal notices (`apps/web/app/data/generated/notices.json`, `/legal/licenses`, `docs/licenses.md`),
+`THIRD_PARTY_NOTICES.md` and historical ADRs keep real attribution names and are excluded from
+engine-name checks. Website QA also checks rendered page text for the same banned phrases
+(except `/legal/licenses`).

@@ -6,7 +6,7 @@ export const meta: Route.MetaFunction = () =>
   metaFor({
     title: "Documentation",
     description:
-      "Framekit quickstart: connect an ACP agent harness, install the video engine, use templates and skills, generate local Kokoro voiceovers, edit the timeline and export.",
+      "Framekit guide: install the app, connect your coding agent, install the video engine, use templates, edit the timeline, add music and voiceovers, preview live and export.",
     path: "/docs",
   });
 
