@@ -850,6 +850,10 @@ fn t2_player_snapshots_fit_supported_windows() {
 }
 
 #[test]
+#[cfg_attr(
+    target_os = "linux",
+    ignore = "headless Linux CI runners have no working media playback backend"
+)]
 fn t2_player_controls_headless() {
     let root = TempRoot::new("player-controls");
     let state = scene_state(root.path(), "workspace-preview");

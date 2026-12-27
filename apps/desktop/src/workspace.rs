@@ -2405,7 +2405,7 @@ impl AppState {
             return;
         };
         let Some(player) = &ws.player else { return };
-        if player.is_playing() {
+        if ws.playing {
             player.pause();
             ws.playing = false;
         } else {

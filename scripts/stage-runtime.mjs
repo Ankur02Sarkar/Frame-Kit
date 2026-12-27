@@ -9,6 +9,7 @@ import {
   chmodSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -192,6 +193,9 @@ async function main() {
     dereference: true,
   });
   rmSync(installDir, { recursive: true, force: true });
+  // Rune's bundler rejects symlinks in bundled resources; some package managers emit
+  // node_modules/.bin links even when copied with dereference.
+  removeSymlinks(join(outDir, "node_modules"));
   pruneRuntimeModules(outDir, target);
 
   // 4. CLI entry and package metadata.
@@ -271,6 +275,20 @@ if (
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   await main();
+}
+
+/** Removes symlinks (such as node_modules/.bin entries) recursively. */
+function removeSymlinks(dir) {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir)) {
+    const child = join(dir, entry);
+    const stat = lstatSync(child);
+    if (stat.isSymbolicLink()) {
+      rmSync(child, { force: true });
+    } else if (stat.isDirectory()) {
+      removeSymlinks(child);
+    }
+  }
 }
 
 /** Removes other-OS native binaries and bundled harness SDK binaries not needed at runtime. */
