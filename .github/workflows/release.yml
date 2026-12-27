@@ -89,7 +89,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          RUNTIME_SRC="$PWD/target/bundle-runtime/${{ matrix.target }}"
+          ROOT_DIR="$PWD"
+          RUNTIME_SRC="$ROOT_DIR/target/bundle-runtime/${{ matrix.target }}"
           EXTRA=()
           if [ -n "${APPLE_SIGN_IDENTITY:-}" ] && [[ "${{ matrix.target }}" == macos-* ]]; then
             EXTRA+=(--sign-identity "$APPLE_SIGN_IDENTITY")
@@ -105,10 +106,10 @@ jobs:
               echo "::notice::No Windows signing secrets configured — building an explicitly unsigned Windows bundle."
             fi
           fi
-          mkdir -p "$PWD/target/bundle" "$PWD/target/release-artifacts"
+          mkdir -p "$ROOT_DIR/target/bundle" "$ROOT_DIR/target/release-artifacts"
           (cd apps/desktop && rune bundle \
             --bin framekit-desktop \
-            --out-dir "$PWD/target/bundle" \
+            --out-dir "$ROOT_DIR/target/bundle" \
             --format "${{ matrix.formats }}" \
             --icon "${{ matrix.icon }}" \
             --resource "$RUNTIME_SRC:resources/runtime" \
@@ -124,16 +125,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          RUNTIME_SRC="$PWD/target/bundle-runtime/${{ matrix.target }}"
+          ROOT_DIR="$PWD"
+          RUNTIME_SRC="$ROOT_DIR/target/bundle-runtime/${{ matrix.target }}"
           DIR_FORMAT="app"
           case "${{ matrix.target }}" in
             windows-*) DIR_FORMAT="win-dir" ;;
             linux-*) DIR_FORMAT="linux-dir" ;;
           esac
-          mkdir -p "$PWD/target/bundle-debug"
+          mkdir -p "$ROOT_DIR/target/bundle-debug"
           (cd apps/desktop && rune bundle --debug \
             --bin framekit-desktop \
-            --out-dir "$PWD/target/bundle-debug" \
+            --out-dir "$ROOT_DIR/target/bundle-debug" \
             --format "$DIR_FORMAT" \
             --icon "${{ matrix.icon }}" \
             --resource "$RUNTIME_SRC:resources/runtime" \
