@@ -15,7 +15,8 @@
       "!services/runtime/spikes/fixtures",
       "!test-fixtures",
       "!docs/snapshots",
-      "!THIRD_PARTY_NOTICES.md"
+      "!THIRD_PARTY_NOTICES.md",
+      "!apps/web/app/data/generated"
     ]
   },
   "formatter": {

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "launch-promo",
+      "name": "Launch Promo",
+      "tagline": "A polished product launch film in 20 seconds.",
+      "description": "A 16:9 product launch promo with an animated brand intro, headline, three feature cards over a screenshot slot and a call-to-action finale. Swap colors, copy, logo and screenshot without touching timing.",
+      "version": "1.0.0",
+      "aspect": "16:9",
+      "fps": 30,
+      "duration": 20,
+      "tags": [
+        "promo",
+        "product",
+        "launch",
+        "16:9"
+      ],
+      "cover": "/media/templates/launch-promo/cover.png",
+      "preview": "/media/templates/launch-promo/preview.mp4",
+      "variableCount": 11,
+      "variableLabels": [
+        "Product name",
+        "Logo",
+        "Brand color",
+        "Accent color",
+        "Headline",
+        "Subheadline",
+        "Feature 1",
+        "Feature 2",
+        "Feature 3",
+        "Call to action",
+        "Product screenshot"
+      ],
+      "capabilities": [],
+      "license": "Original work (Framekit); fonts under SIL OFL"
+    },
+    {
+      "id": "social-reel",
+      "name": "Social Reel",
+      "tagline": "A punchy vertical reel with a hook, three points and a CTA.",
+      "description": "A 9:16 vertical social reel built for fast scrolling: animated hook over a b-roll slot, three punchy points and a bold call-to-action finish. Colors, copy and media are all variables.",
+      "version": "1.0.0",
+      "aspect": "9:16",
+      "fps": 30,
+      "duration": 14,
+      "tags": [
+        "social",
+        "reel",
+        "vertical",
+        "9:16"
+      ],
+      "cover": "/media/templates/social-reel/cover.png",
+      "preview": "/media/templates/social-reel/preview.mp4",
+      "variableCount": 10,
+      "variableLabels": [
+        "Hook",
+        "Point 1",
+        "Point 2",
+        "Point 3",
+        "Call to action",
+        "Brand color",
+        "Background color",
+        "Ink color",
+        "B-roll video",
+        "Sticker image"
+      ],
+      "capabilities": [],
+      "license": "Original work (Framekit); fonts under SIL OFL"
+    },
+    {
+      "id": "kinetic-title",
+      "name": "Kinetic Title",
+      "tagline": "A bold typographic opener that lands in seconds.",
+      "description": "A square kinetic typography title card with three motion variants (rise, sweep, zoom), a local Outfit display face and an IBM Plex Mono subtitle. Ideal for series openers, chapter cards and social title bumps.",
+      "version": "1.0.0",
+      "aspect": "1:1",
+      "fps": 30,
+      "duration": 7,
+      "tags": [
+        "title",
+        "kinetic",
+        "opener",
+        "square"
+      ],
+      "cover": "/media/templates/kinetic-title/cover.png",
+      "preview": "/media/templates/kinetic-title/preview.mp4",
+      "variableCount": 6,
+      "variableLabels": [
+        "Title",
+        "Subtitle",
+        "Brand color",
+        "Background color",
+        "Ink color",
+        "Motion variant"
+      ],
+      "capabilities": [],
+      "license": "Original work (Framekit); fonts under SIL OFL"
+    },
+    {
+      "id": "list-explainer",
+      "name": "List Explainer",
+      "tagline": "Turn four ideas into a clear, paced explainer.",
+      "description": "A 16:9 list explainer with a titled intro, four numbered points that animate one at a time, a closing outro and an optional voiceover script slot. Best for tutorials, frameworks and feature walkthroughs.",
+      "version": "1.0.0",
+      "aspect": "16:9",
+      "fps": 30,
+      "duration": 30,
+      "tags": [
+        "explainer",
+        "list",
+        "tutorial",
+        "16:9"
+      ],
+      "cover": "/media/templates/list-explainer/cover.png",
+      "preview": "/media/templates/list-explainer/preview.mp4",
+      "variableCount": 15,
+      "variableLabels": [
+        "Title",
+        "Intro",
+        "Point 1 title",
+        "Point 1 body",
+        "Point 2 title",
+        "Point 2 body",
+        "Point 3 title",
+        "Point 3 body",
+        "Point 4 title",
+        "Point 4 body",
+        "Outro",
+        "Brand color",
+        "Ink color",
+        "Background color",
+        "Voiceover script"
+      ],
+      "capabilities": [
+        "tts"
+      ],
+      "license": "Original work (Framekit); fonts under SIL OFL"
+    }
+  ]
+}

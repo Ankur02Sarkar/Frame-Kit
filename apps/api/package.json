@@ -8,7 +8,8 @@
     "build": "cf build",
     "deploy": "cf deploy",
     "typecheck": "cf workers types && tsc --noEmit",
-    "check-types": "cf workers types && tsc --noEmit"
+    "check-types": "cf workers types && tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "hono": "^5.0.5"

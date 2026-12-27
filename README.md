@@ -2,17 +2,17 @@
 
 Framekit is a native desktop studio for agent-made video, built with [Rune](https://github.com/anomalyco/rune) (Rust). Connect your own coding-agent harness (OpenCode, Claude Code, Google Antigravity, Codex), pick one of its models, and prompt it to build [HyperFrames](https://github.com/heygen-com/hyperframes) videos with your references, templates, music and local Kokoro voiceovers — then review and export without leaving the app.
 
-The marketing site and release API are the existing Cloudflare Workers in `apps/web` and `apps/api`; they will be redesigned in Phase 10.
+The marketing website (`apps/web`, React Router 8 + Tailwind v4 + shadcn/ui + Outfit) and release API (`apps/api`, Hono on Cloudflare Workers) power downloads, docs, templates, changelog and third-party licenses from real GitHub releases and repository assets.
 
-**Status:** Phase 9 complete — the Rune desktop studio has the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates, gallery, typed use-template form, value baking, template-aware context), **Local TTS** (one-click Kokoro-82M q8 ONNX, 28 English voices, native previews, composer/result playback, `framekit tts`, context/guidance and voiceover clips), **Music & audio** (music library `.framekit/audio.json`, two bundled CC0 loops, preview playback, Music & audio dialog, timeline audio inspector, trim-aware waveforms, `framekit audio add`, agent audio context), **timeline editing + selection context** (drag move/trim with snapping, flags, delete confirmation, track reorder, structured clip/timecode context + composer chip + Ask agent, undo/redo snapshot history with conflict protection), **live scrub preview** (`Live` toggle / Settings; headless Chrome over CDP with injected HyperFrames runtime, JPEG frames on the Rune stage, muted playback clock, coalesced seeks, automatic fallback to rendered draft when unsupported, benchmark `bun run live:bench` passed), and **packaging/release** (Rune bundle with staged Node 24 runtime + compiled sidecars, original app icons, packaged resource discovery, `rune bundle` CI/release workflows with checksums + manifest, redacted rotating logs, full diagnostics with Copy/Save/Open report, opt-in update check + manual release link, third-party notices generator and Settings license dialog). See [docs/adr](docs/adr), [docs/release.md](docs/release.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/licenses.md](docs/licenses.md), [docs/live-preview.md](docs/live-preview.md), [docs/timeline-editing.md](docs/timeline-editing.md), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
+**Status:** Phase 10 complete — the Rune desktop studio has the project library, managed video engine (Chrome headless shell + FFmpeg), draft preview rendering, native player, frame-strip timeline, MP4 export, ACP agent harnesses with chat dock/permissions, the Skills system (bundled Framekit Core + official HyperFrames `0.10.63` skills, user folder skills, offline `framekit` CLI, context injection, Project issues loop), Templates (four original HyperFrames templates, gallery, typed use-template form, value baking, template-aware context), **Local TTS** (one-click Kokoro-82M q8 ONNX, 28 English voices, native previews, composer/result playback, `framekit tts`, context/guidance and voiceover clips), **Music & audio** (music library `.framekit/audio.json`, two bundled CC0 loops, preview playback, Music & audio dialog, timeline audio inspector, trim-aware waveforms, `framekit audio add`, agent audio context), **timeline editing + selection context** (drag move/trim with snapping, flags, delete confirmation, track reorder, structured clip/timecode context + composer chip + Ask agent, undo/redo snapshot history with conflict protection), **live scrub preview** (`Live` toggle / Settings; headless Chrome over CDP with injected HyperFrames runtime, JPEG frames on the Rune stage, muted playback clock, coalesced seeks, automatic fallback to rendered draft when unsupported, benchmark `bun run live:bench` passed), and **packaging/release** (Rune bundle with staged Node 24 runtime + compiled sidecars, original app icons, packaged resource discovery, `rune bundle` CI/release workflows with checksums + manifest, redacted rotating logs, full diagnostics with Copy/Save/Open report, opt-in update check + manual release link, third-party notices generator and Settings license dialog), and the **marketing website + release API** (landing page with real app captures, platform-aware download page backed by `/api/releases/latest` with 15-minute/24-hour stale caching and 302 redirects, docs quickstart, templates showcase, changelog, licenses page, shared design tokens and theme toggle, real assets synced from the repo, and headless visual QA). See [docs/adr](docs/adr), [docs/web.md](docs/web.md), [docs/release.md](docs/release.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/licenses.md](docs/licenses.md), [docs/live-preview.md](docs/live-preview.md), [docs/timeline-editing.md](docs/timeline-editing.md), [docs/audio.md](docs/audio.md), [docs/tts.md](docs/tts.md), [docs/templates.md](docs/templates.md), [docs/skills.md](docs/skills.md) and [docs/cli.md](docs/cli.md).
 
 ## Structure
 
 ```text
 apps/
   desktop/   Rune desktop app (framekit-desktop): shell, project library, workspace player/timeline/agent dock/Project issues/voiceover dialog, Templates + Voices + Skills + Agents screens, export, settings, onboarding, media + agent + tts supervisors, release/update/license/diagnostics state; resources include fonts, system prompt, bundled skills, four templates, Kokoro voice catalog, bundled music and licenses/notices.json; icons/ holds png/icns/ico
-  web/       React Router 8 + Tailwind v4 + shadcn/ui + Outfit site (worker framekit-web)
-  api/       Hono 5 API (worker framekit-api)
+  web/       React Router 8 + Tailwind v4 + shadcn/ui + Outfit marketing site (worker framekit-web): routes /, /download, /docs, /templates, /changelog, /legal/licenses; generated template data + synced app/template captures; tests + web QA script
+  api/       Hono 5 release API (worker framekit-api): /api/health, /api/releases/latest, /api/releases?limit=N, /api/download/:target; GitHub normalization, cache + stale-if-error, ETag/304, GITHUB_REPO/GITHUB_TOKEN bindings, tests
 crates/
   framekit-core/  Pure Rust domain crate: paths (incl. packaged resource/node discovery), settings v6, projects, store, scaffold, components, timeline parser, watcher, render queue, preview, exports, bridge, references, skills, templates, tts, voiceover, audio, audio clip editor, timeline edit/history, agent context, agent prefs, setup, diagnostics, logging, update, licenses, tokens
 services/
@@ -31,6 +31,7 @@ docs/snapshots/phase-7/  Reviewed Music/audio/timeline inspector snapshots
 docs/snapshots/phase-8/  Reviewed timeline editing/selection snapshots
 docs/snapshots/phase-8b/ Reviewed live preview stage/fallback snapshots
 docs/snapshots/phase-9/  Reviewed Settings updates/repair, licenses and diagnostics dialog snapshots
+docs/snapshots/phase-10/ Reviewed website screenshots + qa-report.json (routes and download/changelog states, dark/light, 1440/390)
 docs/templates.md         Template authoring, variable schema, clone semantics and previews
 docs/tts.md               Local Kokoro TTS component, voice catalog, tts-host, CLI, voiceovers
 docs/audio.md             Music library, bundled loops, root audio clips, inspector, conflict policy and audio context
@@ -39,6 +40,7 @@ docs/live-preview.md      Live scrub preview engine, benchmark gate, controls an
 docs/release.md           Packaging layout, runtime staging/resolution, CI/release workflows, update check, diagnostics and notices
 docs/release-checklist.md Automated + clean-VM manual release checklist and publishing steps
 docs/licenses.md          Third-party notice manifest, generator checks and license notes
+docs/web.md               Website routes, release API contract/caching, asset sync, QA and commands
 docs/skills.md            Skill authoring, bundled HyperFrames sync and context injection
 docs/cli.md               Agent-facing `framekit` CLI reference
 test-fixtures/           Checked-in MP4/WAV + HyperFrames fixture projects for tests
@@ -76,6 +78,9 @@ Run from the repository root unless noted:
 | `bun run licenses:generate` / `bun run licenses:check`                                                                              | Regenerate / verify `THIRD_PARTY_NOTICES.md` and bundled `licenses/notices.json` from `packaging/licenses.json` + `cargo metadata`                                                                                                 |
 | `bun run stage:runtime -- --target macos-x64 --out target/bundle-runtime/macos-x64`                                                 | Stage Node 24.24.0 + compiled runtime + hoisted production `node_modules` for a bundle target                                                                                                                                      |
 | `bun run verify:bundle -- --app target/bundle/Framekit.app --target macos-x64`                                                      | Verify a packaged bundle headlessly from a clean `FRAMEKIT_HOME` (resources, runtime imports, snapshot, bundled CLI)                                                                                                               |
+| `bun run web:assets:check` / `bun run web:assets:sync`                                                                              | Verify / regenerate website template covers, previews, real app captures, icons, fonts and notices from repository sources                                                                                                         |
+| `bun run web:qa`                                                                                                                    | Headless Chrome visual/accessibility QA of the website against a fixture release API; writes 36 PNGs + `qa-report.json` to `docs/snapshots/phase-10/`                                                                              |
+| `bun --filter api test` / `bun --filter web test`                                                                                   | API release normalization/cache/redirect tests and web platform/API-client/SSR view tests                                                                                                                                          |
 | `node scripts/release-manifest.mjs --dir <dir> --tag <tag> --out release-manifest.json`                                             | Write `.sha256` sidecars and a release manifest for collected artifacts                                                                                                                                                            |
 | `cargo run -p framekit-desktop`                                                                                                     | Launch the Rune desktop window                                                                                                                                                                                                     |
 | `cargo test --workspace`                                                                                                            | Rust domain + headless Rune tests (store, settings, timeline parser, downloader, queue, player/timeline, Agents/dock UI, desktop→agent-host fake-harness roundtrip; opt-in real render roundtrip)                                  |
@@ -287,14 +292,14 @@ node spikes/kokoro-spike.mjs --download    # fetch pinned q8 model once, then of
 
 ## Cloudflare apps
 
-Each app has its own `cloudflare.config.ts` and is built with the Cloudflare Vite plugin (no Wrangler files). Authenticate once with `cf auth login`. Verify builds without deploying:
+Each app has its own `cloudflare.config.ts` and is built with the Cloudflare Vite plugin (no Wrangler files). `apps/api` binds `GITHUB_REPO` (`Ankur02Sarkar/Frame-Kit`) and optional `GITHUB_TOKEN` (secret); `apps/web` binds `API_ORIGIN` (default `http://127.0.0.1:8787`, overridable with `FRAMEKIT_API_ORIGIN` for QA). The site has no service binding or dev proxy to the API. Authenticate once with `cf auth login`. Verify builds without deploying:
 
 ```sh
 bun run --filter web deploy --dry-run
 bun run --filter api deploy --dry-run
 ```
 
-Bindings and Worker settings live in each app's `cloudflare.config.ts`; generated types go to `.cloudflare/types` and are ignored by Git.
+Bindings and Worker settings live in each app's `cloudflare.config.ts`; generated types go to `.cloudflare/types` and are ignored by Git. See [docs/web.md](docs/web.md) for the routes, release API contract/caching, asset sync and visual QA; release asset naming is normalized by the API and `scripts/release-manifest.mjs`, and the release workflow publishes the final manifest.
 
 ## Links
 
@@ -303,6 +308,8 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/snapshots/phase-3](docs/snapshots/phase-3) — reviewed Agents/dock/chat/permission/model-picker snapshots
 - [docs/snapshots/phase-4](docs/snapshots/phase-4) — reviewed Skills/issues/dock snapshots
 - [docs/snapshots/phase-5](docs/snapshots/phase-5) — reviewed Templates gallery/detail/form/empty/error snapshots
+- [docs/snapshots/phase-10](docs/snapshots/phase-10) — reviewed website screenshots and QA report
+- [docs/web.md](docs/web.md) — website routes, release API and visual QA
 - [docs/templates.md](docs/templates.md) — template authoring, variable schema, cloning and previews
 - [docs/tts.md](docs/tts.md) — local Kokoro TTS component/voices, tts-host, CLI and voiceover insertion
 - [docs/audio.md](docs/audio.md) — music library, bundled CC0 loops, root audio editing, inspector, `framekit audio add` and agent audio context
@@ -325,6 +332,8 @@ Bindings and Worker settings live in each app's `cloudflare.config.ts`; generate
 - [docs/adr/0013-music-audio.md](docs/adr/0013-music-audio.md)
 - [docs/adr/0014-timeline-editing-history.md](docs/adr/0014-timeline-editing-history.md)
 - [docs/adr/0015-live-preview-gate.md](docs/adr/0015-live-preview-gate.md)
+- [docs/adr/0016-packaging-runtime.md](docs/adr/0016-packaging-runtime.md)
+- [docs/adr/0017-web-release-api.md](docs/adr/0017-web-release-api.md)
 
 ### Packaging, diagnostics and updates (Phase 9)
 

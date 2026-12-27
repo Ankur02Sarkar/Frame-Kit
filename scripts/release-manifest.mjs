@@ -24,21 +24,32 @@ function sha256(path) {
 
 function classify(name) {
   const lower = name.toLowerCase();
+  const arm = /aarch64|arm64/.test(lower);
+  const x64 = /x86_64|x64|amd64/.test(lower);
   let target = "unknown";
-  if (lower.includes("macos-arm64")) target = "macos-arm64";
-  else if (lower.includes("macos-x64")) target = "macos-x64";
-  else if (lower.includes("windows-x64")) target = "windows-x64";
-  else if (lower.includes("linux-arm64")) target = "linux-arm64";
-  else if (lower.includes("linux-x64")) target = "linux-x64";
+  if (lower.includes("macos") || lower.includes("darwin")) {
+    target = arm ? "macos-arm64" : x64 ? "macos-x64" : target;
+  } else if (lower.includes("windows")) {
+    target = x64 ? "windows-x64" : target;
+  } else if (lower.includes("linux")) {
+    target = arm ? "linux-arm64" : x64 ? "linux-x64" : target;
+  } else if (lower.endsWith(".deb")) {
+    target = /_arm64\.deb$/.test(lower)
+      ? "linux-arm64"
+      : /_amd64\.deb$/.test(lower)
+        ? "linux-x64"
+        : target;
+  }
   let format = "file";
   for (const [suffix, kind] of [
+    [".app.zip", "app-zip"],
     [".dmg", "dmg"],
-    [".app-zip", "app-zip"],
-    [".zip", "zip"],
     [".msix", "msix"],
     [".deb", "deb"],
     [".tar.gz", "tar-gz"],
-    [".exe", "setup"],
+    [".appimage", "appimage"],
+    ["-setup.exe", "setup"],
+    [".zip", "zip"],
   ]) {
     if (lower.endsWith(suffix)) {
       format = kind;

@@ -111,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find target/bundle -maxdepth 1 -type f \( -name "*.dmg" -o -name "*.zip" -o -name "*.msix" -o -name "*.deb" -o -name "*.tar.gz" \) -exec cp {} target/release-artifacts/ \;
+          find target/bundle -maxdepth 1 -type f \( -name "*.dmg" -o -name "*.zip" -o -name "*.msix" -o -name "*.deb" -o -name "*.tar.gz" -o -name "*.AppImage" \) -exec cp {} target/release-artifacts/ \;
           node scripts/release-manifest.mjs --dir target/release-artifacts --tag "${GITHUB_REF_NAME:-v0.1.0}" --out target/release-artifacts/release-manifest.json
       - uses: actions/upload-artifact@v4
         with:
@@ -126,6 +126,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.publish == true
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -135,8 +136,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${GITHUB_REF_NAME:-v0.1.0}"
+          # Rebuild the final cross-target manifest (downloaded per-target manifests are partial).
+          rm -f dist/release-manifest.json dist/*.sha256
+          node scripts/release-manifest.mjs --dir dist --tag "$TAG" --out dist/release-manifest.json
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Framekit ${TAG#v}" --notes "Unsigned artifacts unless signing secrets were configured. See docs/release-checklist.md before installing."
           fi
-          find dist -maxdepth 1 -type f ! -name "release-manifest.json" ! -name "*.json" -print0 | xargs -0 gh release upload "$TAG" --clobber
+          find dist -maxdepth 1 -type f ! -name "*.json" -print0 | xargs -0 gh release upload "$TAG" --clobber
+          gh release upload "$TAG" dist/release-manifest.json --clobber

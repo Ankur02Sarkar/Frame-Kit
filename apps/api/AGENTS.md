@@ -9,6 +9,7 @@ This workspace uses Bun. Run shared commands from the repository root (`bun run 
 - `bun run dev` starts `cf dev` on port 8787. Do not start it just to check your work.
 - `bun run build` builds; `bun run deploy` deploys with the `cf` CLI.
 - `bun run check-types` regenerates `.cloudflare/types` and runs `tsc`.
+- `bun test` (or `bun --filter api test` from the root) runs `test/api.test.ts` (normalization, cache/stale/ETag, redirects, methods).
 - `bun run lint` and `bun run check` run Biome from the repository root (Biome also handles formatting and import sorting via `biome.json`).
 
 Cloudflare:
@@ -18,6 +19,8 @@ Cloudflare:
 - Bindings (KV, D1, R2, vars) are declared in `cloudflare.config.ts` with the `bindings` helpers from `cf/config`. After changing it, run `bun run check-types` (it regenerates `.cloudflare/types`) and use the generated `Env` type: `new Hono<{ Bindings: Env }>()`. Never write the bindings type by hand.
 - `bindings` is imported from `cf/config`: `bindings.kv()`, `bindings.d1()`, `bindings.r2()`, `bindings.text("value")`. Local bindings need no IDs or options. Do not create Cloudflare resources (KV, D1, R2) or set IDs unless the user asks.
 - A secret (a password, a signing key) is `bindings.secret()`. Put its local value in `.dev.vars` as `NAME=value`; the file is gitignored.
+- Bindings: `GITHUB_REPO` (default `Ankur02Sarkar/Frame-Kit`) and optional `GITHUB_TOKEN` (secret, only for GitHub rate limits; never leaked in responses/errors). `createApp({ fetch, cache, now, repo, token })` in `src/index.ts` exists for tests; the default export binds `Env` + `caches.default`.
+- Endpoints: `GET /api/health`, `GET /api/releases/latest`, `GET /api/releases?limit=1..20`, `GET /api/download/:target` (302 allowlisted). JSON errors are `{ ok: false, error: { code, message, hint?, retryAfter?, supported? } }`; known paths reject non-GET with 405. See `docs/web.md` and ADR 0017.
 
 ## Hono CLI
 

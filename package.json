@@ -24,7 +24,10 @@
     "licenses:check": "node scripts/build-third-party-notices.mjs --check",
     "runtime:build": "bun --filter @framekit/runtime build",
     "stage:runtime": "node scripts/stage-runtime.mjs",
-    "verify:bundle": "node scripts/verify-bundle.mjs"
+    "verify:bundle": "node scripts/verify-bundle.mjs",
+    "web:assets:sync": "node scripts/sync-web-assets.mjs --sync",
+    "web:assets:check": "node scripts/sync-web-assets.mjs --check",
+    "web:qa": "node scripts/web-qa.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
