@@ -112,7 +112,7 @@ jobs:
             --format "${{ matrix.formats }}" \
             --icon "${{ matrix.icon }}" \
             --resource "$RUNTIME_SRC:resources/runtime" \
-            --json "${EXTRA[@]}") | tee "$PWD/target/bundle-receipt-${{ matrix.target }}.json"
+            --json ${EXTRA[@]+"${EXTRA[@]}"}) | tee "$PWD/target/bundle-receipt-${{ matrix.target }}.json"
       - name: Verify packaged bundle
         shell: bash
         run: |

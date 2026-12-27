@@ -46,18 +46,14 @@ pub fn is_relevant_change(project_dir: &Path, path: &Path) -> bool {
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_default();
-    if name.is_empty()
+    !(name.is_empty()
         || name.starts_with(".#")
         || name.starts_with(".DS_Store")
         || name.ends_with('~')
         || name.ends_with(".tmp")
         || name.contains(".tmp-")
         || name.ends_with(".swp")
-        || name.starts_with(".tmp-")
-    {
-        return false;
-    }
-    true
+        || name.starts_with(".tmp-"))
 }
 
 pub struct ProjectWatcher {
