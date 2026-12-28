@@ -3,13 +3,13 @@
 use framekit_core::components::{
     CHROMIUM_COMPONENT, ComponentStatus, FFMPEG_COMPONENT, format_bytes,
 };
-use framekit_core::settings::ThemePreference;
+use framekit_core::settings::{ThemePreference, display_user_path};
 use framekit_core::tokens::{font_size, radius, weight};
 use rune::{Cx, El, FileDialogOptions, TextStyle, col, el, row, text};
 use rune_kit::{Kit, TextInput};
 
 use crate::icons;
-use crate::state::AppState;
+use crate::state::{AppState, ToastKind};
 use crate::theme::Palette;
 use crate::views::agents;
 use crate::views::widgets::{self, caption_style, label_style, style};
@@ -27,6 +27,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, _cx: &mut Cx<AppState>) -> E
     let page = page
         .child(appearance_card(state, p, k))
         .child(updates_card(state, p, k))
+        .child(export_dir_card(state, p, k))
         .child(projects_dir_card(state, p, k))
         .child(agents::settings_section(state, p, k))
         .child(voice_card(state, p, k))
@@ -139,6 +140,120 @@ fn appearance_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                 )
                 .child(choices),
         )
+}
+
+fn export_dir_card(state: &AppState, p: &Palette, k: &Kit) -> El {
+    let mut card = widgets::shadow_card(p)
+        .key("settings-export-dir")
+        .w_full()
+        .padding(18.0)
+        .gap(12.0)
+        .child(card_title(p, "Export folder"))
+        .child(
+            text("Finished videos are saved in this folder, separate from project files. Exports never overwrite earlier files.")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        )
+        .child(
+            row()
+                .w_full()
+                .padding(10.0)
+                .radius(radius::MD)
+                .fill(p.surface_raised)
+                .border(1.0, p.border)
+                .child(
+                    text(display_user_path(&state.export_dir))
+                        .key("settings-export-dir-path")
+                        .font(
+                            TextStyle::new(font_size::LABEL, weight::MEDIUM)
+                                .lh(18.0)
+                                .mono(),
+                        )
+                        .color(p.text)
+                        .wrap(),
+                ),
+        )
+        .child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .child(
+                    widgets::secondary_button(
+                        "Choose folder…",
+                        Some(&icons::FOLDER),
+                        k,
+                        *p,
+                        |s: &mut AppState, tx| {
+                            let options = FileDialogOptions {
+                                title: "Choose export folder".into(),
+                                directory: Some(s.export_dir.clone()),
+                                confirm_label: Some("Choose".into()),
+                                ..FileDialogOptions::default()
+                            };
+                            tx.open_folder(options, |s: &mut AppState, result, _tx| {
+                                match result {
+                                    Ok(Some(path)) => {
+                                        s.choose_export_dir(&path);
+                                    }
+                                    Ok(None) => {}
+                                    Err(error) => {
+                                        s.export_dir_error = Some(format!(
+                                            "Could not open the folder picker: {error}"
+                                        ));
+                                    }
+                                }
+                            });
+                        },
+                    )
+                    .key("settings-export-choose-folder"),
+                )
+                .child(
+                    widgets::secondary_button(
+                        "Open folder",
+                        Some(&icons::FOLDER),
+                        k,
+                        *p,
+                        |s: &mut AppState, tx: &mut rune::Tx| {
+                            match s.ensure_export_dir_ready() {
+                                Ok(()) => {
+                                    let path = s.export_dir.clone();
+                                    if let Err(error) =
+                                        crate::desktop_integration::reveal_in_file_manager(tx, &path)
+                                    {
+                                        s.push_toast(
+                                            ToastKind::Error,
+                                            "Could not open export folder",
+                                            Some(error),
+                                        );
+                                    }
+                                }
+                                Err(error) => s.push_toast(
+                                    ToastKind::Error,
+                                    "Export folder unavailable",
+                                    Some(error),
+                                ),
+                            }
+                        },
+                    )
+                    .key("settings-export-open-folder"),
+                )
+                .child(widgets::ghost_button(
+                    "Use default",
+                    None,
+                    k,
+                    *p,
+                    |s: &mut AppState, _| {
+                        s.use_default_export_dir();
+                    },
+                )
+                .key("settings-export-default-folder")),
+        );
+    if let Some(error) = &state.export_dir_error {
+        card = card.child(widgets::field_error(error, p).key("settings-export-dir-error"));
+    }
+    card
 }
 
 fn projects_dir_card(state: &AppState, p: &Palette, k: &Kit) -> El {

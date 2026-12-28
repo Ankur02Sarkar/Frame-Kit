@@ -68,6 +68,27 @@ fn rect(rt: &Runtime<AppState>, key: &str) -> [f32; 4] {
         .unwrap_or_else(|| panic!("missing layout rect for {key}"))
 }
 
+fn has_key(rt: &Runtime<AppState>, key: &str) -> bool {
+    rt.elements()
+        .into_iter()
+        .any(|element| !element.exiting && element.key.as_deref() == Some(key))
+}
+
+fn text_of(rt: &Runtime<AppState>, key: &str) -> String {
+    rt.elements()
+        .into_iter()
+        .filter(|element| !element.exiting)
+        .find(|element| element.key.as_deref() == Some(key))
+        .and_then(|element| {
+            element
+                .text
+                .clone()
+                .or_else(|| element.label.clone())
+                .or_else(|| element.accessible_name.clone())
+        })
+        .unwrap_or_default()
+}
+
 fn assert_horizontally_inside(rt: &Runtime<AppState>, key: &str, width: f32) {
     let [x, _, w, _] = rect(rt, key);
     assert!(
@@ -752,6 +773,7 @@ fn t1_settings_scene_renders_all_cards() {
     let rt = runtime(state, (1440.0, 900.0), true);
     for key in [
         "settings-appearance",
+        "settings-export-dir",
         "settings-projects-dir",
         "settings-onboarding",
         "settings-diagnostics",
@@ -1187,6 +1209,15 @@ fn t2_export_dialog_flow_and_shortcuts() {
     assert!(rt.state.workspace.as_ref().unwrap().export.dialog_open);
     assert!(rt.find("export-dialog-dialog").is_some());
     assert!(rt.find("export-start").is_some());
+    assert!(rt.find("export-change-folder").is_some());
+    assert!(
+        text_of(&rt, "export-output-folder").contains("Movies/Framekit"),
+        "export dialog should show the destination folder"
+    );
+    assert!(
+        text_of(&rt, "export-output-filename").ends_with("_<timestamp>.mp4"),
+        "export dialog should preview the output filename"
+    );
     rt.click("export-quality-delivery");
     rt.frame(0.016);
     rt.click("export-fps-24");
@@ -1210,6 +1241,126 @@ fn t2_export_dialog_flow_and_shortcuts() {
     let rt = runtime(state, (1440.0, 900.0), true);
     assert!(rt.find("export-progress").is_some());
     assert!(rt.find("export-cancel").is_some());
+}
+
+#[test]
+fn t2_export_folder_selection_validation_and_missing_folder_error() {
+    let root = TempRoot::new("export-select");
+    let out_root = TempRoot::new("export-select-out");
+    let mut state = state::test_state(root.path());
+    assert_eq!(state.settings.export_dir, None);
+
+    let valid = out_root.path().join("exports");
+    assert!(state.choose_export_dir(&valid));
+    let canonical = fs::canonicalize(&valid).expect("canonical export dir");
+    assert_eq!(state.export_dir, canonical);
+    assert_eq!(
+        state.settings.export_dir.as_deref(),
+        Some(canonical.as_path())
+    );
+    let saved = SettingsStore::new(root.path().join("settings.json")).load();
+    assert_eq!(
+        saved.settings.export_dir.as_deref(),
+        Some(canonical.as_path())
+    );
+
+    // Invalid folder inside the app data directory is rejected and keeps the prior choice.
+    assert!(!state.choose_export_dir(&root.path().join("bad-export")));
+    assert!(state.export_dir_error.is_some());
+    assert_eq!(state.export_dir, canonical);
+
+    // The default destination is created on first use.
+    let default_dir = out_root.path().join("default-export");
+    state.export_dir = default_dir.clone();
+    state.settings.export_dir = None;
+    state.export_dir_error = None;
+    assert!(state.ensure_export_dir_ready().is_ok());
+    assert!(default_dir.is_dir());
+
+    // A missing custom destination is reported instead of silently recreated.
+    let missing = out_root.path().join("missing-export");
+    state.export_dir = missing.clone();
+    state.settings.export_dir = Some(missing.clone());
+    assert!(state.ensure_export_dir_ready().is_err());
+    assert!(!missing.exists());
+    assert!(state.export_dir_error.is_some());
+
+    // Exporting with a missing custom destination shows an inline dialog error.
+    let mut state = scene_state(root.path(), "workspace-preview");
+    state.export_dir = out_root.path().join("missing-dialog");
+    state.settings.export_dir = Some(state.export_dir.clone());
+    state.open_export_dialog();
+    state.start_export();
+    let ws = state.workspace.as_ref().expect("workspace");
+    assert!(!ws.export.running);
+    assert!(ws.export.error.is_none());
+    assert!(
+        state
+            .export_dir_error
+            .as_deref()
+            .is_some_and(|error| error.contains("missing"))
+    );
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(rt.find("export-folder-error").is_some());
+    assert!(!has_key(&rt, "export-success"));
+}
+
+#[test]
+fn t2_bootstrap_moves_legacy_project_exports_to_export_folder() {
+    let data = TempRoot::new("legacy-export-data");
+    let out_root = TempRoot::new("legacy-export-out");
+    let out = out_root.path().join("exports");
+    let mut state = state::test_state(data.path());
+    let summary = state
+        .store
+        .create(framekit_core::project::NewProject {
+            name: "Legacy Film".into(),
+            aspect: Aspect::Landscape,
+            fps: 30,
+            duration: 5.0,
+        })
+        .expect("create project");
+    fs::write(summary.dir.join("renders/old.mp4"), b"legacy-video").expect("write legacy export");
+    fs::write(
+        summary.dir.join(".framekit/renders.json"),
+        r#"{"schemaVersion":1,"exports":[{"id":"old","path":"renders/old.mp4","filename":"old.mp4","createdAt":"2026-12-20T10:00:00Z","sizeBytes":12,"durationSeconds":1.0,"width":640,"height":360,"fps":24,"quality":"looks","sha256":"x"}]}"#,
+    )
+    .expect("write legacy history");
+    state.settings.export_dir = Some(out.clone());
+    state.persist_settings();
+    drop(state);
+
+    let state = AppState::bootstrap(Startup::from_paths(Paths::at(data.path()), None));
+    let canonical_out = fs::canonicalize(&out).expect("canonical export dir");
+    let migrated = canonical_out.join("old.mp4");
+    assert!(migrated.is_file());
+    assert!(!summary.dir.join("renders/old.mp4").exists());
+    let (history, warning) = framekit_core::exports::load_export_history(&summary.dir);
+    assert!(warning.is_none());
+    let record = &history.exports[0];
+    assert_eq!(record.output_path.as_deref(), Some(migrated.as_path()));
+    assert_eq!(record.output_dir.as_deref(), Some(canonical_out.as_path()));
+    assert!(record.path.is_empty());
+    assert!(
+        state
+            .toasts
+            .iter()
+            .any(|toast| toast.title == "Exports moved")
+    );
+    drop(state);
+
+    let state = AppState::bootstrap(Startup::from_paths(Paths::at(data.path()), None));
+    assert!(
+        !state
+            .toasts
+            .iter()
+            .any(|toast| toast.title == "Exports moved")
+    );
+    let entries = fs::read_dir(&canonical_out)
+        .expect("read export dir")
+        .flatten()
+        .count();
+    assert_eq!(entries, 1, "migration must not duplicate exports");
 }
 
 #[test]
@@ -1294,7 +1445,11 @@ fn t2_desktop_media_roundtrip_preview_and_export() {
         return;
     };
     let root = TempRoot::new("media-roundtrip");
+    let export_root = TempRoot::new("media-roundtrip-export");
     let mut state = state::test_state(root.path());
+    let export_dir = export_root.path().join("exports");
+    fs::create_dir_all(&export_dir).expect("export dir");
+    assert!(state.choose_export_dir(&export_dir));
     state.settings.auto_preview = false;
     let summary = state
         .store
@@ -1367,7 +1522,7 @@ fn t2_desktop_media_roundtrip_preview_and_export() {
     assert!(preview.duration_seconds > 1.7 && preview.duration_seconds < 2.4);
     assert!(preview.width > 0 && preview.height > 0);
 
-    // Export to renders/ and verify the history record.
+    // Export to the chosen export folder and verify the history record.
     state.open_export_dialog();
     state.set_export_quality(framekit_core::exports::ExportQuality::Draft);
     state.set_export_fps(24);
@@ -1401,7 +1556,17 @@ fn t2_desktop_media_roundtrip_preview_and_export() {
     let record = &ws.export_history.exports[0];
     assert_eq!(record.fps, 24);
     assert_eq!(record.quality, framekit_core::exports::ExportQuality::Draft);
-    let exported = ws.project_dir.join(&record.path);
+    let canonical_export_dir = fs::canonicalize(&export_dir).expect("canonical export dir");
+    assert_eq!(
+        record.output_dir.as_deref(),
+        Some(canonical_export_dir.as_path())
+    );
+    let exported = record.resolved_output_path().expect("output path");
+    assert!(
+        exported.starts_with(&canonical_export_dir),
+        "export should be written to the export folder: {}",
+        exported.display()
+    );
     assert!(
         exported.is_file(),
         "export path exists: {}",
@@ -1412,6 +1577,18 @@ fn t2_desktop_media_roundtrip_preview_and_export() {
         record.size_bytes
     );
     assert!(record.duration_seconds > 1.7);
+    let project_renders = ws.project_dir.join("renders");
+    let leftover_mp4 = fs::read_dir(&project_renders)
+        .map(|entries| {
+            entries
+                .flatten()
+                .any(|entry| entry.path().extension().and_then(|ext| ext.to_str()) == Some("mp4"))
+        })
+        .unwrap_or(false);
+    assert!(
+        !leftover_mp4,
+        "exports must not be written inside the project"
+    );
     let history_path = ws.project_dir.join(".framekit/renders.json");
     assert!(history_path.is_file());
     let (reloaded, warning) = framekit_core::exports::load_export_history(&ws.project_dir);

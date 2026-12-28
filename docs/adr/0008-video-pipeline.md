@@ -33,7 +33,8 @@ verified `rune::Player` and `Thumbnails` work headlessly on macOS.
    `HYPERFRAMES_FFPROBE_PATH`, `HYPERFRAMES_CACHE_DIR` and `HYPERFRAMES_EXTRACT_CACHE_DIR`.
    Renders run to temp paths; stdout progress markers (`@hf-progress {code,pct,done,total}`)
    become `render.progress` notifications. Cancellation kills the process group and removes
-   temp files. Exports are renamed into `renders/` only after the CLI succeeds.
+   temp files. Exports are renamed into their final path only after the CLI succeeds; the
+   desktop passes an absolute path inside the user's export folder (ADR 0022).
 4. **Previews are draft renders with content-addressed cache keys.** `framekit-core::preview`
    hashes `index.html`, all project inputs (path/size/mtime, excluding `preview/`, `renders/`,
    `.framekit/`, `.hyperframes/`, `node_modules/`, `.git/`, `.turbo/`), fps/quality and tool
@@ -66,11 +67,13 @@ verified `rune::Player` and `Thumbnails` work headlessly on macOS.
    `audio.waveform` (ffmpeg s16le mono decode → peak bins, cached at
    `.framekit/cache/waveforms/<sha256>-<bins>.json`). Clip selection shows a details readout
    (no editing in Phase 2).
-7. **Exports** write timestamped unique files under `renders/`, append a record
-   (`path`, `filename`, `createdAt`, `sizeBytes`, `durationSeconds`, `width`, `height`, `fps`,
-   `quality`, `sha256`) to `.framekit/renders.json` atomically, and surface progress/cancel/
-   reveal/history in the export dialog. Default quality is `looks`, default fps the project
-   fps; `lastExportQuality` persists.
+7. **Exports** write timestamped unique files to the user's chosen export folder (schema-v7
+   `exportDir`, platform default `~/Movies/Framekit` or `~/Videos/Framekit`), append a
+   schema-v2 record (`filename`, absolute `outputDir`/`outputPath`, `createdAt`, `sizeBytes`,
+   `durationSeconds`, `width`, `height`, `fps`, `quality`, `sha256`) to
+   `.framekit/renders.json` atomically, and surface progress/cancel/reveal/history in the
+   export dialog (ADR 0022). Default quality is `looks`, default fps the project fps;
+   `lastExportQuality` persists.
 8. **Settings schema v2** adds `previewDebounceMs` (default 800), `lastExportQuality`,
    `timelineHeight` and `timelineCollapsed`; v1 files load with defaults. `autoPreview` is now
    functional.

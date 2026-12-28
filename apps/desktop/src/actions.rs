@@ -5,7 +5,10 @@ use std::path::Path;
 use framekit_core::project::{
     NewProject, ProjectListEntry, normalize_display_name, validate_duration,
 };
-use framekit_core::settings::{Screen, ThemePreference, expand_user_path, validate_projects_dir};
+use framekit_core::settings::{
+    Screen, ThemePreference, default_export_dir, display_user_path, expand_user_path,
+    validate_export_dir, validate_projects_dir,
+};
 use framekit_core::store::ProjectStore;
 use rune::{ColorScheme, TextEdit, Tx};
 
@@ -407,6 +410,103 @@ impl AppState {
     pub fn choose_projects_dir(&mut self, path: &Path) {
         self.settings_input = TextEdit::new(path.display().to_string());
         self.apply_projects_dir();
+    }
+
+    /// Validates and saves the user's export destination folder.
+    pub fn choose_export_dir(&mut self, path: &Path) -> bool {
+        match validate_export_dir(path, self.paths.data_dir(), self.app_resources.as_deref()) {
+            Ok(valid) => {
+                self.export_dir = valid.clone();
+                self.settings.export_dir = Some(valid);
+                self.export_dir_error = None;
+                if let Some(ws) = &mut self.workspace
+                    && ws.export.error.is_some()
+                {
+                    ws.export.error = None;
+                }
+                self.persist_settings();
+                self.push_toast(
+                    ToastKind::Success,
+                    "Export folder updated",
+                    Some(format!(
+                        "Exports will be saved to {}",
+                        display_user_path(&self.export_dir)
+                    )),
+                );
+                true
+            }
+            Err(error) => {
+                self.export_dir_error = Some(error.to_string());
+                false
+            }
+        }
+    }
+
+    /// Resets the export destination to the platform default folder.
+    pub fn use_default_export_dir(&mut self) -> bool {
+        match default_export_dir() {
+            Ok(default) => {
+                self.export_dir = default;
+                self.settings.export_dir = None;
+                self.export_dir_error = None;
+                if let Some(ws) = &mut self.workspace
+                    && ws.export.error.is_some()
+                {
+                    ws.export.error = None;
+                }
+                self.persist_settings();
+                self.push_toast(
+                    ToastKind::Success,
+                    "Export folder updated",
+                    Some(format!(
+                        "Exports will be saved to {}",
+                        display_user_path(&self.export_dir)
+                    )),
+                );
+                true
+            }
+            Err(error) => {
+                self.export_dir_error = Some(error.to_string());
+                false
+            }
+        }
+    }
+
+    /// Ensures the current export folder exists and is writable before rendering.
+    ///
+    /// A missing custom folder is reported instead of silently recreated; the default folder is
+    /// created on first use.
+    pub fn ensure_export_dir_ready(&mut self) -> Result<(), String> {
+        let export_dir = self.export_dir.clone();
+        let custom = self.settings.export_dir.is_some();
+        if custom && !export_dir.is_dir() {
+            let message =
+                "The export folder is missing. Choose a folder before exporting.".to_string();
+            self.export_dir_error = Some(message.clone());
+            return Err(message);
+        }
+        match validate_export_dir(
+            &export_dir,
+            self.paths.data_dir(),
+            self.app_resources.as_deref(),
+        ) {
+            Ok(valid) => {
+                if valid != self.export_dir {
+                    self.export_dir = valid.clone();
+                    if custom {
+                        self.settings.export_dir = Some(valid);
+                        self.persist_settings();
+                    }
+                }
+                self.export_dir_error = None;
+                Ok(())
+            }
+            Err(error) => {
+                let message = format!("{error}. Choose another export folder.");
+                self.export_dir_error = Some(message.clone());
+                Err(message)
+            }
+        }
     }
 
     pub fn open_voices_from_onboarding(&mut self) {

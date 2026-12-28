@@ -11,11 +11,15 @@ use framekit_core::components::{
     CHROMIUM_COMPONENT, ComponentManager, ComponentStatus, ComponentsManifest, FFMPEG_COMPONENT,
     InstallProgress, KOKORO_COMPONENT,
 };
+use framekit_core::exports::migrate_project_exports;
 use framekit_core::paths::Paths;
 use framekit_core::project::Aspect;
-use framekit_core::project::{BrokenProject, ProjectMeta, ProjectSummary};
+use framekit_core::project::{BrokenProject, ProjectListEntry, ProjectMeta, ProjectSummary};
 use framekit_core::render_queue::RenderQueue;
-use framekit_core::settings::{AppSettings, Screen, SettingsStore, validate_projects_dir};
+use framekit_core::settings::{
+    AppSettings, Screen, SettingsStore, default_export_dir, display_user_path, validate_export_dir,
+    validate_projects_dir,
+};
 use framekit_core::setup::SetupStatus;
 use framekit_core::store::ProjectStore;
 use rune::{AppHandle, TextEdit, Tx};
@@ -183,6 +187,8 @@ pub struct AppState {
     pub settings_store: SettingsStore,
     pub settings: AppSettings,
     pub projects_dir: PathBuf,
+    pub export_dir: PathBuf,
+    pub export_dir_error: Option<String>,
     pub store: ProjectStore,
     pub projects: Vec<ProjectSummary>,
     pub broken: Vec<BrokenProject>,
@@ -243,7 +249,7 @@ impl AppState {
         let Startup {
             paths,
             app_resources,
-            settings,
+            mut settings,
             warning,
         } = startup;
         let settings_store = SettingsStore::new(paths.settings_path());
@@ -251,6 +257,26 @@ impl AppState {
         if let Some(warning) = warning {
             warnings.push(warning);
         }
+
+        let default_export =
+            default_export_dir().unwrap_or_else(|_| paths.data_dir().join("exports"));
+        let export_dir = if let Some(custom) = settings.export_dir.clone() {
+            match validate_export_dir(&custom, paths.data_dir(), app_resources.as_deref()) {
+                Ok(valid) => {
+                    settings.export_dir = Some(valid.clone());
+                    valid
+                }
+                Err(error) => {
+                    warnings.push(format!(
+                        "Saved export folder could not be used ({error}). Using the default export folder."
+                    ));
+                    settings.export_dir = None;
+                    default_export
+                }
+            }
+        } else {
+            default_export
+        };
 
         let projects_dir = if let Some(custom) = settings.projects_dir.clone() {
             match validate_projects_dir(&custom, paths.data_dir(), app_resources.as_deref()) {
@@ -297,6 +323,8 @@ impl AppState {
             settings_store,
             settings,
             projects_dir,
+            export_dir,
+            export_dir_error: None,
             store,
             projects: Vec::new(),
             broken: Vec::new(),
@@ -354,6 +382,32 @@ impl AppState {
         state.reload_licenses();
         state.sync_tts_status();
         state.refresh_setup();
+
+        // Move legacy in-project exports to the user's export folder before showing projects.
+        let mut migrated_exports = 0usize;
+        if let Ok(entries) = state.store.list() {
+            for entry in entries {
+                if let ProjectListEntry::Ok(summary) = entry {
+                    let outcome = migrate_project_exports(&summary.dir, &state.export_dir);
+                    migrated_exports += outcome.moved;
+                    for warning in outcome.warnings {
+                        warnings.push(format!("{}: {warning}", summary.meta.name));
+                    }
+                }
+            }
+        }
+        if migrated_exports > 0 {
+            state.push_toast(
+                ToastKind::Info,
+                "Exports moved",
+                Some(format!(
+                    "Moved {} existing export{} to {}.",
+                    migrated_exports,
+                    if migrated_exports == 1 { "" } else { "s" },
+                    display_user_path(&state.export_dir)
+                )),
+            );
+        }
 
         state.reload_projects();
         if let Some(saved_warning) = state.startup_projects_error.take() {

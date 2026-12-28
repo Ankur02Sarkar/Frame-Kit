@@ -15,7 +15,7 @@ use framekit_core::components::{
 };
 use framekit_core::exports::{
     ExportHistory, ExportQuality, ExportRecord, append_export_record, load_export_history,
-    next_export_target_now,
+    next_export_target_now_in,
 };
 use framekit_core::preview::{
     RenderedPreview, compute_cache_key, current_preview, install_preview, load_any_preview,
@@ -81,7 +81,6 @@ pub struct ThumbnailStrip {
 pub struct ExportRequest {
     pub project_id: String,
     pub output_path: PathBuf,
-    pub rel_path: String,
     pub filename: String,
     pub quality: ExportQuality,
     pub fps: u32,
@@ -110,7 +109,6 @@ pub struct ExportUi {
     pub pct: f32,
     pub error: Option<String>,
     pub last_output: Option<PathBuf>,
-    pub last_rel: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1005,7 +1003,6 @@ impl AppState {
                 pct: 0.0,
                 error: None,
                 last_output: None,
-                last_rel: None,
             },
             export_history,
             export_history_warning,
@@ -2400,7 +2397,9 @@ impl AppState {
                 .unwrap_or_default();
             let record = ExportRecord {
                 id: uuid::Uuid::new_v4().to_string(),
-                path: request.rel_path.clone(),
+                path: String::new(),
+                output_dir: request.output_path.parent().map(PathBuf::from),
+                output_path: Some(request.output_path.clone()),
                 filename: request.filename.clone(),
                 created_at: framekit_core::project::now_iso(),
                 size_bytes,
@@ -2420,7 +2419,6 @@ impl AppState {
                 ws.export.phase = "complete".into();
                 ws.export.pct = 100.0;
                 ws.export.last_output = Some(request.output_path.clone());
-                ws.export.last_rel = Some(request.rel_path.clone());
                 ws.export.quality = request.quality;
                 ws.export.fps = request.fps;
             }
@@ -2751,7 +2749,6 @@ impl AppState {
             ws.export.fps = ws.project_fps;
             ws.export.error = None;
             ws.export.last_output = None;
-            ws.export.last_rel = None;
         }
     }
 
@@ -2789,12 +2786,17 @@ impl AppState {
             self.workspace = Some(ws);
             return;
         }
-        let (output_path, rel_path, filename) =
-            next_export_target_now(&ws.project_dir, &ws.project_slug);
+        if let Err(_message) = self.ensure_export_dir_ready() {
+            ws.export.error = None;
+            ws.export.last_output = None;
+            ws.export.running = false;
+            self.workspace = Some(ws);
+            return;
+        }
+        let (output_path, filename) = next_export_target_now_in(&self.export_dir, &ws.project_slug);
         let request = ExportRequest {
             project_id: ws.project_id.clone(),
             output_path,
-            rel_path,
             filename,
             quality: ws.export.quality,
             fps: ws.export.fps,
@@ -2813,7 +2815,6 @@ impl AppState {
         };
         ws.export.error = None;
         ws.export.last_output = None;
-        ws.export.last_rel = None;
         ws.export.running = true;
         ws.export.phase = "Queued".into();
         ws.export.pct = 0.0;
@@ -2956,9 +2957,14 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
         None
     };
     let (history, warning) = if with_preview {
+        let export_path = state
+            .export_dir
+            .join("summer-launch-film_2026-12-23_09-14-00.mp4");
         let record = ExportRecord {
             id: "fixture-export".into(),
-            path: "renders/summer-launch-film_2026-12-23_09-14-00.mp4".into(),
+            path: String::new(),
+            output_dir: Some(state.export_dir.clone()),
+            output_path: Some(export_path),
             filename: "summer-launch-film_2026-12-23_09-14-00.mp4".into(),
             created_at: "2026-12-23T09:14:00Z".into(),
             size_bytes: 8_412_672,
@@ -2971,7 +2977,7 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
         };
         (
             ExportHistory {
-                schema_version: 1,
+                schema_version: 2,
                 exports: vec![record],
             },
             None,
@@ -3033,7 +3039,6 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
             pct: 0.0,
             error: None,
             last_output: None,
-            last_rel: None,
         },
         export_history: history,
         export_history_warning: warning,

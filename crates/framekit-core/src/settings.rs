@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 6;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 7;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -58,6 +58,9 @@ pub struct AppSettings {
     pub theme: ThemePreference,
     /// `None` means the default `<dataDir>/projects`.
     pub projects_dir: Option<PathBuf>,
+    /// Where user-visible MP4 exports are written. `None` uses the platform default
+    /// (`~/Movies/Framekit` on macOS, `~/Videos/Framekit` elsewhere).
+    pub export_dir: Option<PathBuf>,
     pub rail_expanded: bool,
     pub rail_width: f32,
     pub onboarding_complete: bool,
@@ -96,6 +99,7 @@ impl Default for AppSettings {
             schema_version: SETTINGS_SCHEMA_VERSION,
             theme: ThemePreference::System,
             projects_dir: None,
+            export_dir: None,
             rail_expanded: true,
             rail_width: layout::RAIL_WIDTH_EXPANDED,
             onboarding_complete: false,
@@ -144,6 +148,10 @@ impl AppSettings {
             .agent_dock_width
             .round()
             .clamp(layout::AGENT_DOCK_WIDTH_MIN, layout::AGENT_DOCK_WIDTH_MAX);
+        self.export_dir = self
+            .export_dir
+            .take()
+            .filter(|path| !path.as_os_str().is_empty());
         self.agent_harness = self
             .agent_harness
             .take()
@@ -181,6 +189,163 @@ impl AppSettings {
             .clone()
             .unwrap_or_else(|| data_dir.join("projects"))
     }
+}
+
+/// Platform default export folder under the user's home directory.
+pub fn default_export_dir_for_home(home: &Path) -> PathBuf {
+    if cfg!(target_os = "macos") {
+        home.join("Movies").join("Framekit")
+    } else {
+        home.join("Videos").join("Framekit")
+    }
+}
+
+/// Resolves the platform default export folder for the current user.
+pub fn default_export_dir() -> CoreResult<PathBuf> {
+    let home = env::var("HOME")
+        .or_else(|_| env::var("USERPROFILE"))
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| CoreError::InvalidExportDir("Could not resolve your home folder.".into()))?;
+    Ok(default_export_dir_for_home(Path::new(home.trim())))
+}
+
+/// Formats a path with the user's home directory shortened to `~` for display.
+pub fn display_user_path(path: &Path) -> String {
+    let home = env::var("HOME")
+        .or_else(|_| env::var("USERPROFILE"))
+        .ok()
+        .map(|value| PathBuf::from(value.trim()))
+        .filter(|value| !value.as_os_str().is_empty());
+    if let Some(home) = home
+        && let Ok(rest) = path.strip_prefix(&home)
+    {
+        if rest.as_os_str().is_empty() {
+            return "~".into();
+        }
+        let rest = rest.to_string_lossy().replace('\\', "/");
+        return format!("~/{rest}");
+    }
+    path.display().to_string()
+}
+
+/// Expands a leading `~` for an export folder path typed or pasted by the user.
+pub fn expand_export_path(raw: &str) -> CoreResult<PathBuf> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(CoreError::InvalidExportDir(
+            "Enter an export folder path.".into(),
+        ));
+    }
+    if trimmed == "~" || trimmed.starts_with("~/") || trimmed.starts_with("~\\") {
+        let home = env::var("HOME")
+            .or_else(|_| env::var("USERPROFILE"))
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| {
+                CoreError::InvalidExportDir("Could not resolve your home folder.".into())
+            })?;
+        let rest = trimmed
+            .strip_prefix('~')
+            .unwrap_or("")
+            .trim_start_matches(['/', '\\']);
+        return Ok(if rest.is_empty() {
+            PathBuf::from(home)
+        } else {
+            PathBuf::from(home).join(rest)
+        });
+    }
+    Ok(PathBuf::from(trimmed))
+}
+
+/// Validates and prepares the export destination folder.
+///
+/// Rejects filesystem roots, files, read-only or unwritable folders, folders inside the app's
+/// data directory or resources, and folders nested inside a Framekit project.
+pub fn validate_export_dir(
+    candidate: &Path,
+    data_dir: &Path,
+    app_resources: Option<&Path>,
+) -> CoreResult<PathBuf> {
+    if candidate.as_os_str().is_empty() {
+        return Err(CoreError::InvalidExportDir(
+            "Choose an export folder.".into(),
+        ));
+    }
+    let absolute = if candidate.is_absolute() {
+        candidate.to_path_buf()
+    } else {
+        env::current_dir()
+            .map_err(|error| CoreError::io(".", error))?
+            .join(candidate)
+    };
+    if absolute.parent().is_none() {
+        return Err(CoreError::InvalidExportDir(
+            "The filesystem root cannot be used as an export folder.".into(),
+        ));
+    }
+    let resolved = resolve_for_comparison(&absolute);
+    let data_resolved = resolve_for_comparison(data_dir);
+    if resolved == data_resolved || resolved.starts_with(&data_resolved) {
+        return Err(CoreError::InvalidExportDir(
+            "Choose a folder outside Framekit's application data directory.".into(),
+        ));
+    }
+    if let Some(resources) = app_resources {
+        let resources_resolved = resolve_for_comparison(resources);
+        if resolved == resources_resolved || resolved.starts_with(&resources_resolved) {
+            return Err(CoreError::InvalidExportDir(
+                "Choose a folder outside the Framekit application bundle.".into(),
+            ));
+        }
+    }
+    if absolute.exists() {
+        let metadata = fs::metadata(&absolute).map_err(|error| CoreError::io(&absolute, error))?;
+        if !metadata.is_dir() {
+            return Err(CoreError::InvalidExportDir(
+                "That path is a file, not a folder.".into(),
+            ));
+        }
+        if metadata.permissions().readonly() {
+            return Err(CoreError::InvalidExportDir(
+                "That folder is not writable.".into(),
+            ));
+        }
+    }
+    for ancestor in resolved.ancestors() {
+        if ancestor.join(".framekit").join("project.json").is_file() {
+            return Err(CoreError::InvalidExportDir(
+                "Choose a folder outside Framekit projects.".into(),
+            ));
+        }
+    }
+    fs::create_dir_all(&absolute).map_err(|error| {
+        CoreError::InvalidExportDir(format!("Could not create that folder: {error}"))
+    })?;
+    let probe = absolute.join(format!(
+        ".framekit-write-test-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0)
+    ));
+    match OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(mut file) => {
+            let _ = file.write_all(b"framekit");
+            if let Err(error) = fs::remove_file(&probe) {
+                return Err(CoreError::InvalidExportDir(format!(
+                    "The folder was created but could not be cleaned up: {error}"
+                )));
+            }
+        }
+        Err(error) => {
+            return Err(CoreError::InvalidExportDir(format!(
+                "That folder is not writable: {error}"
+            )));
+        }
+    }
+    fs::canonicalize(&absolute).map_err(|error| CoreError::io(&absolute, error))
 }
 
 #[derive(Clone, Debug)]
@@ -534,6 +699,24 @@ mod tests {
         assert!(loaded.settings.harness_overrides.is_empty());
         assert_eq!(loaded.settings.agent_dock_width, layout::AGENT_DOCK_WIDTH);
         assert!(!loaded.settings.agent_dock_collapsed);
+        assert_eq!(loaded.settings.export_dir, None);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn version_6_settings_load_with_export_folder_default() {
+        let root = temp_root("v6");
+        let path = root.join("settings.json");
+        fs::write(
+            &path,
+            r#"{"schemaVersion":6,"theme":"light","projectsDir":null,"railExpanded":true,"railWidth":208,"onboardingComplete":true,"lastScreen":"home","autoPreview":true,"homeLayout":"grid","previewDebounceMs":800,"lastExportQuality":"looks","timelineHeight":240,"timelineCollapsed":false,"agentHarness":"opencode","agentModels":{},"harnessOverrides":{},"agentDockWidth":360,"agentDockCollapsed":false,"defaultVoice":"af_heart","ttsSpeed":1.0,"livePreview":true,"checkForUpdates":false}"#,
+        )
+        .expect("write v6");
+        let loaded = SettingsStore::new(&path).load();
+        assert!(loaded.warning.is_none());
+        assert_eq!(loaded.settings.schema_version, SETTINGS_SCHEMA_VERSION);
+        assert_eq!(loaded.settings.export_dir, None);
+        assert!(loaded.settings.live_preview);
         fs::remove_dir_all(root).ok();
     }
 
@@ -682,6 +865,53 @@ mod tests {
             validate_projects_dir(&valid.join("film/nested"), &data_dir, Some(&resources)).is_err()
         );
 
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn default_export_folder_is_under_the_platform_videos_folder() {
+        let home = Path::new("/Users/example");
+        let dir = default_export_dir_for_home(home);
+        if cfg!(target_os = "macos") {
+            assert_eq!(dir, home.join("Movies/Framekit"));
+        } else {
+            assert_eq!(dir, home.join("Videos/Framekit"));
+        }
+    }
+
+    #[test]
+    fn validate_export_dir_rejects_bad_locations_and_accepts_valid_folder() {
+        let root = temp_root("validate-export");
+        let data_dir = root.join("data");
+        fs::create_dir_all(&data_dir).expect("data");
+        let resources = root.join("resources");
+        fs::create_dir_all(&resources).expect("resources");
+
+        let err = validate_export_dir(&data_dir, &data_dir, Some(&resources))
+            .expect_err("data dir must be rejected");
+        assert!(matches!(err, CoreError::InvalidExportDir(_)));
+        assert!(
+            validate_export_dir(&data_dir.join("nested"), &data_dir, Some(&resources)).is_err()
+        );
+        assert!(
+            validate_export_dir(&resources.join("exports"), &data_dir, Some(&resources)).is_err()
+        );
+        let file = root.join("not-a-dir");
+        fs::write(&file, "x").expect("write");
+        assert!(validate_export_dir(&file, &data_dir, Some(&resources)).is_err());
+
+        let valid = root.join("my-exports");
+        let resolved = validate_export_dir(&valid, &data_dir, Some(&resources)).expect("valid");
+        assert!(valid.is_dir());
+        assert_eq!(resolved, fs::canonicalize(&valid).expect("canonical"));
+
+        let project = root.join("project/.framekit");
+        fs::create_dir_all(&project).expect("project dirs");
+        fs::write(project.join("project.json"), "{}").expect("meta");
+        assert!(
+            validate_export_dir(&root.join("project/exports"), &data_dir, Some(&resources))
+                .is_err()
+        );
         fs::remove_dir_all(root).ok();
     }
 

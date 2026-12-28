@@ -187,7 +187,8 @@ pub fn render_design_md(meta: &ProjectMeta) -> String {
 - Keep `index.html` deterministic and valid Framekit (`data-composition-id`, `data-width`,
   `data-height`, `data-fps`, `data-duration`, clip timing attributes, paused GSAP timeline in
   `window.__timelines`).
-- Put imported references in `references/`, media and fonts in `assets/`, exports in `renders/`.
+- Put imported references in `references/` and media and fonts in `assets/`. Finished videos are
+  saved through Framekit's Export dialog to your chosen export folder.
 - Canvas/desktop UI chrome uses {window_w}×{window_h} minimum window metrics; keep text legible at playback size.
 "#,
         name = meta.name,
@@ -260,7 +261,7 @@ video; every project is a plain Framekit composition folder.
 - Composition root: `index.html`
 - Canvas: {width}×{height}, {fps} fps, {duration} s
 - Aspect: {aspect}
-- Media: `assets/` (source files), `references/` (imported user references), `renders/` (exports)
+- Media: `assets/` (source files), `references/` (imported user references)
 - Project metadata: `.framekit/project.json` (managed by Framekit; do not hand-edit)
 - Framekit version: {app_version}
 

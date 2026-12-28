@@ -2,12 +2,12 @@
 
 use framekit_core::components::{CHROMIUM_COMPONENT, FFMPEG_COMPONENT, format_bytes};
 use framekit_core::exports::{ExportHistory, ExportQuality};
-use framekit_core::settings::Screen;
+use framekit_core::settings::{Screen, display_user_path};
 use framekit_core::timeline::{ClipKind, TimelineClip, TimelineDoc, TrackKind};
 use framekit_core::tokens::{dark, font_size, layout, light, radius, weight};
 use rune::{
-    Color, Cursor, El, Icon, Key, KeyEvent, Phase, ScrollSpec, SurfaceFit, TextStyle, Tx, col, el,
-    row, text,
+    Color, Cursor, El, FileDialogOptions, Icon, Key, KeyEvent, Phase, ScrollSpec, SurfaceFit,
+    TextStyle, Tx, col, el, row, text,
 };
 use rune_kit::{Dialog, Kit};
 
@@ -3536,7 +3536,7 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
             .child(fps_choices)
             .child(
                 text(format!(
-                    "Project default is {} fps. Output goes to renders/ next to your compositions.",
+                    "Project default is {} fps. Exports are saved to your export folder.",
                     ws.project_fps
                 ))
                 .font(caption_style())
@@ -3545,10 +3545,52 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
     );
 
     // Output preview row
-    let output_preview = export
-        .last_rel
-        .clone()
-        .unwrap_or_else(|| format!("renders/{}_<timestamp>.mp4", ws.project_slug));
+    let output_filename = export
+        .last_output
+        .as_ref()
+        .and_then(|path| path.file_name())
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| format!("{}_<timestamp>.mp4", ws.project_slug));
+    let export_dir_label = display_user_path(&state.export_dir);
+    let mut output_header = row()
+        .w_full()
+        .items_center()
+        .justify_between()
+        .gap(8.0)
+        .child(
+            text("Output file")
+                .font(caption_style())
+                .color(p.text_faint),
+        );
+    if !export.running {
+        output_header = output_header.child(
+            widgets::secondary_button(
+                "Change folder…",
+                Some(&icons::FOLDER),
+                k,
+                *p,
+                |s: &mut AppState, tx| {
+                    let options = FileDialogOptions {
+                        title: "Choose export folder".into(),
+                        directory: Some(s.export_dir.clone()),
+                        confirm_label: Some("Choose".into()),
+                        ..FileDialogOptions::default()
+                    };
+                    tx.open_folder(options, |s: &mut AppState, result, _tx| match result {
+                        Ok(Some(path)) => {
+                            s.choose_export_dir(&path);
+                        }
+                        Ok(None) => {}
+                        Err(error) => {
+                            s.export_dir_error =
+                                Some(format!("Could not open the folder picker: {error}"));
+                        }
+                    });
+                },
+            )
+            .key("export-change-folder"),
+        );
+    }
     body = body.child(
         col()
             .key("export-output")
@@ -3558,13 +3600,9 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
             .radius(radius::MD)
             .fill(p.surface_raised)
             .border(1.0, p.border)
+            .child(output_header)
             .child(
-                text("Output file")
-                    .font(caption_style())
-                    .color(p.text_faint),
-            )
-            .child(
-                text(&output_preview)
+                text(&output_filename)
                     .key("export-output-filename")
                     .font(
                         TextStyle::new(font_size::LABEL, weight::MEDIUM)
@@ -3572,6 +3610,13 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
                             .mono(),
                     )
                     .color(p.text)
+                    .truncate(),
+            )
+            .child(
+                text(format!("Saved to {export_dir_label}"))
+                    .key("export-output-folder")
+                    .font(caption_style())
+                    .color(p.text_muted)
                     .truncate(),
             )
             .child(
@@ -3592,6 +3637,11 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
                 .color(p.text_muted),
             ),
     );
+    if let Some(error) = &state.export_dir_error
+        && !export.running
+    {
+        body = body.child(widgets::field_error(error, p).key("export-folder-error"));
+    }
 
     if export.running {
         let phase = if export.phase.is_empty() {
@@ -3629,6 +3679,10 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
         && export.error.is_none()
     {
         let path = output.clone();
+        let saved_to = output
+            .parent()
+            .map(display_user_path)
+            .unwrap_or_else(|| display_user_path(&state.export_dir));
         body = body.child(
             row()
                 .key("export-success")
@@ -3641,9 +3695,11 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
                 .border(1.0, p.success.alpha(0.35))
                 .child(icons::render(&icons::CHECK, 14.0, p.success))
                 .child(
-                    text("Export saved to renders/")
+                    text(format!("Export saved to {saved_to}"))
+                        .key("export-success-text")
                         .grow(1.0)
                         .min_w(0.0)
+                        .wrap()
                         .font(label_style())
                         .color(p.text),
                 )
@@ -3691,7 +3747,7 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
         );
     } else {
         for (index, record) in ws.export_history.exports.iter().rev().take(4).enumerate() {
-            let path = ws.project_dir.join(&record.path);
+            let output_path = record.resolved_output_path();
             let meta = format!(
                 "{} · {} · {} fps · {:.1} s · {}",
                 record.quality.label(),
@@ -3700,59 +3756,60 @@ fn export_dialog(state: &AppState, ws: &WorkspaceState, k: &Kit, p: &Palette, la
                 record.duration_seconds,
                 format_bytes(record.size_bytes)
             );
-            history = history.child(
-                row()
-                    .key(format!("export-history-row-{index}"))
-                    .w_full()
-                    .items_center()
-                    .gap(8.0)
-                    .padding(8.0)
-                    .radius(radius::SM)
-                    .fill(p.surface_raised)
-                    .border(1.0, p.border)
-                    .child(
-                        col()
-                            .grow(1.0)
-                            .min_w(0.0)
-                            .gap(1.0)
-                            .child(
-                                text(&record.filename)
-                                    .font(
-                                        TextStyle::new(font_size::CAPTION, weight::MEDIUM)
-                                            .lh(15.0)
-                                            .mono(),
-                                    )
-                                    .color(p.text)
-                                    .truncate(),
-                            )
-                            .child(
-                                text(&meta)
-                                    .font(caption_style())
-                                    .color(p.text_muted)
-                                    .truncate(),
-                            ),
-                    )
-                    .child(
-                        widgets::icon_action(
-                            &icons::FOLDER,
-                            "Reveal export",
-                            rune_kit::IconButtonVariant::Ghost,
-                            k,
-                            move |s: &mut AppState, tx: &mut Tx| {
-                                if let Err(error) =
-                                    crate::desktop_integration::reveal_in_file_manager(tx, &path)
-                                {
-                                    s.push_toast(
-                                        ToastKind::Error,
-                                        "Could not reveal export",
-                                        Some(error.to_string()),
-                                    );
-                                }
-                            },
+            let mut row_history = row()
+                .key(format!("export-history-row-{index}"))
+                .w_full()
+                .items_center()
+                .gap(8.0)
+                .padding(8.0)
+                .radius(radius::SM)
+                .fill(p.surface_raised)
+                .border(1.0, p.border)
+                .child(
+                    col()
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .gap(1.0)
+                        .child(
+                            text(&record.filename)
+                                .font(
+                                    TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                                        .lh(15.0)
+                                        .mono(),
+                                )
+                                .color(p.text)
+                                .truncate(),
                         )
-                        .key(format!("export-history-reveal-{index}")),
-                    ),
-            );
+                        .child(
+                            text(&meta)
+                                .font(caption_style())
+                                .color(p.text_muted)
+                                .truncate(),
+                        ),
+                );
+            if let Some(path) = output_path {
+                row_history = row_history.child(
+                    widgets::icon_action(
+                        &icons::FOLDER,
+                        "Reveal export",
+                        rune_kit::IconButtonVariant::Ghost,
+                        k,
+                        move |s: &mut AppState, tx: &mut Tx| {
+                            if let Err(error) =
+                                crate::desktop_integration::reveal_in_file_manager(tx, &path)
+                            {
+                                s.push_toast(
+                                    ToastKind::Error,
+                                    "Could not reveal export",
+                                    Some(error.to_string()),
+                                );
+                            }
+                        },
+                    )
+                    .key(format!("export-history-reveal-{index}")),
+                );
+            }
+            history = history.child(row_history);
         }
     }
     body = body.child(history);

@@ -319,6 +319,10 @@ fn p6_voices_screen_states_search_default_remove_and_setup_wiring() {
     pump(&mut rt);
     assert!(has_key(&rt, "settings-voice"));
     assert!(has_text(&rt, "28 English voices"));
+    rt.wheel(700.0, 500.0, -200.0);
+    for _ in 0..3 {
+        pump(&mut rt);
+    }
     rt.click("settings-manage-voices");
     pump(&mut rt);
     assert_eq!(rt.state.screen, Screen::Voices);
