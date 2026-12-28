@@ -21,6 +21,10 @@ pub struct AgentPrefs {
     pub model: Option<String>,
     pub session_id: Option<String>,
     pub updated_at: Option<String>,
+    /// Whether Framekit base guidance has been delivered to the session.
+    pub guidance_sent: Option<bool>,
+    /// SHA-256 of the base guidance last delivered, so updated guidance resends once.
+    pub guidance_fingerprint: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -162,9 +166,16 @@ mod tests {
             model: Some("model-pro".into()),
             session_id: Some("sess_1".into()),
             updated_at: Some("2026-12-23T10:00:00Z".into()),
+            guidance_sent: Some(true),
+            guidance_fingerprint: Some("abc123".into()),
         };
         write_agent_prefs(&root, &prefs).expect("write");
         assert_eq!(load_agent_prefs(&root), Some(prefs.clone()));
+        let raw: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(agent_meta_path(&root)).expect("agent meta"))
+                .expect("json");
+        assert_eq!(raw["guidanceSent"], true);
+        assert_eq!(raw["guidanceFingerprint"], "abc123");
         let events = [
             r#"{"type":"user_prompt","text":"Hi","attachments":[]}"#,
             r#"{"type":"message_chunk","role":"assistant","text":"Hello"}"#,

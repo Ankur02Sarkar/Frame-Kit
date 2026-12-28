@@ -33,7 +33,7 @@ import {
   parseAgentContext,
   wrapContextNote,
 } from "./context.ts";
-import { loadGuidance, wrapGuidance } from "./guidance.ts";
+import { guidanceFingerprint, loadGuidance, wrapGuidance } from "./guidance.ts";
 import type { SpawnPlan } from "./harness.ts";
 import { redactUnknown } from "./redact.ts";
 import type {
@@ -92,6 +92,7 @@ export interface AgentMeta {
   sessionId: string;
   updatedAt: string;
   guidanceSent?: boolean;
+  guidanceFingerprint?: string | null;
   contextFingerprint?: string | null;
   contextSnapshot?: ContextSnapshot | null;
 }
@@ -114,6 +115,10 @@ export function readAgentMeta(projectDir: string): AgentMeta | null {
       sessionId: parsed.sessionId,
       updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
       guidanceSent: parsed.guidanceSent === true,
+      guidanceFingerprint:
+        typeof parsed.guidanceFingerprint === "string"
+          ? parsed.guidanceFingerprint
+          : null,
       contextFingerprint:
         typeof parsed.contextFingerprint === "string"
           ? parsed.contextFingerprint
@@ -196,6 +201,7 @@ export class AgentSession {
   configOptions: ConfigOption[];
   promptCapabilities: PromptCapabilities;
   guidanceSent = false;
+  guidanceFingerprint: string | null = null;
   contextFingerprint: string | null = null;
   contextSnapshot: ContextSnapshot | null = null;
   contextResend = false;
@@ -224,6 +230,7 @@ export class AgentSession {
     systemGuidance: string;
     systemPromptNative: boolean;
     guidanceSent: boolean;
+    guidanceFingerprint: string | null;
     contextFingerprint: string | null;
     contextSnapshot: ContextSnapshot | null;
   }) {
@@ -240,6 +247,7 @@ export class AgentSession {
     this.systemGuidance = args.systemGuidance;
     this.systemPromptNative = args.systemPromptNative;
     this.guidanceSent = args.guidanceSent;
+    this.guidanceFingerprint = args.guidanceFingerprint;
     this.contextFingerprint = args.contextFingerprint;
     this.contextSnapshot = args.contextSnapshot;
   }
@@ -267,6 +275,7 @@ export class AgentSession {
       sessionId: this.sessionId,
       updatedAt: new Date().toISOString(),
       guidanceSent: this.guidanceSent,
+      guidanceFingerprint: this.guidanceFingerprint,
       contextFingerprint: this.contextFingerprint,
       contextSnapshot: this.contextSnapshot,
     });
@@ -495,9 +504,15 @@ export class AgentSession {
       );
     }
     const blocks: PromptBlock[] = [];
-    if (!this.systemPromptNative && !this.guidanceSent) {
+    const currentGuidanceFingerprint = guidanceFingerprint(guidance);
+    if (
+      !this.systemPromptNative &&
+      (!this.guidanceSent ||
+        this.guidanceFingerprint !== currentGuidanceFingerprint)
+    ) {
       blocks.push({ type: "text", text: wrapGuidance(guidance) });
       this.guidanceSent = true;
+      this.guidanceFingerprint = currentGuidanceFingerprint;
       this.persistMeta();
     }
     const context = parseAgentContext(contextRaw);
@@ -856,15 +871,17 @@ export class SessionManager {
       const systemPromptSupported =
         sessionCapabilities.systemPrompt !== undefined &&
         sessionCapabilities.systemPrompt !== null;
-      const systemPromptRequest =
-        systemPromptSupported && this.guidanceText.trim().length > 0
-          ? {
-              systemPrompt: {
-                mode: "append",
-                content: [{ type: "text", text: this.guidanceText }],
-              },
-            }
-          : {};
+      const guidanceDeliveredNatively =
+        systemPromptSupported && this.guidanceText.trim().length > 0;
+      const currentGuidanceFingerprint = guidanceFingerprint(this.guidanceText);
+      const systemPromptRequest = guidanceDeliveredNatively
+        ? {
+            systemPrompt: {
+              mode: "append",
+              content: [{ type: "text", text: this.guidanceText }],
+            },
+          }
+        : {};
       const promptCapabilitiesRaw = (capabilities.promptCapabilities ??
         {}) as Record<string, unknown>;
       const promptCapabilities: PromptCapabilities = {
@@ -955,7 +972,12 @@ export class SessionManager {
         displayCommand: params.plan.displayCommand,
         systemGuidance: this.guidanceText,
         systemPromptNative: systemPromptSupported,
-        guidanceSent: matchingMeta?.guidanceSent ?? false,
+        guidanceSent: guidanceDeliveredNatively
+          ? true
+          : (matchingMeta?.guidanceSent ?? false),
+        guidanceFingerprint: guidanceDeliveredNatively
+          ? currentGuidanceFingerprint
+          : (matchingMeta?.guidanceFingerprint ?? null),
         contextFingerprint: matchingMeta?.contextFingerprint ?? null,
         contextSnapshot: matchingMeta?.contextSnapshot ?? null,
       });

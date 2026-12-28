@@ -100,6 +100,21 @@ export interface AgentContextPayload {
   block: string;
 }
 
+/** Escapes untrusted values in `<framekit_context>` blocks and notes. */
+export function escapeContextValue(value: string): string {
+  return value.replace(/[&<>"']/g, (char) =>
+    char === "&"
+      ? "&amp;"
+      : char === "<"
+        ? "&lt;"
+        : char === ">"
+          ? "&gt;"
+          : char === '"'
+            ? "&quot;"
+            : "&apos;",
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -144,9 +159,9 @@ export function selectionSummary(
 ): string {
   if (selection === null) return "none";
   if (typeof selection === "string") {
-    return selection.trim() ? selection : "none";
+    return selection.trim() ? escapeContextValue(selection) : "none";
   }
-  const playhead = `playhead ${selection.timecode} (${selection.playheadSeconds} s, frame ${selection.playheadFrame})`;
+  const playhead = `playhead ${escapeContextValue(selection.timecode)} (${selection.playheadSeconds} s, frame ${selection.playheadFrame})`;
   if (selection.kind === "clip") {
     const clipId = selection.clipId ?? "?";
     const label = selection.label ?? clipId;
@@ -159,12 +174,16 @@ export function selectionSummary(
       typeof selection.sourceIn === "number" && selection.sourceIn > 0.0005
         ? `, source in ${selection.sourceIn} s`
         : "";
-    const src = selection.src ? `, file ${selection.src}` : "";
-    const selector = selection.selector
-      ? `, selector ${selection.selector}`
+    const src = selection.src
+      ? `, file ${escapeContextValue(selection.src)}`
       : "";
-    const hfId = selection.hfId ? `, data-hf-id ${selection.hfId}` : "";
-    return `clip ${clipId} "${label}" (${kind}, track ${track}, ${start}–${end} s${sourceIn}${src}${selector}${hfId}); ${playhead}`;
+    const selector = selection.selector
+      ? `, selector ${escapeContextValue(selection.selector)}`
+      : "";
+    const hfId = selection.hfId
+      ? `, data-hf-id ${escapeContextValue(selection.hfId)}`
+      : "";
+    return `clip ${escapeContextValue(clipId)} "${escapeContextValue(label)}" (${escapeContextValue(kind)}, track ${track}, ${start}–${end} s${sourceIn}${src}${selector}${hfId}); ${playhead}`;
   }
   return `timecode ${playhead}`;
 }
@@ -317,37 +336,40 @@ export function parseAgentContext(raw: unknown): AgentContextPayload | null {
 }
 
 export function renderContextBlock(snapshot: ContextSnapshot): string {
+  const esc = escapeContextValue;
   const lines: string[] = ["<framekit_context>"];
   lines.push(
-    `Project: ${snapshot.name} (${snapshot.aspect}, ${snapshot.width}x${snapshot.height}, ${snapshot.fps} fps, ${snapshot.duration} s)`,
+    `Project: ${esc(snapshot.name)} (${esc(snapshot.aspect)}, ${snapshot.width}x${snapshot.height}, ${snapshot.fps} fps, ${snapshot.duration} s)`,
   );
   lines.push(
     "Files: AGENTS.md (project brief), design.md (style brief), index.html (root composition)",
   );
   if (snapshot.template) {
     lines.push(
-      `Template: ${snapshot.template.name} (${snapshot.template.id} v${snapshot.template.version}) — preserve these values unless the user asks to change them:`,
+      `Template: ${esc(snapshot.template.name)} (${esc(snapshot.template.id)} v${esc(snapshot.template.version)}) — preserve these values unless the user asks to change them:`,
     );
     for (const value of snapshot.template.values) {
-      lines.push(`- ${value.label} (${value.id}): ${value.value}`);
+      lines.push(
+        `- ${esc(value.label)} (${esc(value.id)}): ${esc(value.value)}`,
+      );
     }
   }
   lines.push(
     "Active skills (call `framekit skill get <uid>` for the full instructions):",
   );
   for (const skill of snapshot.skills) {
-    const version = skill.version ? ` v${skill.version}` : "";
+    const version = skill.version ? ` v${esc(skill.version)}` : "";
     lines.push(
-      `- ${skill.uid} — ${skill.title}${version} · ${skill.description}`,
+      `- ${esc(skill.uid)} — ${esc(skill.title)}${version} · ${esc(skill.description)}`,
     );
   }
   lines.push(
     "Mandatory: every video task must load `framekit/hyperframes` first (plus any relevant HyperFrames sibling skills) with `framekit skill get <uid>` before writing or editing composition HTML.",
   );
   if (snapshot.tts.installed) {
-    const engine = snapshot.tts.engine ?? "Kokoro-82M q8";
+    const engine = esc(snapshot.tts.engine ?? "Kokoro-82M q8");
     const voice = snapshot.tts.defaultVoice
-      ? `${snapshot.tts.defaultVoice}${snapshot.tts.voiceName ? ` (${snapshot.tts.voiceName})` : ""}`
+      ? `${esc(snapshot.tts.defaultVoice)}${snapshot.tts.voiceName ? ` (${esc(snapshot.tts.voiceName)})` : ""}`
       : "no default voice";
     const voices =
       typeof snapshot.tts.voicesCount === "number"
@@ -359,7 +381,7 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
     );
   } else {
     lines.push(
-      `TTS: Not installed (${snapshot.tts.status}). Do not promise voiceovers; tell the user to install Kokoro in Voices.`,
+      `TTS: Not installed (${esc(snapshot.tts.status)}). Do not promise voiceovers; tell the user to install Kokoro in Voices.`,
     );
   }
   if (snapshot.audio.length > 0) {
@@ -371,13 +393,13 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
         file.durationSeconds !== null
           ? ` · ${file.durationSeconds.toFixed(1)} s`
           : "";
-      const origin = file.origin ? `, ${file.origin}` : "";
-      let line = `- ${file.file} (${file.kind}${duration}${origin})`;
+      const origin = file.origin ? `, ${esc(file.origin)}` : "";
+      let line = `- ${esc(file.file)} (${esc(file.kind)}${duration}${origin})`;
       if (file.clips.length > 0) {
         const clips = file.clips
           .map((clip) => {
             const parts = [
-              `${clip.id} start ${clip.start} s`,
+              `${esc(clip.id)} start ${clip.start} s`,
               `duration ${clip.duration} s`,
             ];
             if (clip.sourceIn > 0.0005)
@@ -403,7 +425,7 @@ export function renderContextBlock(snapshot: ContextSnapshot): string {
     lines.push("References:");
     for (const reference of snapshot.references) {
       lines.push(
-        `- ${reference.path} (${reference.kind}, ${reference.sizeBytes} bytes)`,
+        `- ${esc(reference.path)} (${esc(reference.kind)}, ${reference.sizeBytes} bytes)`,
       );
     }
   }
@@ -417,9 +439,10 @@ export function contextChangeLines(
   previous: ContextSnapshot,
   next: ContextSnapshot,
 ): string[] {
+  const esc = escapeContextValue;
   const lines: string[] = [];
   if (previous.name !== next.name) {
-    lines.push(`Project renamed: ${previous.name} → ${next.name}`);
+    lines.push(`Project renamed: ${esc(previous.name)} → ${esc(next.name)}`);
   }
   if (
     previous.aspect !== next.aspect ||
@@ -429,7 +452,7 @@ export function contextChangeLines(
     Math.abs(previous.duration - next.duration) > 0.001
   ) {
     lines.push(
-      `Project settings: ${previous.aspect} ${previous.width}x${previous.height} ${previous.fps} fps ${previous.duration} s → ${next.aspect} ${next.width}x${next.height} ${next.fps} fps ${next.duration} s`,
+      `Project settings: ${esc(previous.aspect)} ${previous.width}x${previous.height} ${previous.fps} fps ${previous.duration} s → ${esc(next.aspect)} ${next.width}x${next.height} ${next.fps} fps ${next.duration} s`,
     );
   }
   const prevSkills = new Map(
@@ -438,9 +461,10 @@ export function contextChangeLines(
   const nextSkills = new Map(next.skills.map((skill) => [skill.uid, skill]));
   const added = [...nextSkills.keys()].filter((uid) => !prevSkills.has(uid));
   const removed = [...prevSkills.keys()].filter((uid) => !nextSkills.has(uid));
-  if (added.length > 0) lines.push(`Skills enabled: ${added.join(", ")}`);
+  if (added.length > 0)
+    lines.push(`Skills enabled: ${added.map(esc).join(", ")}`);
   if (removed.length > 0) {
-    lines.push(`Skills disabled/removed: ${removed.join(", ")}`);
+    lines.push(`Skills disabled/removed: ${removed.map(esc).join(", ")}`);
   }
   for (const [uid, skill] of nextSkills) {
     const old = prevSkills.get(uid);
@@ -450,25 +474,31 @@ export function contextChangeLines(
         old.version !== skill.version ||
         old.title !== skill.title)
     ) {
-      lines.push(`Skill updated: ${uid}`);
+      lines.push(`Skill updated: ${esc(uid)}`);
     }
   }
   if (previous.tts.installed !== next.tts.installed) {
     lines.push(
-      `TTS: ${previous.tts.installed ? "installed" : "not installed"} → ${next.tts.installed ? (next.tts.defaultVoice ?? "installed") : "not installed"}`,
+      `TTS: ${previous.tts.installed ? "installed" : "not installed"} → ${next.tts.installed ? esc(next.tts.defaultVoice ?? "installed") : "not installed"}`,
     );
   } else if (previous.tts.defaultVoice !== next.tts.defaultVoice) {
     lines.push(
-      `TTS default voice: ${previous.tts.defaultVoice ?? "none"} → ${next.tts.defaultVoice ?? "none"}`,
+      `TTS default voice: ${esc(previous.tts.defaultVoice ?? "none")} → ${esc(next.tts.defaultVoice ?? "none")}`,
     );
   } else if (previous.tts.status !== next.tts.status) {
-    lines.push(`TTS status: ${previous.tts.status} → ${next.tts.status}`);
+    lines.push(
+      `TTS status: ${esc(previous.tts.status)} → ${esc(next.tts.status)}`,
+    );
   }
   const prevRefs = previous.references.map((reference) => reference.path);
   const nextRefs = next.references.map((reference) => reference.path);
   if (prevRefs.join("\n") !== nextRefs.join("\n")) {
-    const addedRefs = nextRefs.filter((path) => !prevRefs.includes(path));
-    const removedRefs = prevRefs.filter((path) => !nextRefs.includes(path));
+    const addedRefs = nextRefs
+      .filter((path) => !prevRefs.includes(path))
+      .map(esc);
+    const removedRefs = prevRefs
+      .filter((path) => !nextRefs.includes(path))
+      .map(esc);
     if (addedRefs.length > 0) {
       lines.push(`References added: ${addedRefs.join(", ")}`);
     }
@@ -481,10 +511,10 @@ export function contextChangeLines(
     const nextFiles = new Map(next.audio.map((file) => [file.file, file]));
     for (const [file, entry] of nextFiles) {
       if (!prevFiles.has(file))
-        lines.push(`Audio added: ${file} (${entry.kind})`);
+        lines.push(`Audio added: ${esc(file)} (${esc(entry.kind)})`);
     }
     for (const file of prevFiles.keys()) {
-      if (!nextFiles.has(file)) lines.push(`Audio removed: ${file}`);
+      if (!nextFiles.has(file)) lines.push(`Audio removed: ${esc(file)}`);
     }
     for (const [file, nextFile] of nextFiles) {
       const prevFile = prevFiles.get(file);
@@ -494,18 +524,18 @@ export function contextChangeLines(
         prevFile.kind !== nextFile.kind ||
         prevFile.origin !== nextFile.origin
       ) {
-        lines.push(`Audio file updated: ${file} (${nextFile.kind})`);
+        lines.push(`Audio file updated: ${esc(file)} (${esc(nextFile.kind)})`);
       }
       const prevClips = new Map(prevFile.clips.map((clip) => [clip.id, clip]));
       const nextClips = new Map(nextFile.clips.map((clip) => [clip.id, clip]));
       for (const [id, clip] of nextClips) {
         if (!prevClips.has(id))
           lines.push(
-            `Audio clip added: ${id} (${nextFile.kind}) at ${clip.start} s`,
+            `Audio clip added: ${esc(id)} (${esc(nextFile.kind)}) at ${clip.start} s`,
           );
       }
       for (const id of prevClips.keys()) {
-        if (!nextClips.has(id)) lines.push(`Audio clip removed: ${id}`);
+        if (!nextClips.has(id)) lines.push(`Audio clip removed: ${esc(id)}`);
       }
       for (const [id, clip] of nextClips) {
         const old = prevClips.get(id);
@@ -526,7 +556,7 @@ export function contextChangeLines(
         if (old.trackIndex !== clip.trackIndex)
           changes.push(`lane ${old.trackIndex} → ${clip.trackIndex}`);
         if (changes.length > 0)
-          lines.push(`Audio clip updated: ${id} (${changes.join(", ")})`);
+          lines.push(`Audio clip updated: ${esc(id)} (${changes.join(", ")})`);
       }
     }
   }
@@ -545,7 +575,7 @@ export function contextChangeLines(
         prevTemplate.version !== nextTemplate.version
       ) {
         lines.push(
-          `Template: ${prevTemplate.name} (${prevTemplate.id}) → ${nextTemplate.name} (${nextTemplate.id})`,
+          `Template: ${esc(prevTemplate.name)} (${esc(prevTemplate.id)}) → ${esc(nextTemplate.name)} (${esc(nextTemplate.id)})`,
         );
       }
       for (const value of nextTemplate.values) {
@@ -554,25 +584,29 @@ export function contextChangeLines(
         );
         if (!oldValue) {
           lines.push(
-            `Template value added ${value.label} (${value.id}): ${value.value}`,
+            `Template value added ${esc(value.label)} (${esc(value.id)}): ${esc(value.value)}`,
           );
         } else if (oldValue.value !== value.value) {
           lines.push(
-            `Template value ${value.label} (${value.id}): ${oldValue.value} → ${value.value}`,
+            `Template value ${esc(value.label)} (${esc(value.id)}): ${esc(oldValue.value)} → ${esc(value.value)}`,
           );
         }
       }
       for (const oldValue of prevTemplate.values) {
         if (!nextTemplate.values.some((item) => item.id === oldValue.id)) {
           lines.push(
-            `Template value removed ${oldValue.label} (${oldValue.id})`,
+            `Template value removed ${esc(oldValue.label)} (${esc(oldValue.id)})`,
           );
         }
       }
     } else if (!prevTemplate && nextTemplate) {
-      lines.push(`Template: ${nextTemplate.name} (${nextTemplate.id})`);
+      lines.push(
+        `Template: ${esc(nextTemplate.name)} (${esc(nextTemplate.id)})`,
+      );
     } else if (prevTemplate && !nextTemplate) {
-      lines.push(`Template removed: ${prevTemplate.name} (${prevTemplate.id})`);
+      lines.push(
+        `Template removed: ${esc(prevTemplate.name)} (${esc(prevTemplate.id)})`,
+      );
     }
   }
   return lines;

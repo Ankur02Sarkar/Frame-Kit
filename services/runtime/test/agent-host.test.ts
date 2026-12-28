@@ -28,6 +28,7 @@ import {
   normalizeChoices,
   normalizeConfigOptions,
 } from "../src/agent/catalog.ts";
+import { guidanceFingerprint } from "../src/agent/guidance.ts";
 import {
   buildSpawnPlan,
   HARNESSES,
@@ -1768,8 +1769,16 @@ test("context block is sent once, change notes only on changes, compaction resen
 
     const meta = JSON.parse(
       readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
-    ) as { guidanceSent?: boolean; contextFingerprint?: string };
+    ) as {
+      guidanceSent?: boolean;
+      guidanceFingerprint?: string;
+      contextFingerprint?: string;
+    };
     assert.equal(meta.guidanceSent, true);
+    assert.equal(
+      meta.guidanceFingerprint,
+      guidanceFingerprint("Guide: load framekit/hyperframes first."),
+    );
     assert.equal(meta.contextFingerprint, ctx2.fingerprint);
 
     // Resume the same agent session: told state persists, so nothing is repeated.
@@ -1865,6 +1874,270 @@ test("harnesses advertising sessionCapabilities.systemPrompt receive native inst
     assert.ok(texts.some((text) => text.startsWith("<framekit_context>")));
   } finally {
     client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("restored session resends updated base guidance once when guidance changes", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-guidance-v2-"));
+  const receivedPath = join(root, "received.jsonl");
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_RECEIVED_FILE: receivedPath },
+  });
+  const project = makeProject(root);
+  writeFileSync(
+    join(project, "index.html"),
+    "<html><body>Guidance</body></html>",
+  );
+  const guidancePath = join(root, "guidance.md");
+  const guidanceV1 = "Guidance v1: stay inside this project.";
+  const guidanceV2 = "Guidance v2: new scope and confidentiality rules.";
+  writeFileSync(guidancePath, guidanceV1);
+  let firstClient: Client | null = null;
+  let secondClient: Client | null = null;
+  try {
+    firstClient = new Client();
+    await firstClient.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const opened = await openOpencode(firstClient, project);
+    const sessionId = opened.sessionId;
+    await firstClient.request("session.prompt", {
+      sessionId,
+      text: "[compact]",
+    });
+    let prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    let texts = promptTexts(prompts[0]);
+    assert.ok(texts[0].startsWith(`<framekit_instructions>\n${guidanceV1}`));
+    assert.equal(texts[1], "[compact]");
+    let meta = JSON.parse(
+      readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
+    ) as { guidanceSent?: boolean; guidanceFingerprint?: string };
+    assert.equal(meta.guidanceSent, true);
+    assert.equal(meta.guidanceFingerprint, guidanceFingerprint(guidanceV1));
+    await firstClient.request("session.close", { sessionId });
+    firstClient.close();
+    firstClient = null;
+
+    // App restarted with updated base guidance: resume sends it once, then stops.
+    writeFileSync(guidancePath, guidanceV2);
+    secondClient = new Client();
+    await secondClient.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const resumed = await openOpencode(secondClient, project, {
+      resumeSessionId: sessionId,
+    });
+    assert.equal(resumed.resumed, true);
+    await secondClient.request("session.prompt", {
+      sessionId: resumed.sessionId,
+      text: "[compact]",
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[1]);
+    assert.ok(
+      texts[0].startsWith(`<framekit_instructions>\n${guidanceV2}`),
+      "updated guidance should be resent once on the next prompt",
+    );
+    assert.equal(texts[1], "[compact]");
+    meta = JSON.parse(
+      readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
+    ) as { guidanceSent?: boolean; guidanceFingerprint?: string };
+    assert.equal(meta.guidanceFingerprint, guidanceFingerprint(guidanceV2));
+
+    await secondClient.request("session.prompt", {
+      sessionId: resumed.sessionId,
+      text: "[compact]",
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[2]);
+    assert.deepEqual(
+      texts,
+      ["[compact]"],
+      "guidance resends only once per change",
+    );
+  } finally {
+    firstClient?.close();
+    secondClient?.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("legacy guidanceSent metadata without fingerprint resends current guidance once", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-guidance-legacy-"));
+  const receivedPath = join(root, "received.jsonl");
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_RECEIVED_FILE: receivedPath },
+  });
+  const project = makeProject(root);
+  const guidancePath = join(root, "guidance.md");
+  const current = "Current hardened guidance.";
+  writeFileSync(guidancePath, current);
+  // Simulate metadata written before guidance fingerprints existed.
+  mkdirSync(join(project, ".framekit"), { recursive: true });
+  writeFileSync(
+    join(project, ".framekit", "agent.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      harness: "opencode",
+      model: null,
+      sessionId: "sess_legacy",
+      updatedAt: "2026-12-23T10:00:00Z",
+      guidanceSent: true,
+      contextFingerprint: null,
+      contextSnapshot: null,
+    }),
+  );
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const resumed = await openOpencode(client, project, {
+      resumeSessionId: "sess_legacy",
+    });
+    assert.equal(resumed.resumed, true);
+    await client.request("session.prompt", {
+      sessionId: resumed.sessionId,
+      text: "[compact]",
+    });
+    let prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    let texts = promptTexts(prompts[0]);
+    assert.ok(texts[0].startsWith(`<framekit_instructions>\n${current}`));
+    assert.equal(texts[1], "[compact]");
+    const meta = JSON.parse(
+      readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
+    ) as { guidanceFingerprint?: string };
+    assert.equal(meta.guidanceFingerprint, guidanceFingerprint(current));
+
+    await client.request("session.prompt", {
+      sessionId: resumed.sessionId,
+      text: "[compact]",
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[1]);
+    assert.deepEqual(texts, ["[compact]"]);
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("native system prompt receives updated guidance on resumed session load without injected blocks", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-guidance-native-"));
+  const receivedPath = join(root, "received.jsonl");
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_RECEIVED_FILE: receivedPath, FAKE_SYSTEM_PROMPT: "1" },
+  });
+  const project = makeProject(root);
+  const guidancePath = join(root, "guidance.md");
+  const guidanceV1 = "Native guidance v1.";
+  const guidanceV2 = "Native guidance v2.";
+  writeFileSync(guidancePath, guidanceV1);
+  let firstClient: Client | null = null;
+  let secondClient: Client | null = null;
+  try {
+    firstClient = new Client();
+    await firstClient.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const opened = (await openOpencode(firstClient, project)) as {
+      sessionId: string;
+      systemPromptMode?: string;
+    };
+    assert.equal(opened.systemPromptMode, "native");
+    const newEntry = receivedEntries(receivedPath).find(
+      (entry) => entry.method === "session/new",
+    );
+    let systemPrompt = newEntry?.systemPrompt as {
+      mode: string;
+      content: Array<{ type: string; text: string }>;
+    };
+    assert.equal(systemPrompt.content[0].text, guidanceV1);
+    await firstClient.request("session.prompt", {
+      sessionId: opened.sessionId,
+      text: "[compact]",
+    });
+    let prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    let texts = promptTexts(prompts[0]);
+    assert.ok(!texts.some((text) => text.includes("<framekit_instructions>")));
+    let meta = JSON.parse(
+      readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
+    ) as { guidanceSent?: boolean; guidanceFingerprint?: string };
+    assert.equal(meta.guidanceFingerprint, guidanceFingerprint(guidanceV1));
+    await firstClient.request("session.close", { sessionId: opened.sessionId });
+    firstClient.close();
+    firstClient = null;
+
+    writeFileSync(guidancePath, guidanceV2);
+    secondClient = new Client();
+    await secondClient.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const resumed = await openOpencode(secondClient, project, {
+      resumeSessionId: opened.sessionId,
+    });
+    assert.equal(resumed.resumed, true);
+    const loadEntry = receivedEntries(receivedPath)
+      .filter((entry) => entry.method === "session/load")
+      .at(-1);
+    systemPrompt = loadEntry?.systemPrompt as {
+      mode: string;
+      content: Array<{ type: string; text: string }>;
+    };
+    assert.equal(systemPrompt.mode, "append");
+    assert.equal(systemPrompt.content[0].text, guidanceV2);
+    await secondClient.request("session.prompt", {
+      sessionId: resumed.sessionId,
+      text: "[compact]",
+    });
+    prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    texts = promptTexts(prompts[1]);
+    assert.deepEqual(texts, ["[compact]"]);
+    meta = JSON.parse(
+      readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
+    ) as { guidanceFingerprint?: string };
+    assert.equal(meta.guidanceFingerprint, guidanceFingerprint(guidanceV2));
+  } finally {
+    firstClient?.close();
+    secondClient?.close();
     rmSync(root, { recursive: true, force: true });
   }
 });

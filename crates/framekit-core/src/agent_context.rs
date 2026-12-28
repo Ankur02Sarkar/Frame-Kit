@@ -15,6 +15,23 @@ use crate::templates::{TemplateVariableType, format_value_for_context, load_temp
 
 pub const CONTEXT_VERSION: u32 = 1;
 
+/// Escapes an untrusted value interpolated into `<framekit_context>` or
+/// `<framekit_context_note>` text so content cannot close tags or forge markup.
+pub fn escape_context_value(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for ch in value.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextSkill {
@@ -110,9 +127,27 @@ impl ContextSelection {
     }
 
     pub fn summary(&self) -> String {
+        self.selection_summary(false)
+    }
+
+    /// Escaped variant for context blocks and notes.
+    pub fn summary_escaped(&self) -> String {
+        self.selection_summary(true)
+    }
+
+    fn selection_summary(&self, escape: bool) -> String {
+        let esc = |value: &str| {
+            if escape {
+                escape_context_value(value)
+            } else {
+                value.to_string()
+            }
+        };
         let playhead = format!(
             "playhead {} ({} s, frame {})",
-            self.timecode, self.playhead_seconds, self.playhead_frame
+            esc(&self.timecode),
+            self.playhead_seconds,
+            self.playhead_frame
         );
         if self.kind == "clip" {
             let clip_id = self.clip_id.as_deref().unwrap_or("?");
@@ -129,20 +164,23 @@ impl ContextSelection {
             let file = self
                 .src
                 .as_deref()
-                .map(|value| format!(", file {value}"))
+                .map(|value| format!(", file {}", esc(value)))
                 .unwrap_or_default();
             let selector = self
                 .selector
                 .as_deref()
-                .map(|value| format!(", selector {value}"))
+                .map(|value| format!(", selector {}", esc(value)))
                 .unwrap_or_default();
             let hf_id = self
                 .hf_id
                 .as_deref()
-                .map(|value| format!(", data-hf-id {value}"))
+                .map(|value| format!(", data-hf-id {}", esc(value)))
                 .unwrap_or_default();
             format!(
-                "clip {clip_id} \"{label}\" ({kind}, track {track}, {}–{} s{source}{file}{selector}{hf_id}); {playhead}",
+                "clip {} \"{}\" ({}, track {track}, {}–{} s{source}{file}{selector}{hf_id}); {playhead}",
+                esc(clip_id),
+                esc(label),
+                esc(kind),
                 crate::audio_clip::format_seconds(start),
                 crate::audio_clip::format_seconds(end)
             )
@@ -395,12 +433,13 @@ fn collect_audio(project_dir: &Path) -> Vec<ContextAudioFile> {
 }
 
 pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
+    let esc = escape_context_value;
     let mut out = String::new();
     out.push_str("<framekit_context>\n");
     out.push_str(&format!(
         "Project: {} ({}, {}x{}, {} fps, {} s)\n",
-        snapshot.name,
-        snapshot.aspect,
+        esc(&snapshot.name),
+        esc(&snapshot.aspect),
         snapshot.width,
         snapshot.height,
         snapshot.fps,
@@ -410,12 +449,16 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
     if let Some(template) = &snapshot.template {
         out.push_str(&format!(
             "Template: {} ({} v{}) — preserve these values unless the user asks to change them:\n",
-            template.name, template.id, template.version
+            esc(&template.name),
+            esc(&template.id),
+            esc(&template.version)
         ));
         for value in &template.values {
             out.push_str(&format!(
                 "- {} ({}): {}\n",
-                value.label, value.id, value.value
+                esc(&value.label),
+                esc(&value.id),
+                esc(&value.value)
             ));
         }
     }
@@ -424,24 +467,23 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
         let version = skill
             .version
             .as_ref()
-            .map(|value| format!(" v{value}"))
+            .map(|value| format!(" v{}", esc(value)))
             .unwrap_or_default();
         out.push_str(&format!(
             "- {} — {}{} · {}\n",
-            skill.uid, skill.title, version, skill.description
+            esc(&skill.uid),
+            esc(&skill.title),
+            version,
+            esc(&skill.description)
         ));
     }
     out.push_str(SkillCatalogue::policy_line());
     out.push('\n');
     if snapshot.tts.installed {
-        let engine = snapshot
-            .tts
-            .engine
-            .clone()
-            .unwrap_or_else(|| "Kokoro-82M q8".into());
+        let engine = esc(snapshot.tts.engine.as_deref().unwrap_or("Kokoro-82M q8"));
         let voice = match (&snapshot.tts.default_voice, &snapshot.tts.voice_name) {
-            (Some(id), Some(name)) => format!("{id} ({name})"),
-            (Some(id), None) => id.clone(),
+            (Some(id), Some(name)) => format!("{} ({})", esc(id), esc(name)),
+            (Some(id), None) => esc(id),
             (None, _) => "no default voice".into(),
         };
         let voices = snapshot
@@ -458,7 +500,7 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
     } else {
         out.push_str(&format!(
             "TTS: Not installed ({}). Do not promise voiceovers; tell the user to install Kokoro in Voices.\n",
-            snapshot.tts.status
+            esc(&snapshot.tts.status)
         ));
     }
     if !snapshot.audio.is_empty() {
@@ -473,9 +515,15 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
             let origin = if file.origin.is_empty() {
                 String::new()
             } else {
-                format!(", {}", file.origin)
+                format!(", {}", esc(&file.origin))
             };
-            let mut line = format!("- {} ({}{}{})", file.file, file.kind, duration, origin);
+            let mut line = format!(
+                "- {} ({}{}{})",
+                esc(&file.file),
+                esc(&file.kind),
+                duration,
+                origin
+            );
             if !file.clips.is_empty() {
                 let clips = file
                     .clips
@@ -484,7 +532,7 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
                         let mut parts = vec![
                             format!(
                                 "{} start {} s",
-                                clip.id,
+                                esc(&clip.id),
                                 crate::audio_clip::format_seconds(clip.start)
                             ),
                             format!(
@@ -525,13 +573,18 @@ pub fn render_context_block(snapshot: &ContextSnapshot) -> String {
         for reference in &snapshot.references {
             out.push_str(&format!(
                 "- {} ({}, {} bytes)\n",
-                reference.path, reference.kind, reference.size_bytes
+                esc(&reference.path),
+                esc(&reference.kind),
+                reference.size_bytes
             ));
         }
     }
     match &snapshot.selection {
         Some(selection) => {
-            out.push_str(&format!("Timeline selection: {}\n", selection.summary()));
+            out.push_str(&format!(
+                "Timeline selection: {}\n",
+                selection.summary_escaped()
+            ));
         }
         None => out.push_str("Timeline selection: none\n"),
     }
@@ -656,11 +709,13 @@ pub struct ContextDiff {
 
 /// Human-readable change lines between two snapshots; used by tests and the desktop preview.
 pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> ContextDiff {
+    let esc = escape_context_value;
     let mut lines = Vec::new();
     if previous.name != next.name {
         lines.push(format!(
             "Project renamed: {} → {}",
-            previous.name, next.name
+            esc(&previous.name),
+            esc(&next.name)
         ));
     }
     if previous.aspect != next.aspect
@@ -671,12 +726,12 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
     {
         lines.push(format!(
             "Project settings: {} {}x{} {} fps {} s → {} {}x{} {} fps {} s",
-            previous.aspect,
+            esc(&previous.aspect),
             previous.width,
             previous.height,
             previous.fps,
             crate::scaffold::format_duration(previous.duration),
-            next.aspect,
+            esc(&next.aspect),
             next.width,
             next.height,
             next.fps,
@@ -704,10 +759,24 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
         .copied()
         .collect();
     if !added.is_empty() {
-        lines.push(format!("Skills enabled: {}", added.join(", ")));
+        lines.push(format!(
+            "Skills enabled: {}",
+            added
+                .iter()
+                .map(|uid| esc(uid))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     if !removed.is_empty() {
-        lines.push(format!("Skills disabled/removed: {}", removed.join(", ")));
+        lines.push(format!(
+            "Skills disabled/removed: {}",
+            removed
+                .iter()
+                .map(|uid| esc(uid))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     for (uid, skill) in &next_skills {
         if let Some(old) = prev_skills.get(uid)
@@ -715,7 +784,7 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                 || old.version != skill.version
                 || old.title != skill.title)
         {
-            lines.push(format!("Skill updated: {uid}"));
+            lines.push(format!("Skill updated: {}", esc(uid)));
         }
     }
     if previous.tts != next.tts {
@@ -728,21 +797,35 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                     "not installed"
                 },
                 if next.tts.installed {
-                    next.tts.default_voice.as_deref().unwrap_or("installed")
+                    next.tts
+                        .default_voice
+                        .as_deref()
+                        .map(esc)
+                        .unwrap_or_else(|| "installed".into())
                 } else {
-                    "not installed"
+                    "not installed".into()
                 }
             ));
         } else if previous.tts.default_voice != next.tts.default_voice {
             lines.push(format!(
                 "TTS default voice: {} → {}",
-                previous.tts.default_voice.as_deref().unwrap_or("none"),
-                next.tts.default_voice.as_deref().unwrap_or("none")
+                previous
+                    .tts
+                    .default_voice
+                    .as_deref()
+                    .map(esc)
+                    .unwrap_or_else(|| "none".into()),
+                next.tts
+                    .default_voice
+                    .as_deref()
+                    .map(esc)
+                    .unwrap_or_else(|| "none".into())
             ));
         } else if previous.tts.status != next.tts.status {
             lines.push(format!(
                 "TTS status: {} → {}",
-                previous.tts.status, next.tts.status
+                esc(&previous.tts.status),
+                esc(&next.tts.status)
             ));
         }
     }
@@ -757,15 +840,15 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
         .map(|reference| reference.path.as_str())
         .collect();
     if prev_refs != next_refs {
-        let added: Vec<&str> = next_refs
+        let added: Vec<String> = next_refs
             .iter()
             .filter(|path| !prev_refs.contains(path))
-            .copied()
+            .map(|path| esc(path))
             .collect();
-        let removed: Vec<&str> = prev_refs
+        let removed: Vec<String> = prev_refs
             .iter()
             .filter(|path| !next_refs.contains(path))
-            .copied()
+            .map(|path| esc(path))
             .collect();
         if !added.is_empty() {
             lines.push(format!("References added: {}", added.join(", ")));
@@ -787,12 +870,12 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
             .collect();
         for (file, entry) in &next_files {
             if !prev_files.contains_key(file) {
-                lines.push(format!("Audio added: {file} ({})", entry.kind));
+                lines.push(format!("Audio added: {} ({})", esc(file), esc(&entry.kind)));
             }
         }
         for file in prev_files.keys() {
             if !next_files.contains_key(*file) {
-                lines.push(format!("Audio removed: {file}"));
+                lines.push(format!("Audio removed: {}", esc(file)));
             }
         }
         for (file, next_file) in &next_files {
@@ -803,7 +886,11 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                 || prev_file.kind != next_file.kind
                 || prev_file.origin != next_file.origin
             {
-                lines.push(format!("Audio file updated: {file} ({})", next_file.kind));
+                lines.push(format!(
+                    "Audio file updated: {} ({})",
+                    esc(file),
+                    esc(&next_file.kind)
+                ));
             }
             let prev_clips: BTreeMap<&str, &ContextAudioClip> = prev_file
                 .clips
@@ -818,15 +905,16 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
             for (id, clip) in &next_clips {
                 if !prev_clips.contains_key(id) {
                     lines.push(format!(
-                        "Audio clip added: {id} ({}) at {} s",
-                        next_file.kind,
+                        "Audio clip added: {} ({}) at {} s",
+                        esc(id),
+                        esc(&next_file.kind),
                         crate::audio_clip::format_seconds(clip.start)
                     ));
                 }
             }
             for id in prev_clips.keys() {
                 if !next_clips.contains_key(*id) {
-                    lines.push(format!("Audio clip removed: {id}"));
+                    lines.push(format!("Audio clip removed: {}", esc(id)));
                 }
             }
             for (id, clip) in &next_clips {
@@ -873,7 +961,11 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                     changes.push(format!("lane {} → {}", old.track_index, clip.track_index));
                 }
                 if !changes.is_empty() {
-                    lines.push(format!("Audio clip updated: {id} ({})", changes.join(", ")));
+                    lines.push(format!(
+                        "Audio clip updated: {} ({})",
+                        esc(id),
+                        changes.join(", ")
+                    ));
                 }
             }
         }
@@ -882,7 +974,7 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
         let summarize = |selection: &Option<ContextSelection>| {
             selection
                 .as_ref()
-                .map(ContextSelection::summary)
+                .map(ContextSelection::summary_escaped)
                 .unwrap_or_else(|| "none".into())
         };
         lines.push(format!(
@@ -897,7 +989,10 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                 if old.id != new.id || old.name != new.name || old.version != new.version {
                     lines.push(format!(
                         "Template: {} ({}) → {} ({})",
-                        old.name, old.id, new.name, new.id
+                        esc(&old.name),
+                        esc(&old.id),
+                        esc(&new.name),
+                        esc(&new.id)
                     ));
                 }
                 for value in &new.values {
@@ -905,11 +1000,16 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                     match old_value {
                         Some(old_value) if old_value.value != value.value => lines.push(format!(
                             "Template value {} ({}): {} → {}",
-                            value.label, value.id, old_value.value, value.value
+                            esc(&value.label),
+                            esc(&value.id),
+                            esc(&old_value.value),
+                            esc(&value.value)
                         )),
                         None => lines.push(format!(
                             "Template value added {} ({}): {}",
-                            value.label, value.id, value.value
+                            esc(&value.label),
+                            esc(&value.id),
+                            esc(&value.value)
                         )),
                         _ => {}
                     }
@@ -918,16 +1018,21 @@ pub fn diff_context(previous: &ContextSnapshot, next: &ContextSnapshot) -> Conte
                     if !new.values.iter().any(|item| item.id == old_value.id) {
                         lines.push(format!(
                             "Template value removed {} ({})",
-                            old_value.label, old_value.id
+                            esc(&old_value.label),
+                            esc(&old_value.id)
                         ));
                     }
                 }
             }
             (None, Some(new)) => {
-                lines.push(format!("Template: {} ({})", new.name, new.id));
+                lines.push(format!("Template: {} ({})", esc(&new.name), esc(&new.id)));
             }
             (Some(old), None) => {
-                lines.push(format!("Template removed: {} ({})", old.name, old.id));
+                lines.push(format!(
+                    "Template removed: {} ({})",
+                    esc(&old.name),
+                    esc(&old.id)
+                ));
             }
             _ => {}
         }

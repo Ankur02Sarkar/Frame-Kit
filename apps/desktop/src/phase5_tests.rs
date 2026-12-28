@@ -308,7 +308,7 @@ fn p5_use_template_form_validation_media_and_clone_to_workspace() {
     assert!(
         context
             .block
-            .contains("- Headline (headline): Ship <fast> & safe")
+            .contains("- Headline (headline): Ship &lt;fast&gt; &amp; safe")
     );
 }
 
