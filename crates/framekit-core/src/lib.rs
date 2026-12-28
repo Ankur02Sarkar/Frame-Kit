@@ -40,7 +40,7 @@ pub mod watcher;
 pub const APP_NAME: &str = "Framekit";
 
 /// Desktop app version mirrored in generated project briefs and diagnostics.
-pub const APP_VERSION: &str = "0.1.0";
+pub const APP_VERSION: &str = "0.2.0";
 
 /// Pinned Rune revision compiled into the desktop app.
 pub const RUNE_REV: &str = "080b6271e3f0d3e15b2d7c0a718265217a6a8084";
@@ -70,6 +70,6 @@ mod tests {
     fn app_name_and_protocol_version_are_stable() {
         assert_eq!(APP_NAME, "Framekit");
         assert_eq!(BRIDGE_PROTOCOL_VERSION, 1);
-        assert_eq!(APP_VERSION, "0.1.0");
+        assert_eq!(APP_VERSION, "0.2.0");
     }
 }

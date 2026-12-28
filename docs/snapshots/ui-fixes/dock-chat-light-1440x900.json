@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.1.0",
+      "text": "v0.2.0",
       "color": "#8a929cff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.91,
+        31.83,
         14.0
       ],
       "baseline": 885.0,
       "inkBounds": [
         22.0,
         874.0,
-        28.91,
+        31.82,
         14.0
       ]
     },
@@ -1442,7 +1442,7 @@
       "rect": [
         260.0,
         48.0,
-        543.39,
+        565.39,
         48.0
       ],
       "opacity": 1.0,
@@ -1465,7 +1465,7 @@
       "rect": [
         260.0,
         48.0,
-        543.39,
+        565.39,
         22.0
       ],
       "opacity": 1.0,
@@ -1510,7 +1510,7 @@
       "rect": [
         260.0,
         72.0,
-        543.39,
+        565.39,
         24.0
       ],
       "opacity": 1.0,
@@ -1729,60 +1729,10 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2",
       "role": "group",
       "rect": [
-        813.39,
+        835.39,
         62.0,
-        86.0,
-        20.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "baseline": 80.0
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-reveal",
-      "role": "button",
-      "rect": [
-        813.39,
-        62.0,
-        20.0,
-        20.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 6.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "project-reveal",
-      "label": "Reveal project folder",
-      "help": "Reveal project folder",
-      "description": "Reveal project folder",
-      "baseline": 80.0
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-reveal/icon",
-      "role": "icon",
-      "rect": [
-        815.39,
         64.0,
-        16.0,
-        16.0
+        20.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -1796,8 +1746,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "icon",
-      "color": "#17191dff"
+      "baseline": 80.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-rename",
@@ -13277,6 +13226,29 @@
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/#2",
+      "role": "group",
+      "rect": [
+        1148.0,
+        860.5,
+        192.43,
+        15.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "baseline": 872.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/#2/dock-composer-hint",
       "role": "text",
       "rect": [
         1148.0,
@@ -13296,6 +13268,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
+      "key": "dock-composer-hint",
       "text": "⌘↵ send · Enter for a new line",
       "color": "#8a929cff",
       "textStyle": {
@@ -13316,29 +13289,8 @@
         860.5,
         141.16,
         15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/#3",
-      "role": "group",
-      "rect": [
-        1297.16,
-        868.0,
-        43.27,
-        0.0
       ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000"
+      "truncate": true
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/dock-send",
@@ -13677,7 +13629,7 @@
                               14.0
                             ],
                             "key": "rail-version",
-                            "name": "v0.1.0",
+                            "name": "v0.2.0",
                             "role": "label"
                           }
                         ],
@@ -13756,7 +13708,7 @@
                                 "bounds": [
                                   260.0,
                                   48.0,
-                                  543.4,
+                                  565.4,
                                   22.0
                                 ],
                                 "key": "workspace-title",
@@ -13792,22 +13744,6 @@
                                 ],
                                 "name": "15 s",
                                 "role": "label"
-                              },
-                              {
-                                "actions": [
-                                  "click",
-                                  "focus"
-                                ],
-                                "bounds": [
-                                  813.4,
-                                  62.0,
-                                  20.0,
-                                  20.0
-                                ],
-                                "description": "Reveal project folder",
-                                "key": "project-reveal",
-                                "name": "Reveal project folder",
-                                "role": "button"
                               },
                               {
                                 "actions": [
@@ -16021,6 +15957,7 @@
                                               145.2,
                                               15.0
                                             ],
+                                            "key": "dock-composer-hint",
                                             "name": "⌘↵ send · Enter for a new line",
                                             "role": "label"
                                           },

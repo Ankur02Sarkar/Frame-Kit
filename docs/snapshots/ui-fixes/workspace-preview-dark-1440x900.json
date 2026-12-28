@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.1.0",
+      "text": "v0.2.0",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.92,
+        31.83,
         14.0
       ],
       "baseline": 885.0,
       "inkBounds": [
         22.0,
         874.0,
-        28.91,
+        31.82,
         14.0
       ]
     },
@@ -10682,7 +10682,7 @@
                               14.0
                             ],
                             "key": "rail-version",
-                            "name": "v0.1.0",
+                            "name": "v0.2.0",
                             "role": "label"
                           }
                         ],

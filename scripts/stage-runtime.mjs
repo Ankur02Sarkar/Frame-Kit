@@ -155,7 +155,7 @@ async function main() {
   const stagePkg = JSON.parse(JSON.stringify(runtimePkg));
   delete stagePkg.devDependencies;
   delete stagePkg.scripts;
-  stagePkg.version = "0.1.0";
+  stagePkg.version = runtimePkg.version;
   const installDir = join(outDir, ".install");
   rmSync(installDir, { recursive: true, force: true });
   mkdirSync(installDir, { recursive: true });
@@ -210,7 +210,7 @@ async function main() {
     `${JSON.stringify(
       {
         name: "@framekit/runtime",
-        version: "0.1.0",
+        version: runtimePkg.version,
         private: true,
         type: "module",
         bin: { framekit: "./bin/framekit.mjs" },

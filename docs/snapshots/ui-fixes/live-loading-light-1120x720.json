@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.1.0",
+      "text": "v0.2.0",
       "color": "#8a929cff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.91,
+        31.83,
         14.0
       ],
       "baseline": 705.0,
       "inkBounds": [
         22.0,
         694.0,
-        28.91,
+        31.82,
         14.0
       ]
     },
@@ -1442,7 +1442,7 @@
       "rect": [
         260.0,
         48.0,
-        220.45,
+        242.45,
         48.0
       ],
       "opacity": 1.0,
@@ -1465,7 +1465,7 @@
       "rect": [
         260.0,
         48.0,
-        220.45,
+        242.45,
         22.0
       ],
       "opacity": 1.0,
@@ -1510,7 +1510,7 @@
       "rect": [
         260.0,
         72.0,
-        220.45,
+        242.45,
         24.0
       ],
       "opacity": 1.0,
@@ -1729,60 +1729,10 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2",
       "role": "group",
       "rect": [
-        490.45,
+        512.45,
         62.0,
-        86.0,
-        20.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "baseline": 80.0
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-reveal",
-      "role": "button",
-      "rect": [
-        490.45,
-        62.0,
-        20.0,
-        20.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 6.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "project-reveal",
-      "label": "Reveal project folder",
-      "help": "Reveal project folder",
-      "description": "Reveal project folder",
-      "baseline": 80.0
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-reveal/icon",
-      "role": "icon",
-      "rect": [
-        492.45,
         64.0,
-        16.0,
-        16.0
+        20.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -1796,8 +1746,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "icon",
-      "color": "#17191dff"
+      "baseline": 80.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-rename",
@@ -7290,7 +7239,7 @@
                               14.0
                             ],
                             "key": "rail-version",
-                            "name": "v0.1.0",
+                            "name": "v0.2.0",
                             "role": "label"
                           }
                         ],
@@ -7369,7 +7318,7 @@
                                 "bounds": [
                                   260.0,
                                   48.0,
-                                  220.5,
+                                  242.5,
                                   22.0
                                 ],
                                 "key": "workspace-title",
@@ -7405,22 +7354,6 @@
                                 ],
                                 "name": "15 s",
                                 "role": "label"
-                              },
-                              {
-                                "actions": [
-                                  "click",
-                                  "focus"
-                                ],
-                                "bounds": [
-                                  490.5,
-                                  62.0,
-                                  20.0,
-                                  20.0
-                                ],
-                                "description": "Reveal project folder",
-                                "key": "project-reveal",
-                                "name": "Reveal project folder",
-                                "role": "button"
                               },
                               {
                                 "actions": [

@@ -624,7 +624,7 @@ export class AgentHost {
         return {
           protocolVersion: BRIDGE_PROTOCOL_VERSION,
           runtimeName: "@framekit/runtime",
-          agentHostVersion: "0.1.0",
+          agentHostVersion: "0.2.0",
           harnessIds: HARNESS_IDS,
           guidanceLoaded: Boolean(this.config.guidancePath),
         };

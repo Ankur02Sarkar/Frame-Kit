@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.1.0",
+      "text": "v0.2.0",
       "color": "#8a929cff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.92,
+        31.83,
         14.0
       ],
       "baseline": 885.0,
       "inkBounds": [
         22.0,
         874.0,
-        28.91,
+        31.82,
         14.0
       ]
     },
@@ -2365,7 +2365,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.1.0",
+      "text": "Framekit 0.2.0",
       "color": "#17191dff",
       "textStyle": {
         "size": 12.0,
@@ -2376,14 +2376,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        76.3,
+        79.47,
         16.0
       ],
       "baseline": 414.0,
       "inkBounds": [
         339.0,
         402.0,
-        76.28,
+        79.46,
         16.0
       ]
     },
@@ -5714,7 +5714,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.1.0",
+      "text": "Framekit 0.2.0",
       "color": "#5e6671ff",
       "textStyle": {
         "size": 12.0,
@@ -6294,9 +6294,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#0/#1",
       "role": "text",
       "rect": [
-        1238.7,
+        1235.53,
         1696.0,
-        76.3,
+        79.47,
         16.0
       ],
       "opacity": 1.0,
@@ -6311,7 +6311,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.1.0",
+      "text": "Framekit 0.2.0",
       "color": "#17191dff",
       "textStyle": {
         "size": 12.0,
@@ -6322,14 +6322,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        76.3,
+        79.47,
         16.0
       ],
       "baseline": 1708.0,
       "inkBounds": [
-        1238.7,
+        1235.53,
         1696.0,
-        76.28,
+        79.46,
         16.0
       ]
     },
@@ -7550,7 +7550,7 @@
                               14.0
                             ],
                             "key": "rail-version",
-                            "name": "v0.1.0",
+                            "name": "v0.2.0",
                             "role": "label"
                           }
                         ],
@@ -7843,7 +7843,7 @@
                                   794.3,
                                   16.0
                                 ],
-                                "name": "Framekit 0.1.0",
+                                "name": "Framekit 0.2.0",
                                 "role": "label"
                               },
                               {
@@ -8555,7 +8555,7 @@
                                       948.0,
                                       19.0
                                     ],
-                                    "name": "Framekit 0.1.0",
+                                    "name": "Framekit 0.2.0",
                                     "role": "label"
                                   },
                                   {
@@ -8725,12 +8725,12 @@
                                   "scroll-into-view"
                                 ],
                                 "bounds": [
-                                  1238.7,
+                                  1235.5,
                                   1696.0,
-                                  76.3,
+                                  79.5,
                                   16.0
                                 ],
-                                "name": "Framekit 0.1.0",
+                                "name": "Framekit 0.2.0",
                                 "role": "label"
                               },
                               {

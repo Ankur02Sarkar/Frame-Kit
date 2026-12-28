@@ -60,4 +60,4 @@
 - `tsconfig.build.json` enables `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`; `bun run build` (`tsc -p tsconfig.build.json`) emits runnable `.js` with rewritten `.js` import specifiers into `dist/` (entry `dist/media-host.js`, `dist/agent-host.js`, `dist/tts-host.js`, `dist/cli/main.js`).
 - `bin/framekit.mjs` prefers `dist/cli/main.js` when built, else `src/cli/main.ts`; the staged bundle copies `bin/` alongside `dist/`, `node/`, `node_modules/`, `package.json`.
 - `scripts/stage-runtime.mjs` prunes other-OS native binaries, optional harness SDK platform packages (`@anthropic-ai/claude-agent-sdk-*`, `@openai/codex-*`) and `onnxruntime-web` from the staged production `node_modules`; adapters use system-installed harnesses via `CLAUDE_CODE_EXECUTABLE`/`CODEX_PATH`.
-- `package.json` version is `0.1.0` to match `framekit_core::APP_VERSION`.
+- `package.json` version is `0.2.0` to match `framekit_core::APP_VERSION`.

@@ -102,7 +102,7 @@ fn p9_settings_update_card_toggle_and_available_banner() {
     let mut rt = runtime(state, (1440.0, 900.0), true);
     assert!(has_key(&rt, "settings-updates"));
     assert!(has_key(&rt, "settings-update-check"));
-    assert!(has_text(&rt, "Framekit 0.1.0"));
+    assert!(has_text(&rt, "Framekit 0.2.0"));
 
     // A mocked available update renders the version + release link without network.
     crate::release_state::install_fake_update(&mut rt.state, "9.9.0", true);
@@ -117,7 +117,7 @@ fn p9_settings_update_card_toggle_and_available_banner() {
         "https://github.com/Ankur02Sarkar/Frame-Kit/releases/tag/v9.9.0"
     ));
 
-    crate::release_state::install_fake_update(&mut rt.state, "0.1.0", false);
+    crate::release_state::install_fake_update(&mut rt.state, "0.2.0", false);
     pump(&mut rt);
     assert!(has_key(&rt, "settings-update-latest"));
     assert!(!has_key(&rt, "settings-update-available"));
@@ -185,7 +185,7 @@ fn p9_diagnostics_report_includes_components_harnesses_logs_and_save_button() {
     )
     .unwrap();
     let report = state.diagnostics_report();
-    assert!(report.contains("Framekit 0.1.0"));
+    assert!(report.contains("Framekit 0.2.0"));
     assert!(!report.contains("Data dir:"));
     assert!(!report.contains("Projects dir:"));
     assert!(report.contains("Projects: 0 (private library)"));
@@ -210,7 +210,7 @@ fn p9_diagnostics_report_includes_components_harnesses_logs_and_save_button() {
     rt.click("settings-copy-diagnostics");
     pump(&mut rt);
     let request = rt.take_copy_request().expect("clipboard request");
-    assert!(request.contains("Framekit 0.1.0"));
+    assert!(request.contains("Framekit 0.2.0"));
     assert!(request.contains("Chrome headless shell"));
     assert!(!request.contains("alice@example.com"));
     assert!(

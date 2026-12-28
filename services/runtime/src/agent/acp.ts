@@ -13,7 +13,7 @@ import { redactText, tailText } from "./redact.ts";
 import type { ConfigOption, DetectedHarness } from "./types.ts";
 
 export const APP_NAME = "framekit";
-export const APP_VERSION = "0.1.0";
+export const APP_VERSION = "0.2.0";
 export const ACP_PROBE_TIMEOUT_MS = 15_000;
 
 export class AuthRequiredError extends Error {

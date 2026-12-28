@@ -35,6 +35,31 @@ const desktopVersion = extract(
 const runtimeVersion = JSON.parse(
   read("services/runtime/package.json"),
 ).version;
+const runtimeAcpVersion = extract(
+  /export const APP_VERSION\s*=\s*"([^"]+)"/,
+  read("services/runtime/src/agent/acp.ts"),
+  "services/runtime/src/agent/acp.ts",
+);
+const runtimeCliVersion = extract(
+  /export const CLI_VERSION\s*=\s*"([^"]+)"/,
+  read("services/runtime/src/cli/main.ts"),
+  "services/runtime/src/cli/main.ts",
+);
+const agentHostVersion = extract(
+  /agentHostVersion:\s*"([^"]+)"/,
+  read("services/runtime/src/agent-host.ts"),
+  "services/runtime/src/agent-host.ts",
+);
+const mediaHostVersion = extract(
+  /mediaHostVersion:\s*"([^"]+)"/,
+  read("services/runtime/src/media-host.ts"),
+  "services/runtime/src/media-host.ts",
+);
+const ttsHostVersion = extract(
+  /ttsHostVersion:\s*"([^"]+)"/,
+  read("services/runtime/src/tts-host.ts"),
+  "services/runtime/src/tts-host.ts",
+);
 const licenses = JSON.parse(read("packaging/licenses.json"));
 const appLicenseEntry =
   licenses.artifacts?.find((entry) => entry.id === "framekit") ??
@@ -48,6 +73,11 @@ const versions = [
   ["crates/framekit-core/Cargo.toml", coreVersion],
   ["apps/desktop/Cargo.toml", desktopVersion],
   ["services/runtime/package.json", runtimeVersion],
+  ["services/runtime/src/agent/acp.ts", runtimeAcpVersion],
+  ["services/runtime/src/cli/main.ts", runtimeCliVersion],
+  ["services/runtime/src/agent-host.ts", agentHostVersion],
+  ["services/runtime/src/media-host.ts", mediaHostVersion],
+  ["services/runtime/src/tts-host.ts", ttsHostVersion],
   ["packaging/licenses.json", licenseVersion],
 ];
 

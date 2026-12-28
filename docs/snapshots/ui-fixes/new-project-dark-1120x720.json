@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.1.0",
+      "text": "v0.2.0",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.91,
+        31.83,
         14.0
       ],
       "baseline": 705.0,
       "inkBounds": [
         22.0,
         694.0,
-        28.91,
+        31.82,
         14.0
       ]
     },
@@ -1498,7 +1498,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "page-subtitle",
-      "text": "Your agent-built videos live here. Each project is a plain Framekit folder.",
+      "text": "Your agent-built videos live here. Projects are stored privately by Framekit.",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 14.0,
@@ -1509,14 +1509,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        441.26,
+        459.82,
         21.0
       ],
       "baseline": 116.5,
       "inkBounds": [
         248.0,
         101.0,
-        441.25,
+        459.82,
         21.0
       ]
     },
