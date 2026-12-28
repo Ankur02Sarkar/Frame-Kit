@@ -11,7 +11,8 @@ the installer.
 
 - app id `app.framekit.desktop`, display name `Framekit`, executable `framekit-desktop`
 - `icon = "icons/framekit.png"` default; CI passes `icons/framekit.icns` on macOS and
-  `icons/framekit.ico` on Windows
+  `icons/framekit.png` on Windows (Rune uses the same icon as the MSIX manifest `Logo`, which
+  must be PNG/JPEG)
 - `min_macos = "13.0"`, category `public.app-category.video`, copyright text
 - `resources = ["resources:resources"]` copies `apps/desktop/resources` into the bundle
 - the release command adds the staged runtime at destination `resources/runtime`

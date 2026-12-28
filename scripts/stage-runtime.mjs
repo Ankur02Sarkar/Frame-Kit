@@ -17,6 +17,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -184,7 +185,9 @@ async function main() {
     cwd: installDir,
     env: {
       ...process.env,
-      BUN_INSTALL_CACHE_DIR: join(root, "target", "bun-cache"),
+      // Keep Bun's package cache outside target/ so cargo caches cannot restore a stale
+      // install tree into the isolated stage.
+      BUN_INSTALL_CACHE_DIR: join(tmpdir(), "framekit-bun-cache"),
     },
   });
   rmSync(join(outDir, "node_modules"), { recursive: true, force: true });
@@ -197,6 +200,17 @@ async function main() {
   // node_modules/.bin links even when copied with dereference.
   removeSymlinks(join(outDir, "node_modules"));
   pruneRuntimeModules(outDir, target);
+  for (const rel of [
+    "dist/media-host.js",
+    "dist/agent-host.js",
+    "dist/tts-host.js",
+    "node_modules/kokoro-js/package.json",
+    "node_modules/hyperframes/package.json",
+  ]) {
+    if (!existsSync(join(outDir, rel))) {
+      throw new Error(`staged runtime is missing required file: ${rel}`);
+    }
+  }
 
   // 4. CLI entry and package metadata.
   mkdirSync(join(outDir, "bin"), { recursive: true });

@@ -37,7 +37,8 @@ jobs:
           - os: windows-latest
             target: windows-x64
             formats: win-dir,win-zip,msix
-            icon: icons/framekit.ico
+            # Rune copies this icon into the MSIX manifest Logo, which must be PNG/JPEG.
+            icon: icons/framekit.png
           - os: ubuntu-22.04
             target: linux-x64
             formats: linux-dir,tar-gz,deb
@@ -84,7 +85,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Stage Node 24 runtime and production node_modules
-        run: node scripts/stage-runtime.mjs --target "${{ matrix.target }}" --out "target/bundle-runtime/${{ matrix.target }}"
+        run: node scripts/stage-runtime.mjs --target "${{ matrix.target }}" --out "target/bundle-runtime/${{ matrix.target }}" --force
       - name: Locate Windows SDK makeappx
         if: matrix.target == 'windows-x64'
         shell: pwsh
