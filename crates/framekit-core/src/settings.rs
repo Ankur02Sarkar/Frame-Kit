@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 7;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 8;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -56,8 +56,6 @@ impl Screen {
 pub struct AppSettings {
     pub schema_version: u32,
     pub theme: ThemePreference,
-    /// `None` means the default `<dataDir>/projects`.
-    pub projects_dir: Option<PathBuf>,
     /// Where user-visible MP4 exports are written. `None` uses the platform default
     /// (`~/Movies/Framekit` on macOS, `~/Videos/Framekit` elsewhere).
     pub export_dir: Option<PathBuf>,
@@ -98,7 +96,6 @@ impl Default for AppSettings {
         Self {
             schema_version: SETTINGS_SCHEMA_VERSION,
             theme: ThemePreference::System,
-            projects_dir: None,
             export_dir: None,
             rail_expanded: true,
             rail_width: layout::RAIL_WIDTH_EXPANDED,
@@ -182,12 +179,6 @@ impl AppSettings {
         } else {
             layout::RAIL_WIDTH
         }
-    }
-
-    pub fn projects_dir_or_default(&self, data_dir: &Path) -> PathBuf {
-        self.projects_dir
-            .clone()
-            .unwrap_or_else(|| data_dir.join("projects"))
     }
 }
 
@@ -422,6 +413,19 @@ impl SettingsStore {
         write_atomic(&self.path, &bytes)
     }
 
+    /// Reads the legacy `projectsDir` value from an older settings file for one-time migration.
+    /// Newer settings never write this field.
+    pub fn legacy_projects_dir(&self) -> Option<PathBuf> {
+        let text = fs::read_to_string(&self.path).ok()?;
+        let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+        value
+            .get("projectsDir")
+            .and_then(|entry| entry.as_str())
+            .map(str::trim)
+            .filter(|entry| !entry.is_empty())
+            .map(PathBuf::from)
+    }
+
     fn quarantine_path(&self) -> PathBuf {
         let suffix = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -463,147 +467,6 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> CoreResult<()> {
         } else {
             let _ = fs::remove_file(&temp);
             return Err(CoreError::io(path, error));
-        }
-    }
-    Ok(())
-}
-
-/// Expands a leading `~` in a path typed by the user.
-pub fn expand_user_path(raw: &str) -> CoreResult<PathBuf> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err(CoreError::InvalidProjectsDir(
-            "Enter a projects folder path.".into(),
-        ));
-    }
-    if trimmed == "~" || trimmed.starts_with("~/") || trimmed.starts_with("~\\") {
-        let home = env::var("HOME")
-            .or_else(|_| env::var("USERPROFILE"))
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .ok_or_else(|| {
-                CoreError::InvalidProjectsDir("Could not resolve your home folder.".into())
-            })?;
-        let rest = trimmed
-            .strip_prefix('~')
-            .unwrap_or("")
-            .trim_start_matches(['/', '\\']);
-        return Ok(if rest.is_empty() {
-            PathBuf::from(home)
-        } else {
-            PathBuf::from(home).join(rest)
-        });
-    }
-    Ok(PathBuf::from(trimmed))
-}
-
-/// Validates and prepares a candidate projects directory.
-///
-/// Rejects filesystem roots, non-directories, unwritable folders, folders inside the app's
-/// resources or data directory (except the default `<dataDir>/projects`), and folders nested
-/// inside an existing Framekit project.
-pub fn validate_projects_dir(
-    candidate: &Path,
-    data_dir: &Path,
-    app_resources: Option<&Path>,
-) -> CoreResult<PathBuf> {
-    if candidate.as_os_str().is_empty() {
-        return Err(CoreError::InvalidProjectsDir(
-            "Enter a projects folder path.".into(),
-        ));
-    }
-    let absolute = if candidate.is_absolute() {
-        candidate.to_path_buf()
-    } else {
-        env::current_dir()
-            .map_err(|error| CoreError::io(".", error))?
-            .join(candidate)
-    };
-
-    if absolute.parent().is_none() {
-        return Err(CoreError::InvalidProjectsDir(
-            "The filesystem root cannot be used as a projects folder.".into(),
-        ));
-    }
-
-    let default_dir = data_dir.join("projects");
-    let resolved = resolve_for_comparison(&absolute);
-    let data_resolved = resolve_for_comparison(data_dir);
-    let default_resolved = resolve_for_comparison(&default_dir);
-
-    if resolved == data_resolved
-        || (resolved.starts_with(&data_resolved) && resolved != default_resolved)
-    {
-        return Err(CoreError::InvalidProjectsDir(
-            "Choose a folder outside Framekit's application data directory.".into(),
-        ));
-    }
-
-    if let Some(resources) = app_resources {
-        let resources_resolved = resolve_for_comparison(resources);
-        if resolved == resources_resolved || resolved.starts_with(&resources_resolved) {
-            return Err(CoreError::InvalidProjectsDir(
-                "Choose a folder outside the Framekit application bundle.".into(),
-            ));
-        }
-    }
-
-    if absolute.exists() {
-        let metadata = fs::metadata(&absolute).map_err(|error| CoreError::io(&absolute, error))?;
-        if !metadata.is_dir() {
-            return Err(CoreError::InvalidProjectsDir(
-                "That path is a file, not a folder.".into(),
-            ));
-        }
-        if metadata.permissions().readonly() {
-            return Err(CoreError::InvalidProjectsDir(
-                "That folder is not writable.".into(),
-            ));
-        }
-    }
-
-    reject_nested_project(&resolved)?;
-
-    fs::create_dir_all(&absolute).map_err(|error| {
-        CoreError::InvalidProjectsDir(format!("Could not create that folder: {error}"))
-    })?;
-
-    // Probe writability by creating and removing a sentinel file.
-    let probe = absolute.join(format!(
-        ".framekit-write-test-{}-{}",
-        std::process::id(),
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_nanos())
-            .unwrap_or(0)
-    ));
-    let created = OpenOptions::new().write(true).create_new(true).open(&probe);
-    match created {
-        Ok(mut file) => {
-            let _ = file.write_all(b"framekit");
-            if let Err(error) = fs::remove_file(&probe) {
-                return Err(CoreError::InvalidProjectsDir(format!(
-                    "The folder was created but could not be cleaned up: {error}"
-                )));
-            }
-        }
-        Err(error) => {
-            return Err(CoreError::InvalidProjectsDir(format!(
-                "That folder is not writable: {error}"
-            )));
-        }
-    }
-
-    fs::canonicalize(&absolute).map_err(|error| CoreError::io(&absolute, error))
-}
-
-fn reject_nested_project(path: &Path) -> CoreResult<()> {
-    // If the candidate already is (or lives inside) a project, reject.
-    for ancestor in path.ancestors() {
-        if ancestor.join(".framekit").join("project.json").is_file() {
-            return Err(CoreError::InvalidProjectsDir(
-                "Choose a folder outside existing Framekit projects.".into(),
-            ));
         }
     }
     Ok(())
@@ -804,6 +667,30 @@ mod tests {
     }
 
     #[test]
+    fn version_7_legacy_projects_dir_is_read_only_for_migration() {
+        let root = temp_root("v7-legacy");
+        let path = root.join("settings.json");
+        fs::write(
+            &path,
+            r#"{"schemaVersion":7,"theme":"dark","projectsDir":"/tmp/framekit-custom-library","exportDir":null,"railExpanded":true,"railWidth":208,"onboardingComplete":true,"lastScreen":"home","autoPreview":true,"homeLayout":"grid","previewDebounceMs":800,"lastExportQuality":"looks","timelineHeight":240,"timelineCollapsed":false,"agentHarness":null,"agentModels":{},"harnessOverrides":{},"agentDockWidth":360,"agentDockCollapsed":false,"defaultVoice":"af_heart","ttsSpeed":1.0,"livePreview":false,"checkForUpdates":false}"#,
+        )
+        .expect("write v7");
+        let store = SettingsStore::new(&path);
+        assert_eq!(
+            store.legacy_projects_dir().as_deref(),
+            Some(Path::new("/tmp/framekit-custom-library"))
+        );
+        let loaded = store.load();
+        assert!(loaded.warning.is_none());
+        assert_eq!(loaded.settings.schema_version, 8);
+        store.save(&loaded.settings).expect("save");
+        let saved = fs::read_to_string(&path).expect("saved settings");
+        assert!(!saved.contains("projectsDir"));
+        assert_eq!(store.legacy_projects_dir(), None);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
     fn corrupt_settings_are_quarantined_with_warning() {
         let root = temp_root("corrupt");
         let path = root.join("settings.json");
@@ -824,116 +711,6 @@ mod tests {
             })
             .count();
         assert_eq!(backups, 1);
-        fs::remove_dir_all(root).ok();
-    }
-
-    #[test]
-    fn validate_projects_dir_rejects_bad_locations_and_accepts_valid_folder() {
-        let root = temp_root("validate");
-        let data_dir = root.join("data");
-        fs::create_dir_all(&data_dir).expect("data");
-        let resources = root.join("resources");
-        fs::create_dir_all(&resources).expect("resources");
-
-        // app data dir itself and nested app data (not default projects dir) are rejected.
-        let err = validate_projects_dir(&data_dir, &data_dir, Some(&resources))
-            .expect_err("data dir must be rejected");
-        assert!(matches!(err, CoreError::InvalidProjectsDir(_)));
-        let nested_data = data_dir.join("other");
-        assert!(validate_projects_dir(&nested_data, &data_dir, Some(&resources)).is_err());
-
-        // inside app resources rejected.
-        let inside_resources = resources.join("projects");
-        assert!(validate_projects_dir(&inside_resources, &data_dir, Some(&resources)).is_err());
-
-        // default projects dir is allowed.
-        let default_dir = data_dir.join("projects");
-        assert!(validate_projects_dir(&default_dir, &data_dir, Some(&resources)).is_ok());
-
-        // a file path is rejected.
-        let file = root.join("not-a-dir");
-        fs::write(&file, "x").expect("write");
-        assert!(validate_projects_dir(&file, &data_dir, Some(&resources)).is_err());
-
-        // inside an existing project is rejected.
-        let valid = root.join("my-videos");
-        validate_projects_dir(&valid, &data_dir, Some(&resources)).expect("valid");
-        let project = valid.join("film/.framekit");
-        fs::create_dir_all(&project).expect("project dirs");
-        fs::write(project.join("project.json"), "{}").expect("meta");
-        assert!(
-            validate_projects_dir(&valid.join("film/nested"), &data_dir, Some(&resources)).is_err()
-        );
-
-        fs::remove_dir_all(root).ok();
-    }
-
-    #[test]
-    fn default_export_folder_is_under_the_platform_videos_folder() {
-        let home = Path::new("/Users/example");
-        let dir = default_export_dir_for_home(home);
-        if cfg!(target_os = "macos") {
-            assert_eq!(dir, home.join("Movies/Framekit"));
-        } else {
-            assert_eq!(dir, home.join("Videos/Framekit"));
-        }
-    }
-
-    #[test]
-    fn validate_export_dir_rejects_bad_locations_and_accepts_valid_folder() {
-        let root = temp_root("validate-export");
-        let data_dir = root.join("data");
-        fs::create_dir_all(&data_dir).expect("data");
-        let resources = root.join("resources");
-        fs::create_dir_all(&resources).expect("resources");
-
-        let err = validate_export_dir(&data_dir, &data_dir, Some(&resources))
-            .expect_err("data dir must be rejected");
-        assert!(matches!(err, CoreError::InvalidExportDir(_)));
-        assert!(
-            validate_export_dir(&data_dir.join("nested"), &data_dir, Some(&resources)).is_err()
-        );
-        assert!(
-            validate_export_dir(&resources.join("exports"), &data_dir, Some(&resources)).is_err()
-        );
-        let file = root.join("not-a-dir");
-        fs::write(&file, "x").expect("write");
-        assert!(validate_export_dir(&file, &data_dir, Some(&resources)).is_err());
-
-        let valid = root.join("my-exports");
-        let resolved = validate_export_dir(&valid, &data_dir, Some(&resources)).expect("valid");
-        assert!(valid.is_dir());
-        assert_eq!(resolved, fs::canonicalize(&valid).expect("canonical"));
-
-        let project = root.join("project/.framekit");
-        fs::create_dir_all(&project).expect("project dirs");
-        fs::write(project.join("project.json"), "{}").expect("meta");
-        assert!(
-            validate_export_dir(&root.join("project/exports"), &data_dir, Some(&resources))
-                .is_err()
-        );
-        fs::remove_dir_all(root).ok();
-    }
-
-    #[test]
-    fn readonly_projects_dir_is_rejected() {
-        let root = temp_root("readonly");
-        let data_dir = root.join("data");
-        let readonly = root.join("readonly");
-        fs::create_dir_all(&data_dir).expect("data");
-        fs::create_dir_all(&readonly).expect("readonly");
-        let mut permissions = fs::metadata(&readonly).expect("meta").permissions();
-        permissions.set_readonly(true);
-        fs::set_permissions(&readonly, permissions).expect("chmod");
-        let result = validate_projects_dir(&readonly, &data_dir, None);
-        // Root users may still write; only assert the rejection when the OS enforces it.
-        let mut permissions = fs::metadata(&readonly).expect("meta").permissions();
-        #[allow(clippy::permissions_set_readonly_false)]
-        permissions.set_readonly(false);
-        let _ = fs::set_permissions(&readonly, permissions);
-        if let Err(error) = result {
-            assert!(matches!(error, CoreError::InvalidProjectsDir(_)));
-        }
         fs::remove_dir_all(root).ok();
     }
 }

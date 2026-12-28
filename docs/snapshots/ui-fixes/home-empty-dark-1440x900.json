@@ -5,7 +5,7 @@
     1440.0,
     900.0
   ],
-  "scale": 2.0,
+  "scale": 1.0,
   "dark_system": true,
   "reduced_motion": false,
   "time_scale": 1.0,
@@ -111,10 +111,10 @@
       "path": "kit-root/root/titlebar/brand-mark/#0",
       "role": "text",
       "rect": [
-        86.37,
+        86.36,
         14.3,
-        7.27,
-        15.4
+        7.28,
+        15.41
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -139,15 +139,15 @@
         "family": "Outfit"
       },
       "textSize": [
-        7.27,
-        15.4
+        7.28,
+        15.41
       ],
       "baseline": 26.3,
       "inkBounds": [
-        86.37,
+        86.36,
         14.3,
         7.27,
-        15.4
+        15.41
       ]
     },
     {
@@ -156,7 +156,7 @@
       "rect": [
         110.0,
         12.0,
-        61.85,
+        61.86,
         20.0
       ],
       "opacity": 1.0,
@@ -183,10 +183,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        61.85,
+        61.86,
         20.0
       ],
-      "baseline": 27.5,
+      "baseline": 27.0,
       "inkBounds": [
         110.0,
         12.0,
@@ -198,7 +198,7 @@
       "path": "kit-root/root/titlebar/#2",
       "role": "group",
       "rect": [
-        180.85,
+        180.86,
         15.0,
         1.0,
         14.0
@@ -220,7 +220,7 @@
       "path": "kit-root/root/titlebar/titlebar-section",
       "role": "text",
       "rect": [
-        190.85,
+        190.86,
         14.0,
         43.36,
         16.0
@@ -252,9 +252,9 @@
         43.36,
         16.0
       ],
-      "baseline": 26.5,
+      "baseline": 26.0,
       "inkBounds": [
-        190.85,
+        190.86,
         14.0,
         43.36,
         16.0
@@ -1255,7 +1255,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.91,
+        28.92,
         14.0
       ],
       "baseline": 885.0,
@@ -1498,7 +1498,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "page-subtitle",
-      "text": "Your agent-built videos live here. Each project is a plain Framekit folder.",
+      "text": "Your agent-built videos live here. Projects are stored privately by Framekit.",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 14.0,
@@ -1509,14 +1509,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        441.26,
+        459.83,
         21.0
       ],
-      "baseline": 116.5,
+      "baseline": 116.0,
       "inkBounds": [
         321.0,
         101.0,
-        441.25,
+        459.82,
         21.0
       ]
     },
@@ -1635,7 +1635,7 @@
       "fill": "#14171cff",
       "key": "setup-strip",
       "borderColor": "#2a3038ff",
-      "baseline": 175.5,
+      "baseline": 175.0,
       "shadows": [
         {
           "x": 0.0,
@@ -1668,7 +1668,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 175.5
+      "baseline": 175.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/#0",
@@ -1676,7 +1676,7 @@
       "rect": [
         337.0,
         160.0,
-        240.05,
+        240.06,
         39.0
       ],
       "opacity": 1.0,
@@ -1691,7 +1691,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 175.5
+      "baseline": 175.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/#0/setup-title",
@@ -1699,7 +1699,7 @@
       "rect": [
         337.0,
         160.0,
-        240.05,
+        240.06,
         20.0
       ],
       "opacity": 1.0,
@@ -1726,10 +1726,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        106.68,
+        106.69,
         20.0
       ],
-      "baseline": 175.5,
+      "baseline": 175.0,
       "inkBounds": [
         337.0,
         160.0,
@@ -1743,7 +1743,7 @@
       "rect": [
         337.0,
         182.0,
-        240.05,
+        240.06,
         17.0
       ],
       "opacity": 1.0,
@@ -1770,7 +1770,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        240.05,
+        240.06,
         17.0
       ],
       "baseline": 195.0,
@@ -1785,9 +1785,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/setup-run",
       "role": "button",
       "rect": [
-        1211.51,
+        1211.5,
         167.5,
-        105.49,
+        105.5,
         24.0
       ],
       "opacity": 1.0,
@@ -1820,7 +1820,7 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/setup-run/#0",
       "role": "icon",
       "rect": [
-        1223.51,
+        1223.5,
         172.5,
         14.0,
         14.0
@@ -1843,9 +1843,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#0/setup-run/label",
       "role": "text",
       "rect": [
-        1243.51,
+        1243.5,
         169.5,
-        61.49,
+        61.5,
         20.0
       ],
       "opacity": 1.0,
@@ -1872,12 +1872,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        61.49,
+        61.5,
         20.0
       ],
       "baseline": 184.5,
       "inkBounds": [
-        1243.51,
+        1243.5,
         169.5,
         61.49,
         20.0
@@ -1997,7 +1997,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 240.5
+      "baseline": 240.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0",
@@ -2020,7 +2020,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 240.5
+      "baseline": 240.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0/setup-video-label",
@@ -2028,7 +2028,7 @@
       "rect": [
         389.0,
         228.0,
-        70.54,
+        70.55,
         16.0
       ],
       "opacity": 1.0,
@@ -2055,10 +2055,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        70.54,
+        70.55,
         16.0
       ],
-      "baseline": 240.5,
+      "baseline": 240.0,
       "inkBounds": [
         389.0,
         228.0,
@@ -2070,9 +2070,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0/#1",
       "role": "group",
       "rect": [
-        465.54,
+        465.55,
         225.0,
-        67.63,
+        67.64,
         22.0
       ],
       "opacity": 1.0,
@@ -2093,9 +2093,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#0/#1/#0/#1/#0",
       "role": "text",
       "rect": [
-        474.54,
+        474.55,
         229.0,
-        49.63,
+        49.64,
         14.0
       ],
       "opacity": 1.0,
@@ -2121,12 +2121,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        49.63,
+        49.64,
         14.0
       ],
       "baseline": 240.0,
       "inkBounds": [
-        474.54,
+        474.55,
         229.0,
         49.63,
         14.0
@@ -2167,7 +2167,7 @@
         248.95,
         30.0
       ],
-      "baseline": 261.5,
+      "baseline": 261.0,
       "inkBounds": [
         389.0,
         250.0,
@@ -2266,7 +2266,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 240.5
+      "baseline": 240.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0",
@@ -2289,7 +2289,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 240.5
+      "baseline": 240.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0/setup-agent-label",
@@ -2297,7 +2297,7 @@
       "rect": [
         719.0,
         228.0,
-        33.05,
+        33.06,
         16.0
       ],
       "opacity": 1.0,
@@ -2324,10 +2324,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        33.05,
+        33.06,
         16.0
       ],
-      "baseline": 240.5,
+      "baseline": 240.0,
       "inkBounds": [
         719.0,
         228.0,
@@ -2339,9 +2339,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0/#1",
       "role": "group",
       "rect": [
-        758.05,
+        758.06,
         225.0,
-        67.63,
+        67.64,
         22.0
       ],
       "opacity": 1.0,
@@ -2362,9 +2362,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#1/#1/#0/#1/#0",
       "role": "text",
       "rect": [
-        767.05,
+        767.06,
         229.0,
-        49.63,
+        49.64,
         14.0
       ],
       "opacity": 1.0,
@@ -2390,12 +2390,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        49.63,
+        49.64,
         14.0
       ],
       "baseline": 240.0,
       "inkBounds": [
-        767.05,
+        767.06,
         229.0,
         49.63,
         14.0
@@ -2436,7 +2436,7 @@
         237.17,
         30.0
       ],
-      "baseline": 261.5,
+      "baseline": 261.0,
       "inkBounds": [
         719.0,
         250.0,
@@ -2535,7 +2535,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 240.5
+      "baseline": 240.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0",
@@ -2558,7 +2558,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 240.5
+      "baseline": 240.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0/setup-voice-label",
@@ -2566,7 +2566,7 @@
       "rect": [
         1049.0,
         228.0,
-        29.27,
+        29.28,
         16.0
       ],
       "opacity": 1.0,
@@ -2593,10 +2593,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        29.27,
+        29.28,
         16.0
       ],
-      "baseline": 240.5,
+      "baseline": 240.0,
       "inkBounds": [
         1049.0,
         228.0,
@@ -2608,9 +2608,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0/#1",
       "role": "group",
       "rect": [
-        1084.27,
+        1084.28,
         225.0,
-        67.63,
+        67.64,
         22.0
       ],
       "opacity": 1.0,
@@ -2631,9 +2631,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/setup-strip/#1/#2/#1/#0/#1/#0",
       "role": "text",
       "rect": [
-        1093.27,
+        1093.28,
         229.0,
-        49.63,
+        49.64,
         14.0
       ],
       "opacity": 1.0,
@@ -2659,12 +2659,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        49.63,
+        49.64,
         14.0
       ],
       "baseline": 240.0,
       "inkBounds": [
-        1093.27,
+        1093.28,
         229.0,
         49.63,
         14.0
@@ -2702,10 +2702,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        216.02,
+        216.03,
         30.0
       ],
-      "baseline": 261.5,
+      "baseline": 261.0,
       "inkBounds": [
         1049.0,
         250.0,
@@ -2830,7 +2830,7 @@
         126.47,
         28.0
       ],
-      "baseline": 489.5,
+      "baseline": 490.0,
       "inkBounds": [
         763.77,
         468.0,
@@ -2874,7 +2874,7 @@
         401.97,
         42.0
       ],
-      "baseline": 521.5,
+      "baseline": 521.0,
       "inkBounds": [
         626.02,
         506.0,
@@ -3058,7 +3058,7 @@
                     "bounds": [
                       110.0,
                       12.0,
-                      61.8,
+                      61.9,
                       20.0
                     ],
                     "key": "brand-title",
@@ -3067,7 +3067,7 @@
                   },
                   {
                     "bounds": [
-                      190.8,
+                      190.9,
                       14.0,
                       43.4,
                       16.0
@@ -3332,7 +3332,7 @@
                                   21.0
                                 ],
                                 "key": "page-subtitle",
-                                "name": "Your agent-built videos live here. Each project is a plain Framekit folder.",
+                                "name": "Your agent-built videos live here. Projects are stored privately by Framekit.",
                                 "role": "label"
                               }
                             ],
@@ -3417,7 +3417,7 @@
                                 "bounds": [
                                   389.0,
                                   228.0,
-                                  70.5,
+                                  70.6,
                                   16.0
                                 ],
                                 "key": "setup-video-label",
@@ -3429,9 +3429,9 @@
                                   "scroll-into-view"
                                 ],
                                 "bounds": [
-                                  474.5,
+                                  474.6,
                                   229.0,
-                                  49.6,
+                                  49.7,
                                   14.0
                                 ],
                                 "name": "Not ready",
@@ -3471,7 +3471,7 @@
                                 "bounds": [
                                   767.1,
                                   229.0,
-                                  49.6,
+                                  49.7,
                                   14.0
                                 ],
                                 "name": "Not ready",
@@ -3511,7 +3511,7 @@
                                 "bounds": [
                                   1093.3,
                                   229.0,
-                                  49.6,
+                                  49.7,
                                   14.0
                                 ],
                                 "name": "Not ready",

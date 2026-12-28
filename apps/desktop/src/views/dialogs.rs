@@ -350,7 +350,7 @@ fn rename_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         .gap(10.0)
         .child(input)
         .child(
-            text("The display name can contain spaces, emoji and slashes. The folder name is kept filesystem-safe.")
+            text("The display name can contain spaces, emoji and slashes. It never changes where the project is stored.")
                 .font(caption_style())
                 .color(p.text_muted)
                 .wrap(),
@@ -407,7 +407,6 @@ fn delete_project_dialog(state: &AppState, id: &str, k: &Kit, p: &Palette, layer
         .find_project(id)
         .map(|project| project.meta.name.clone())
         .unwrap_or_else(|| "this project".into());
-    let trash = state.store.trash_dir();
     let body = col()
         .key("confirm-delete-body")
         .w_full()
@@ -429,15 +428,9 @@ fn delete_project_dialog(state: &AppState, id: &str, k: &Kit, p: &Palette, layer
                 ),
         )
         .child(
-            text("The whole project folder moves to Framekit's trash, so nothing is lost if you change your mind. You can restore it from there.")
+            text("The project moves to Framekit's trash, so nothing is lost if you change your mind.")
                 .font(caption_style())
                 .color(p.text_muted)
-                .wrap(),
-        )
-        .child(
-            text(trash.display().to_string())
-                .font(style(12.0, weight::REGULAR, 17.0))
-                .color(p.text_faint)
                 .wrap(),
         );
 
@@ -466,7 +459,7 @@ fn delete_project_dialog(state: &AppState, id: &str, k: &Kit, p: &Palette, layer
         );
 
     Dialog::alert("confirm-delete-dialog", "Delete project?")
-        .description("This moves the folder to Framekit's trash.")
+        .description("This moves the project to Framekit's trash.")
         .open(true)
         .fit()
         .width(450.0)
@@ -485,9 +478,6 @@ fn delete_broken_dialog(
     layer: &mut Vec<El>,
 ) {
     let broken = state.broken.iter().find(|item| item.dir == dir);
-    let folder = broken
-        .map(|item| item.folder_name.clone())
-        .unwrap_or_else(|| "this folder".into());
     let reason = broken
         .map(|item| item.reason.clone())
         .unwrap_or_else(|| "the project metadata is missing or invalid".into());
@@ -496,13 +486,13 @@ fn delete_broken_dialog(
         .w_full()
         .gap(10.0)
         .child(
-            text(folder)
+            text("Unreadable video")
                 .font(style(15.0, weight::SEMIBOLD, 20.0))
                 .color(p.text),
         )
         .child(text(reason).font(caption_style()).color(p.danger).wrap())
         .child(
-            text("It will be moved to Framekit's trash so you can inspect or restore it later.")
+            text("It will be moved to Framekit's trash so nothing is lost.")
                 .font(caption_style())
                 .color(p.text_muted)
                 .wrap(),

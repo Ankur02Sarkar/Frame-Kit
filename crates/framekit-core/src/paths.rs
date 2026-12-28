@@ -95,12 +95,29 @@ impl Paths {
         self.data_dir.join("settings.json")
     }
 
+    /// App-private library root (dot-prefixed under the data directory).
+    pub fn private_library_dir(&self) -> PathBuf {
+        self.data_dir.join(".library")
+    }
+
+    /// Opaque-folder project store root.
+    pub fn private_projects_dir(&self) -> PathBuf {
+        self.private_library_dir().join("projects")
+    }
+
+    /// Backwards-compatible name for the active project store root.
     pub fn default_projects_dir(&self) -> PathBuf {
+        self.private_projects_dir()
+    }
+
+    /// Pre-private-library default location, kept only for one-time migration discovery.
+    pub fn legacy_default_projects_dir(&self) -> PathBuf {
         self.data_dir.join("projects")
     }
 
+    /// App-private project trash root.
     pub fn trash_dir(&self) -> PathBuf {
-        self.data_dir.join("trash")
+        self.private_library_dir().join("trash")
     }
 
     pub fn runtime_dir(&self) -> PathBuf {
@@ -119,19 +136,35 @@ impl Paths {
     pub fn ensure_layout(&self) -> CoreResult<()> {
         for path in [
             self.data_dir.clone(),
-            self.default_projects_dir(),
+            self.private_library_dir(),
+            self.private_projects_dir(),
             self.runtime_dir(),
             self.logs_dir(),
             self.skills_dir(),
         ] {
             create_dir(&path)?;
         }
+        set_private_dir_permissions(&self.private_library_dir());
+        set_private_dir_permissions(&self.private_projects_dir());
         Ok(())
     }
 }
 
 fn create_dir(path: &Path) -> CoreResult<()> {
     std::fs::create_dir_all(path).map_err(|error| CoreError::io(path, error))
+}
+
+/// Best-effort owner-only directory permissions for private project storage.
+pub fn set_private_dir_permissions(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700));
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
 }
 
 fn expand_tilde(value: &str, env: &dyn Fn(&str) -> Option<String>) -> CoreResult<PathBuf> {
@@ -175,7 +208,15 @@ mod tests {
         assert_eq!(paths.data_dir(), Path::new("/tmp/framekit-test-home"));
         assert_eq!(
             paths.default_projects_dir(),
+            Path::new("/tmp/framekit-test-home/.library/projects")
+        );
+        assert_eq!(
+            paths.legacy_default_projects_dir(),
             Path::new("/tmp/framekit-test-home/projects")
+        );
+        assert_eq!(
+            paths.trash_dir(),
+            Path::new("/tmp/framekit-test-home/.library/trash")
         );
     }
 

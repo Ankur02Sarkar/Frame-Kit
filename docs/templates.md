@@ -120,7 +120,7 @@ Escape cancels; Enter creates. Media pickers filter by the variable's allowlist.
 **Clone semantics (`ProjectStore::create_from_template`):**
 
 1. Validate all values; any error aborts before writing.
-2. Create `<projectsDir>/<slug>-<shortid>/`; project metadata (`aspect/fps/duration` from the
+2. Create `<dataDir>/.library/projects/<opaque-id>/`; project metadata (`aspect/fps/duration` from the
    template, optional `template: {id, name, version}` in `.framekit/project.json`).
 3. Copy template files except `template.json`, `cover.png`, `preview.mp4`, `.framekit/`,
    `.hyperframes/`, `node_modules/`. Ensure standard scaffold folders, vendored GSAP + notice.

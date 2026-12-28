@@ -177,10 +177,21 @@ fn p9_diagnostics_report_includes_components_harnesses_logs_and_save_button() {
         CHROMIUM_COMPONENT,
         "/Applications/Framekit/chrome-headless-shell",
     );
+    let private_path = state.projects_dir.display().to_string();
+    let log = state.paths.logs_dir().join("media-host.log");
+    fs::write(
+        &log,
+        format!("project at {}/abcdef job finished\n", private_path),
+    )
+    .unwrap();
     let report = state.diagnostics_report();
     assert!(report.contains("Framekit 0.1.0"));
-    assert!(report.contains("Data dir:"));
-    assert!(report.contains("Projects: 0"));
+    assert!(!report.contains("Data dir:"));
+    assert!(!report.contains("Projects dir:"));
+    assert!(report.contains("Projects: 0 (private library)"));
+    assert!(!report.contains(&private_path));
+    assert!(report.contains("[private-library]/abcdef job finished"));
+    assert!(report.contains("[private-library]"));
     assert!(report.contains("Components:"));
     assert!(report.contains("Chrome headless shell (chromium)"));
     assert!(report.contains("installed"));

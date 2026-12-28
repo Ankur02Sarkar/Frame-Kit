@@ -5,7 +5,7 @@
     1120.0,
     720.0
   ],
-  "scale": 2.0,
+  "scale": 1.0,
   "dark_system": true,
   "reduced_motion": false,
   "time_scale": 1.0,
@@ -111,10 +111,10 @@
       "path": "kit-root/root/titlebar/brand-mark/#0",
       "role": "text",
       "rect": [
-        86.37,
+        86.36,
         14.3,
-        7.27,
-        15.4
+        7.28,
+        15.41
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -139,15 +139,15 @@
         "family": "Outfit"
       },
       "textSize": [
-        7.27,
-        15.4
+        7.28,
+        15.41
       ],
       "baseline": 26.3,
       "inkBounds": [
-        86.37,
+        86.36,
         14.3,
         7.27,
-        15.4
+        15.41
       ]
     },
     {
@@ -156,7 +156,7 @@
       "rect": [
         110.0,
         12.0,
-        61.85,
+        61.86,
         20.0
       ],
       "opacity": 1.0,
@@ -183,10 +183,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        61.85,
+        61.86,
         20.0
       ],
-      "baseline": 27.5,
+      "baseline": 27.0,
       "inkBounds": [
         110.0,
         12.0,
@@ -198,7 +198,7 @@
       "path": "kit-root/root/titlebar/#2",
       "role": "group",
       "rect": [
-        180.85,
+        180.86,
         15.0,
         1.0,
         14.0
@@ -220,9 +220,9 @@
       "path": "kit-root/root/titlebar/titlebar-section",
       "role": "text",
       "rect": [
-        190.85,
+        190.86,
         14.0,
-        42.51,
+        42.52,
         16.0
       ],
       "opacity": 1.0,
@@ -249,12 +249,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        42.51,
+        42.52,
         16.0
       ],
-      "baseline": 26.5,
+      "baseline": 26.0,
       "inkBounds": [
-        190.85,
+        190.86,
         14.0,
         42.5,
         16.0
@@ -803,7 +803,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "nav-skills",
-      "label": "Skills",
+      "label": "Skills, coming soon",
       "help": "Skills",
       "baseline": 236.0
     },
@@ -896,6 +896,73 @@
         217.0,
         30.48,
         20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-soon",
+      "role": "group",
+      "rect": [
+        100.48,
+        216.0,
+        42.92,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 999.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#232a33ff",
+      "key": "nav-skills-soon",
+      "baseline": 231.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-soon/#0",
+      "role": "text",
+      "rect": [
+        109.48,
+        220.0,
+        24.92,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Soon",
+      "color": "#9aa3aeff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 600.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        24.92,
+        14.0
+      ],
+      "baseline": 231.0,
+      "inkBounds": [
+        109.48,
+        220.0,
+        24.92,
+        14.0
       ]
     },
     {
@@ -1188,7 +1255,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.91,
+        28.92,
         14.0
       ],
       "baseline": 705.0,
@@ -1302,7 +1369,7 @@
         214.0,
         44.0,
         906.0,
-        2002.0
+        1966.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -1375,7 +1442,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        87.05,
+        87.06,
         30.0
       ],
       "baseline": 90.0,
@@ -1408,7 +1475,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "page-subtitle",
-      "text": "Appearance, project storage and diagnostics for this Mac.",
+      "text": "Appearance, export destination and diagnostics for this Mac.",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 14.0,
@@ -1419,14 +1486,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        359.24,
+        377.91,
         21.0
       ],
-      "baseline": 116.5,
+      "baseline": 116.0,
       "inkBounds": [
         248.0,
         101.0,
-        359.24,
+        377.9,
         21.0
       ]
     },
@@ -1600,10 +1667,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        577.74,
+        577.75,
         30.0
       ],
-      "baseline": 189.5,
+      "baseline": 189.0,
       "inkBounds": [
         288.0,
         178.0,
@@ -1617,7 +1684,7 @@
       "rect": [
         903.38,
         171.0,
-        168.62,
+        168.63,
         24.0
       ],
       "opacity": 1.0,
@@ -1665,7 +1732,7 @@
       "rect": [
         935.38,
         173.0,
-        124.62,
+        124.63,
         20.0
       ],
       "opacity": 1.0,
@@ -1692,7 +1759,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        124.62,
+        124.63,
         20.0
       ],
       "baseline": 188.0,
@@ -1802,7 +1869,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 306.5
+      "baseline": 306.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#0",
@@ -1810,7 +1877,7 @@
       "rect": [
         266.0,
         294.0,
-        587.42,
+        587.41,
         33.0
       ],
       "opacity": 1.0,
@@ -1825,7 +1892,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 306.5
+      "baseline": 306.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#0/#0",
@@ -1833,7 +1900,7 @@
       "rect": [
         266.0,
         294.0,
-        587.42,
+        587.41,
         16.0
       ],
       "opacity": 1.0,
@@ -1862,7 +1929,7 @@
         37.19,
         16.0
       ],
-      "baseline": 306.5,
+      "baseline": 306.0,
       "inkBounds": [
         266.0,
         294.0,
@@ -1876,7 +1943,7 @@
       "rect": [
         266.0,
         312.0,
-        587.42,
+        587.41,
         15.0
       ],
       "opacity": 1.0,
@@ -1905,7 +1972,7 @@
         350.91,
         15.0
       ],
-      "baseline": 323.5,
+      "baseline": 323.0,
       "inkBounds": [
         266.0,
         312.0,
@@ -1917,9 +1984,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#1",
       "role": "group",
       "rect": [
-        869.42,
+        869.41,
         298.5,
-        198.58,
+        198.59,
         24.0
       ],
       "opacity": 1.0,
@@ -1940,9 +2007,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#1/theme-system",
       "role": "button",
       "rect": [
-        869.42,
+        869.41,
         298.5,
-        70.1,
+        70.11,
         24.0
       ],
       "opacity": 1.0,
@@ -1975,9 +2042,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#1/theme-system/label",
       "role": "text",
       "rect": [
-        881.42,
+        881.41,
         300.5,
-        46.1,
+        46.11,
         20.0
       ],
       "opacity": 1.0,
@@ -2004,12 +2071,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        46.1,
+        46.11,
         20.0
       ],
       "baseline": 315.5,
       "inkBounds": [
-        881.42,
+        881.41,
         300.5,
         46.1,
         20.0
@@ -2088,9 +2155,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#1/theme-dark",
       "role": "button",
       "rect": [
-        1012.1,
+        1012.09,
         298.5,
-        55.9,
+        55.91,
         24.0
       ],
       "opacity": 1.0,
@@ -2113,9 +2180,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-appearance/#1/#1/theme-dark/label",
       "role": "text",
       "rect": [
-        1024.1,
+        1024.09,
         300.5,
-        31.9,
+        31.91,
         20.0
       ],
       "opacity": 1.0,
@@ -2142,12 +2209,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        31.9,
+        31.91,
         20.0
       ],
       "baseline": 315.5,
       "inkBounds": [
-        1024.1,
+        1024.09,
         300.5,
         31.89,
         20.0
@@ -2252,7 +2319,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 429.5
+      "baseline": 429.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#0",
@@ -2260,7 +2327,7 @@
       "rect": [
         266.0,
         417.0,
-        620.25,
+        620.23,
         33.0
       ],
       "opacity": 1.0,
@@ -2275,7 +2342,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 429.5
+      "baseline": 429.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#0/#0",
@@ -2283,7 +2350,7 @@
       "rect": [
         266.0,
         417.0,
-        620.25,
+        620.23,
         16.0
       ],
       "opacity": 1.0,
@@ -2309,10 +2376,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        76.29,
+        76.3,
         16.0
       ],
-      "baseline": 429.5,
+      "baseline": 429.0,
       "inkBounds": [
         266.0,
         417.0,
@@ -2326,7 +2393,7 @@
       "rect": [
         266.0,
         435.0,
-        620.25,
+        620.23,
         15.0
       ],
       "opacity": 1.0,
@@ -2352,10 +2419,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        468.32,
+        468.33,
         15.0
       ],
-      "baseline": 446.5,
+      "baseline": 446.0,
       "inkBounds": [
         266.0,
         435.0,
@@ -2367,9 +2434,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#1",
       "role": "group",
       "rect": [
-        902.25,
+        902.23,
         421.5,
-        165.75,
+        165.77,
         24.0
       ],
       "opacity": 1.0,
@@ -2390,9 +2457,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#1/settings-check-updates",
       "role": "button",
       "rect": [
-        902.25,
+        902.23,
         421.5,
-        45.26,
+        45.27,
         24.0
       ],
       "opacity": 1.0,
@@ -2415,9 +2482,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#1/settings-check-updates/label",
       "role": "text",
       "rect": [
-        914.25,
+        914.23,
         423.5,
-        21.26,
+        21.27,
         20.0
       ],
       "opacity": 1.0,
@@ -2444,12 +2511,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        21.26,
+        21.27,
         20.0
       ],
       "baseline": 438.5,
       "inkBounds": [
-        914.25,
+        914.23,
         423.5,
         21.25,
         20.0
@@ -2459,9 +2526,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#1/settings-update-check",
       "role": "button",
       "rect": [
-        955.51,
+        955.5,
         421.5,
-        112.49,
+        112.5,
         24.0
       ],
       "opacity": 1.0,
@@ -2494,7 +2561,7 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#1/settings-update-check/#0",
       "role": "icon",
       "rect": [
-        967.51,
+        967.5,
         426.5,
         14.0,
         14.0
@@ -2517,9 +2584,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-updates/#1/#1/settings-update-check/label",
       "role": "text",
       "rect": [
-        987.51,
+        987.5,
         423.5,
-        68.49,
+        68.5,
         20.0
       ],
       "opacity": 1.0,
@@ -2546,25 +2613,25 @@
         "family": "Outfit"
       },
       "textSize": [
-        68.49,
+        68.5,
         20.0
       ],
       "baseline": 438.5,
       "inkBounds": [
-        987.51,
+        987.5,
         423.5,
         68.49,
         20.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir",
       "role": "group",
       "rect": [
         248.0,
         490.0,
         838.0,
-        165.0
+        171.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2578,7 +2645,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#14171cff",
-      "key": "settings-projects-dir",
+      "key": "settings-export-dir",
       "borderColor": "#2a3038ff",
       "baseline": 525.0,
       "shadows": [
@@ -2593,7 +2660,7 @@
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#0",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#0",
       "role": "text",
       "rect": [
         266.0,
@@ -2613,7 +2680,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Projects folder",
+      "text": "Export folder",
       "color": "#f4f1eaff",
       "textStyle": {
         "size": 16.0,
@@ -2624,19 +2691,19 @@
         "family": "Outfit"
       },
       "textSize": [
-        106.59,
+        96.97,
         22.0
       ],
       "baseline": 525.0,
       "inkBounds": [
         266.0,
         508.0,
-        106.59,
+        96.96,
         22.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#1",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#1",
       "role": "text",
       "rect": [
         266.0,
@@ -2656,7 +2723,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "New videos are created in this folder. Existing projects stay where they are — changing this shows the projects in the new folder.",
+      "text": "Finished videos are saved in this folder, separate from project files. Exports never overwrite earlier files.",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 11.0,
@@ -2667,25 +2734,25 @@
         "family": "Outfit"
       },
       "textSize": [
-        616.88,
+        502.23,
         15.0
       ],
-      "baseline": 553.5,
+      "baseline": 553.0,
       "inkBounds": [
         266.0,
         542.0,
-        616.88,
+        502.23,
         15.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#2",
-      "role": "textbox",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#2",
+      "role": "group",
       "rect": [
         266.0,
         569.0,
         802.0,
-        32.0
+        38.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2699,34 +2766,17 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 593.0,
-      "shadows": [
-        {
-          "x": 0.0,
-          "y": 0.0,
-          "blur": 0.0,
-          "spread": 0.5,
-          "color": "#ffffff0d",
-          "inset": false
-        },
-        {
-          "x": 0.0,
-          "y": 1.0,
-          "blur": 1.5,
-          "spread": 0.0,
-          "color": "#0000006b",
-          "inset": false
-        }
-      ]
+      "borderColor": "#2a3038ff",
+      "baseline": 592.0
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#2/value",
-      "role": "group",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#2/settings-export-dir-path",
+      "role": "text",
       "rect": [
-        266.0,
-        569.0,
-        794.0,
-        32.0
+        276.0,
+        579.0,
+        122.41,
+        18.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2740,108 +2790,35 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "value",
-      "baseline": 593.0,
-      "clips": true
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#2/value/leading",
-      "role": "group",
-      "rect": [
-        266.0,
-        577.0,
-        24.0,
-        16.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "leading",
-      "baseline": 593.0
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#2/value/leading/#0",
-      "role": "icon",
-      "rect": [
-        274.0,
-        577.0,
-        16.0,
-        16.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "color": "#9aa3aeff"
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#2/value/input",
-      "role": "textbox",
-      "rect": [
-        296.0,
-        577.0,
-        764.0,
-        16.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "input",
-      "label": "Projects folder",
-      "text": "/tmp/fk-p1-snaps/home/projects",
+      "key": "settings-export-dir-path",
+      "text": "~/Movies/Framekit",
       "color": "#f4f1eaff",
       "textStyle": {
         "size": 12.0,
         "weight": 500.0,
-        "lineHeight": 16.0,
+        "lineHeight": 18.0,
         "tracking": 0.0,
         "italic": false,
-        "family": "Outfit"
+        "family": "IBM Plex Mono"
       },
       "textSize": [
-        177.11,
-        16.0
+        122.41,
+        18.0
       ],
-      "baseline": 589.5,
+      "baseline": 592.0,
       "inkBounds": [
-        296.0,
-        577.0,
-        177.11,
-        16.0
+        276.0,
+        579.0,
+        122.4,
+        18.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3",
       "role": "group",
       "rect": [
         266.0,
-        613.0,
+        619.0,
         802.0,
         24.0
       ],
@@ -2857,15 +2834,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 630.0
+      "baseline": 638.0
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-choose-folder",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-choose-folder",
       "role": "button",
       "rect": [
         266.0,
-        613.0,
-        124.05,
+        619.0,
+        144.05,
         24.0
       ],
       "opacity": 1.0,
@@ -2880,9 +2857,9 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#14171cff",
-      "key": "settings-choose-folder",
+      "key": "settings-export-choose-folder",
       "label": "Choose folder…",
-      "baseline": 630.0,
+      "baseline": 638.0,
       "shadows": [
         {
           "x": 0.0,
@@ -2895,11 +2872,34 @@
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-choose-folder/label",
-      "role": "text",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-choose-folder/#0",
+      "role": "icon",
       "rect": [
         278.0,
-        615.0,
+        624.0,
+        14.0,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "color": "#f4f1eaff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-choose-folder/label",
+      "role": "text",
+      "rect": [
+        298.0,
+        621.0,
         100.05,
         20.0
       ],
@@ -2930,21 +2930,21 @@
         100.05,
         20.0
       ],
-      "baseline": 630.0,
+      "baseline": 636.0,
       "inkBounds": [
-        278.0,
-        615.0,
+        298.0,
+        621.0,
         100.04,
         20.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-apply-folder",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-open-folder",
       "role": "button",
       "rect": [
-        398.05,
-        613.0,
-        122.85,
+        418.05,
+        619.0,
+        120.45,
         24.0
       ],
       "opacity": 1.0,
@@ -2958,17 +2958,27 @@
       "focusVisible": false,
       "inert": false,
       "loopPhase": null,
-      "fill": "#f2633aff",
-      "key": "settings-apply-folder",
-      "label": "Apply folder",
-      "baseline": 632.0
+      "fill": "#14171cff",
+      "key": "settings-export-open-folder",
+      "label": "Open folder",
+      "baseline": 638.0,
+      "shadows": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "blur": 0.0,
+          "spread": 1.0,
+          "color": "#2a3038ff",
+          "inset": true
+        }
+      ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-apply-folder/#0",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-open-folder/#0",
       "role": "icon",
       "rect": [
-        410.05,
-        618.0,
+        430.05,
+        624.0,
         14.0,
         14.0
       ],
@@ -2984,15 +2994,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "color": "#1b0d08ff"
+      "color": "#f4f1eaff"
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-apply-folder/label",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-open-folder/label",
       "role": "text",
       "rect": [
-        430.05,
-        615.0,
-        78.85,
+        450.05,
+        621.0,
+        76.45,
         20.0
       ],
       "opacity": 1.0,
@@ -3008,8 +3018,8 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "label",
-      "text": "Apply folder",
-      "color": "#1b0d08ff",
+      "text": "Open folder",
+      "color": "#f4f1eaff",
       "textStyle": {
         "size": 14.0,
         "weight": 600.0,
@@ -3019,23 +3029,23 @@
         "family": "Outfit"
       },
       "textSize": [
-        78.85,
+        76.45,
         20.0
       ],
-      "baseline": 630.0,
+      "baseline": 636.0,
       "inkBounds": [
-        430.05,
-        615.0,
-        78.85,
+        450.05,
+        621.0,
+        76.44,
         20.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-default-folder",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-default-folder",
       "role": "button",
       "rect": [
-        528.9,
-        613.0,
+        546.5,
+        619.0,
         95.98,
         24.0
       ],
@@ -3051,16 +3061,16 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "settings-default-folder",
+      "key": "settings-export-default-folder",
       "label": "Use default",
-      "baseline": 630.0
+      "baseline": 636.0
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-projects-dir/#3/settings-default-folder/label",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-export-dir/#3/settings-export-default-folder/label",
       "role": "text",
       "rect": [
-        540.9,
-        615.0,
+        558.5,
+        621.0,
         71.98,
         20.0
       ],
@@ -3091,10 +3101,10 @@
         71.98,
         20.0
       ],
-      "baseline": 630.0,
+      "baseline": 636.0,
       "inkBounds": [
-        540.9,
-        615.0,
+        558.5,
+        621.0,
         71.97,
         20.0
       ]
@@ -3104,7 +3114,7 @@
       "role": "group",
       "rect": [
         248.0,
-        677.0,
+        683.0,
         838.0,
         102.0
       ],
@@ -3122,7 +3132,7 @@
       "fill": "#14171cff",
       "key": "settings-agents-card",
       "borderColor": "#2a3038ff",
-      "baseline": 712.0,
+      "baseline": 718.0,
       "shadows": [
         {
           "x": 0.0,
@@ -3139,7 +3149,7 @@
       "role": "group",
       "rect": [
         266.0,
-        695.0,
+        701.0,
         802.0,
         40.0
       ],
@@ -3155,14 +3165,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 712.0
+      "baseline": 718.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-agents-card/#0/#0",
       "role": "group",
       "rect": [
         266.0,
-        695.0,
+        701.0,
         397.2,
         40.0
       ],
@@ -3178,14 +3188,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 712.0
+      "baseline": 718.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-agents-card/#0/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        695.0,
+        701.0,
         397.2,
         22.0
       ],
@@ -3212,13 +3222,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        51.01,
+        51.02,
         22.0
       ],
-      "baseline": 712.0,
+      "baseline": 718.0,
       "inkBounds": [
         266.0,
-        695.0,
+        701.0,
         51.01,
         22.0
       ]
@@ -3228,7 +3238,7 @@
       "role": "text",
       "rect": [
         266.0,
-        720.0,
+        726.0,
         397.2,
         15.0
       ],
@@ -3258,10 +3268,10 @@
         397.2,
         15.0
       ],
-      "baseline": 731.5,
+      "baseline": 737.0,
       "inkBounds": [
         266.0,
-        720.0,
+        726.0,
         397.2,
         15.0
       ]
@@ -3270,9 +3280,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-agents-card/#0/settings-manage-agents",
       "role": "button",
       "rect": [
-        926.18,
-        703.0,
-        141.82,
+        926.17,
+        709.0,
+        141.83,
         24.0
       ],
       "opacity": 1.0,
@@ -3289,7 +3299,7 @@
       "fill": "#14171cff",
       "key": "settings-manage-agents",
       "label": "Manage agents",
-      "baseline": 722.0,
+      "baseline": 728.0,
       "shadows": [
         {
           "x": 0.0,
@@ -3305,8 +3315,8 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-agents-card/#0/settings-manage-agents/#0",
       "role": "icon",
       "rect": [
-        938.18,
-        708.0,
+        938.17,
+        714.0,
         14.0,
         14.0
       ],
@@ -3328,9 +3338,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-agents-card/#0/settings-manage-agents/label",
       "role": "text",
       "rect": [
-        958.18,
-        705.0,
-        97.82,
+        958.17,
+        711.0,
+        97.83,
         20.0
       ],
       "opacity": 1.0,
@@ -3357,13 +3367,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        97.82,
+        97.83,
         20.0
       ],
-      "baseline": 720.0,
+      "baseline": 726.0,
       "inkBounds": [
-        958.18,
-        705.0,
+        958.17,
+        711.0,
         97.82,
         20.0
       ]
@@ -3373,7 +3383,7 @@
       "role": "group",
       "rect": [
         266.0,
-        746.0,
+        752.0,
         802.0,
         15.0
       ],
@@ -3390,14 +3400,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "settings-agents",
-      "baseline": 757.5
+      "baseline": 763.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-agents-card/settings-agents/#0",
       "role": "text",
       "rect": [
         266.0,
-        746.0,
+        752.0,
         802.0,
         15.0
       ],
@@ -3427,10 +3437,10 @@
         215.2,
         15.0
       ],
-      "baseline": 757.5,
+      "baseline": 763.0,
       "inkBounds": [
         266.0,
-        746.0,
+        752.0,
         215.19,
         15.0
       ]
@@ -3440,7 +3450,7 @@
       "role": "group",
       "rect": [
         248.0,
-        801.0,
+        807.0,
         838.0,
         76.0
       ],
@@ -3458,7 +3468,7 @@
       "fill": "#14171cff",
       "key": "settings-voice",
       "borderColor": "#2a3038ff",
-      "baseline": 836.0,
+      "baseline": 842.0,
       "shadows": [
         {
           "x": 0.0,
@@ -3475,7 +3485,7 @@
       "role": "group",
       "rect": [
         266.0,
-        819.0,
+        825.0,
         802.0,
         40.0
       ],
@@ -3491,14 +3501,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 836.0
+      "baseline": 842.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-voice/#0/#0",
       "role": "group",
       "rect": [
         266.0,
-        819.0,
+        825.0,
         563.52,
         40.0
       ],
@@ -3514,14 +3524,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 836.0
+      "baseline": 842.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-voice/#0/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        819.0,
+        825.0,
         563.52,
         22.0
       ],
@@ -3551,10 +3561,10 @@
         39.03,
         22.0
       ],
-      "baseline": 836.0,
+      "baseline": 842.0,
       "inkBounds": [
         266.0,
-        819.0,
+        825.0,
         39.02,
         22.0
       ]
@@ -3564,7 +3574,7 @@
       "role": "text",
       "rect": [
         266.0,
-        844.0,
+        850.0,
         563.52,
         15.0
       ],
@@ -3591,13 +3601,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        436.05,
+        436.06,
         15.0
       ],
-      "baseline": 855.5,
+      "baseline": 861.0,
       "inkBounds": [
         266.0,
-        844.0,
+        850.0,
         436.05,
         15.0
       ]
@@ -3607,7 +3617,7 @@
       "role": "group",
       "rect": [
         841.52,
-        827.0,
+        833.0,
         226.48,
         24.0
       ],
@@ -3623,15 +3633,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 843.0
+      "baseline": 849.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-voice/#0/#1/#0",
       "role": "group",
       "rect": [
         841.52,
-        828.0,
-        80.79,
+        834.0,
+        80.8,
         22.0
       ],
       "opacity": 1.0,
@@ -3646,15 +3656,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#9aa3ae24",
-      "baseline": 843.0
+      "baseline": 849.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-voice/#0/#1/#0/#0",
       "role": "text",
       "rect": [
         850.52,
-        832.0,
-        62.79,
+        838.0,
+        62.8,
         14.0
       ],
       "opacity": 1.0,
@@ -3680,13 +3690,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        62.79,
+        62.8,
         14.0
       ],
-      "baseline": 843.0,
+      "baseline": 849.0,
       "inkBounds": [
         850.52,
-        832.0,
+        838.0,
         62.79,
         14.0
       ]
@@ -3696,7 +3706,7 @@
       "role": "button",
       "rect": [
         930.31,
-        827.0,
+        833.0,
         137.69,
         24.0
       ],
@@ -3714,7 +3724,7 @@
       "fill": "#14171cff",
       "key": "settings-manage-voices",
       "label": "Manage voices",
-      "baseline": 846.0,
+      "baseline": 852.0,
       "shadows": [
         {
           "x": 0.0,
@@ -3731,7 +3741,7 @@
       "role": "icon",
       "rect": [
         942.31,
-        832.0,
+        838.0,
         14.0,
         14.0
       ],
@@ -3754,7 +3764,7 @@
       "role": "text",
       "rect": [
         962.31,
-        829.0,
+        835.0,
         93.69,
         20.0
       ],
@@ -3785,10 +3795,10 @@
         93.69,
         20.0
       ],
-      "baseline": 844.0,
+      "baseline": 850.0,
       "inkBounds": [
         962.31,
-        829.0,
+        835.0,
         93.69,
         20.0
       ]
@@ -3798,7 +3808,7 @@
       "role": "group",
       "rect": [
         248.0,
-        899.0,
+        905.0,
         838.0,
         256.0
       ],
@@ -3816,7 +3826,7 @@
       "fill": "#14171cff",
       "key": "settings-components",
       "borderColor": "#2a3038ff",
-      "baseline": 934.0,
+      "baseline": 940.0,
       "shadows": [
         {
           "x": 0.0,
@@ -3833,7 +3843,7 @@
       "role": "group",
       "rect": [
         266.0,
-        917.0,
+        923.0,
         802.0,
         40.0
       ],
@@ -3849,14 +3859,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 934.0
+      "baseline": 940.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/#0/#0",
       "role": "group",
       "rect": [
         266.0,
-        917.0,
+        923.0,
         716.98,
         40.0
       ],
@@ -3872,14 +3882,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 934.0
+      "baseline": 940.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/#0/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        917.0,
+        923.0,
         716.98,
         22.0
       ],
@@ -3906,13 +3916,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        94.05,
+        94.06,
         22.0
       ],
-      "baseline": 934.0,
+      "baseline": 940.0,
       "inkBounds": [
         266.0,
-        917.0,
+        923.0,
         94.05,
         22.0
       ]
@@ -3922,7 +3932,7 @@
       "role": "text",
       "rect": [
         266.0,
-        942.0,
+        948.0,
         716.98,
         15.0
       ],
@@ -3952,10 +3962,10 @@
         716.98,
         15.0
       ],
-      "baseline": 953.5,
+      "baseline": 959.0,
       "inkBounds": [
         266.0,
-        942.0,
+        948.0,
         716.98,
         15.0
       ]
@@ -3965,7 +3975,7 @@
       "role": "group",
       "rect": [
         1000.05,
-        926.0,
+        932.0,
         67.95,
         22.0
       ],
@@ -3981,14 +3991,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#f3b66424",
-      "baseline": 941.0
+      "baseline": 947.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/#0/#1/#0",
       "role": "text",
       "rect": [
         1009.05,
-        930.0,
+        936.0,
         49.95,
         14.0
       ],
@@ -4018,10 +4028,10 @@
         49.95,
         14.0
       ],
-      "baseline": 941.0,
+      "baseline": 947.0,
       "inkBounds": [
         1009.05,
-        930.0,
+        936.0,
         49.95,
         14.0
       ]
@@ -4031,7 +4041,7 @@
       "role": "group",
       "rect": [
         266.0,
-        969.0,
+        975.0,
         802.0,
         60.0
       ],
@@ -4049,14 +4059,14 @@
       "fill": "#1c2128ff",
       "key": "settings-component-chromium",
       "borderColor": "#2a3038ff",
-      "baseline": 1006.5
+      "baseline": 1012.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-chromium/#0",
       "role": "group",
       "rect": [
         278.0,
-        982.0,
+        988.0,
         34.0,
         34.0
       ],
@@ -4072,14 +4082,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#232a33ff",
-      "baseline": 1006.5
+      "baseline": 1012.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-chromium/#0/#0",
       "role": "icon",
       "rect": [
         287.5,
-        991.5,
+        997.5,
         15.0,
         15.0
       ],
@@ -4102,7 +4112,7 @@
       "role": "group",
       "rect": [
         324.0,
-        981.0,
+        987.0,
         547.09,
         36.0
       ],
@@ -4118,14 +4128,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 995.5
+      "baseline": 1001.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-chromium/#1/#0",
       "role": "group",
       "rect": [
         324.0,
-        981.0,
+        987.0,
         547.09,
         19.0
       ],
@@ -4141,14 +4151,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 995.5
+      "baseline": 1001.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-chromium/#1/#0/#0",
       "role": "text",
       "rect": [
         324.0,
-        981.0,
+        987.0,
         140.17,
         19.0
       ],
@@ -4178,10 +4188,10 @@
         140.17,
         19.0
       ],
-      "baseline": 995.5,
+      "baseline": 1001.0,
       "inkBounds": [
         324.0,
-        981.0,
+        987.0,
         140.17,
         19.0
       ]
@@ -4191,8 +4201,8 @@
       "role": "text",
       "rect": [
         471.17,
-        983.0,
-        68.26,
+        989.0,
+        68.27,
         15.0
       ],
       "opacity": 1.0,
@@ -4218,13 +4228,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        68.26,
+        68.27,
         15.0
       ],
-      "baseline": 994.5,
+      "baseline": 1000.0,
       "inkBounds": [
         471.17,
-        983.0,
+        989.0,
         68.25,
         15.0
       ]
@@ -4234,7 +4244,7 @@
       "role": "text",
       "rect": [
         324.0,
-        1002.0,
+        1008.0,
         547.09,
         15.0
       ],
@@ -4264,10 +4274,10 @@
         237.73,
         15.0
       ],
-      "baseline": 1013.5,
+      "baseline": 1019.0,
       "inkBounds": [
         324.0,
-        1002.0,
+        1008.0,
         237.73,
         15.0
       ]
@@ -4277,7 +4287,7 @@
       "role": "button",
       "rect": [
         883.09,
-        987.0,
+        993.0,
         86.14,
         24.0
       ],
@@ -4295,7 +4305,7 @@
       "fill": "#14171cff",
       "key": "settings-chromium-repair",
       "label": "Repair",
-      "baseline": 1006.0,
+      "baseline": 1012.0,
       "shadows": [
         {
           "x": 0.0,
@@ -4312,7 +4322,7 @@
       "role": "icon",
       "rect": [
         895.09,
-        992.0,
+        998.0,
         14.0,
         14.0
       ],
@@ -4335,7 +4345,7 @@
       "role": "text",
       "rect": [
         915.09,
-        989.0,
+        995.0,
         42.14,
         20.0
       ],
@@ -4366,10 +4376,10 @@
         42.14,
         20.0
       ],
-      "baseline": 1004.0,
+      "baseline": 1010.0,
       "inkBounds": [
         915.09,
-        989.0,
+        995.0,
         42.14,
         20.0
       ]
@@ -4379,7 +4389,7 @@
       "role": "button",
       "rect": [
         981.23,
-        987.0,
+        993.0,
         74.77,
         24.0
       ],
@@ -4397,7 +4407,7 @@
       "fill": "#f06a6a24",
       "key": "settings-chromium-remove",
       "label": "Remove",
-      "baseline": 1004.0,
+      "baseline": 1010.0,
       "shadows": [
         {
           "x": 0.0,
@@ -4414,7 +4424,7 @@
       "role": "text",
       "rect": [
         993.23,
-        989.0,
+        995.0,
         50.77,
         20.0
       ],
@@ -4445,10 +4455,10 @@
         50.77,
         20.0
       ],
-      "baseline": 1004.0,
+      "baseline": 1010.0,
       "inkBounds": [
         993.23,
-        989.0,
+        995.0,
         50.76,
         20.0
       ]
@@ -4458,7 +4468,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1041.0,
+        1047.0,
         802.0,
         60.0
       ],
@@ -4476,14 +4486,14 @@
       "fill": "#1c2128ff",
       "key": "settings-component-ffmpeg",
       "borderColor": "#2a3038ff",
-      "baseline": 1078.5
+      "baseline": 1084.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-ffmpeg/#0",
       "role": "group",
       "rect": [
         278.0,
-        1054.0,
+        1060.0,
         34.0,
         34.0
       ],
@@ -4499,14 +4509,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#232a33ff",
-      "baseline": 1078.5
+      "baseline": 1084.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-ffmpeg/#0/#0",
       "role": "icon",
       "rect": [
         287.5,
-        1063.5,
+        1069.5,
         15.0,
         15.0
       ],
@@ -4529,7 +4539,7 @@
       "role": "group",
       "rect": [
         324.0,
-        1053.0,
+        1059.0,
         637.58,
         36.0
       ],
@@ -4545,14 +4555,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1067.5
+      "baseline": 1073.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-ffmpeg/#1/#0",
       "role": "group",
       "rect": [
         324.0,
-        1053.0,
+        1059.0,
         637.58,
         19.0
       ],
@@ -4568,14 +4578,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1067.5
+      "baseline": 1073.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/settings-component-ffmpeg/#1/#0/#0",
       "role": "text",
       "rect": [
         324.0,
-        1053.0,
+        1059.0,
         52.23,
         19.0
       ],
@@ -4605,10 +4615,10 @@
         52.23,
         19.0
       ],
-      "baseline": 1067.5,
+      "baseline": 1073.0,
       "inkBounds": [
         324.0,
-        1053.0,
+        1059.0,
         52.22,
         19.0
       ]
@@ -4618,7 +4628,7 @@
       "role": "text",
       "rect": [
         383.23,
-        1055.0,
+        1061.0,
         18.64,
         15.0
       ],
@@ -4648,10 +4658,10 @@
         18.64,
         15.0
       ],
-      "baseline": 1066.5,
+      "baseline": 1072.0,
       "inkBounds": [
         383.23,
-        1055.0,
+        1061.0,
         18.63,
         15.0
       ]
@@ -4661,7 +4671,7 @@
       "role": "text",
       "rect": [
         324.0,
-        1074.0,
+        1080.0,
         637.58,
         15.0
       ],
@@ -4691,10 +4701,10 @@
         244.45,
         15.0
       ],
-      "baseline": 1085.5,
+      "baseline": 1091.0,
       "inkBounds": [
         324.0,
-        1074.0,
+        1080.0,
         244.44,
         15.0
       ]
@@ -4704,7 +4714,7 @@
       "role": "button",
       "rect": [
         973.58,
-        1059.0,
+        1065.0,
         82.42,
         24.0
       ],
@@ -4722,7 +4732,7 @@
       "fill": "#14171cff",
       "key": "settings-ffmpeg-install",
       "label": "Install",
-      "baseline": 1078.0,
+      "baseline": 1084.0,
       "shadows": [
         {
           "x": 0.0,
@@ -4739,7 +4749,7 @@
       "role": "icon",
       "rect": [
         985.58,
-        1064.0,
+        1070.0,
         14.0,
         14.0
       ],
@@ -4762,7 +4772,7 @@
       "role": "text",
       "rect": [
         1005.58,
-        1061.0,
+        1067.0,
         38.42,
         20.0
       ],
@@ -4793,10 +4803,10 @@
         38.42,
         20.0
       ],
-      "baseline": 1076.0,
+      "baseline": 1082.0,
       "inkBounds": [
         1005.58,
-        1061.0,
+        1067.0,
         38.42,
         20.0
       ]
@@ -4806,7 +4816,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1113.0,
+        1119.0,
         802.0,
         24.0
       ],
@@ -4822,14 +4832,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1129.0
+      "baseline": 1134.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/#3/#0",
       "role": "text",
       "rect": [
         266.0,
-        1117.5,
+        1123.5,
         173.81,
         15.0
       ],
@@ -4859,10 +4869,10 @@
         173.81,
         15.0
       ],
-      "baseline": 1129.0,
+      "baseline": 1134.5,
       "inkBounds": [
         266.0,
-        1117.5,
+        1123.5,
         173.81,
         15.0
       ]
@@ -4872,7 +4882,7 @@
       "role": "button",
       "rect": [
         902.41,
-        1113.0,
+        1119.0,
         165.59,
         24.0
       ],
@@ -4890,14 +4900,14 @@
       "fill": "#f2633aff",
       "key": "settings-engine-setup",
       "label": "Set up video engine",
-      "baseline": 1132.0
+      "baseline": 1138.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-components/#3/settings-engine-setup/#0",
       "role": "icon",
       "rect": [
         914.41,
-        1118.0,
+        1124.0,
         14.0,
         14.0
       ],
@@ -4920,7 +4930,7 @@
       "role": "text",
       "rect": [
         934.41,
-        1115.0,
+        1121.0,
         121.59,
         20.0
       ],
@@ -4951,10 +4961,10 @@
         121.59,
         20.0
       ],
-      "baseline": 1130.0,
+      "baseline": 1136.0,
       "inkBounds": [
         934.41,
-        1115.0,
+        1121.0,
         121.59,
         20.0
       ]
@@ -4964,7 +4974,7 @@
       "role": "group",
       "rect": [
         248.0,
-        1177.0,
+        1183.0,
         838.0,
         92.0
       ],
@@ -4982,7 +4992,7 @@
       "fill": "#14171cff",
       "key": "settings-onboarding",
       "borderColor": "#2a3038ff",
-      "baseline": 1212.0,
+      "baseline": 1218.0,
       "shadows": [
         {
           "x": 0.0,
@@ -4999,7 +5009,7 @@
       "role": "text",
       "rect": [
         266.0,
-        1195.0,
+        1201.0,
         802.0,
         22.0
       ],
@@ -5029,10 +5039,10 @@
         107.77,
         22.0
       ],
-      "baseline": 1212.0,
+      "baseline": 1218.0,
       "inkBounds": [
         266.0,
-        1195.0,
+        1201.0,
         107.76,
         22.0
       ]
@@ -5042,7 +5052,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1227.0,
+        1233.0,
         802.0,
         24.0
       ],
@@ -5058,14 +5068,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1243.0
+      "baseline": 1248.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-onboarding/#1/#0",
       "role": "text",
       "rect": [
         266.0,
-        1231.5,
+        1237.5,
         463.48,
         15.0
       ],
@@ -5095,10 +5105,10 @@
         463.48,
         15.0
       ],
-      "baseline": 1243.0,
+      "baseline": 1248.5,
       "inkBounds": [
         266.0,
-        1231.5,
+        1237.5,
         463.47,
         15.0
       ]
@@ -5107,9 +5117,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-onboarding/#1/settings-run-setup",
       "role": "button",
       "rect": [
-        923.9,
-        1227.0,
-        144.1,
+        923.89,
+        1233.0,
+        144.11,
         24.0
       ],
       "opacity": 1.0,
@@ -5126,7 +5136,7 @@
       "fill": "#14171cff",
       "key": "settings-run-setup",
       "label": "Run setup again",
-      "baseline": 1246.0,
+      "baseline": 1252.0,
       "shadows": [
         {
           "x": 0.0,
@@ -5142,8 +5152,8 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-onboarding/#1/settings-run-setup/#0",
       "role": "icon",
       "rect": [
-        935.9,
-        1232.0,
+        935.89,
+        1238.0,
         14.0,
         14.0
       ],
@@ -5165,9 +5175,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-onboarding/#1/settings-run-setup/label",
       "role": "text",
       "rect": [
-        955.9,
-        1229.0,
-        100.1,
+        955.89,
+        1235.0,
+        100.11,
         20.0
       ],
       "opacity": 1.0,
@@ -5194,13 +5204,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        100.1,
+        100.11,
         20.0
       ],
-      "baseline": 1244.0,
+      "baseline": 1250.0,
       "inkBounds": [
-        955.9,
-        1229.0,
+        955.89,
+        1235.0,
         100.1,
         20.0
       ]
@@ -5210,9 +5220,9 @@
       "role": "group",
       "rect": [
         248.0,
-        1291.0,
+        1297.0,
         838.0,
-        396.0
+        354.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -5228,7 +5238,7 @@
       "fill": "#14171cff",
       "key": "settings-diagnostics",
       "borderColor": "#2a3038ff",
-      "baseline": 1327.0,
+      "baseline": 1333.0,
       "shadows": [
         {
           "x": 0.0,
@@ -5245,7 +5255,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1309.0,
+        1315.0,
         802.0,
         24.0
       ],
@@ -5261,15 +5271,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1327.0
+      "baseline": 1333.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        1310.0,
-        84.93,
+        1316.0,
+        84.94,
         22.0
       ],
       "opacity": 1.0,
@@ -5295,13 +5305,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        84.93,
+        84.94,
         22.0
       ],
-      "baseline": 1327.0,
+      "baseline": 1333.0,
       "inkBounds": [
         266.0,
-        1310.0,
+        1316.0,
         84.93,
         22.0
       ]
@@ -5310,9 +5320,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/#0/#1",
       "role": "group",
       "rect": [
-        695.98,
-        1309.0,
-        372.02,
+        695.97,
+        1315.0,
+        372.03,
         24.0
       ],
       "opacity": 1.0,
@@ -5327,15 +5337,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1328.0
+      "baseline": 1334.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/#0/#1/settings-open-diagnostics",
       "role": "button",
       "rect": [
-        695.98,
-        1309.0,
-        122.32,
+        695.97,
+        1315.0,
+        122.33,
         24.0
       ],
       "opacity": 1.0,
@@ -5352,14 +5362,14 @@
       "fill": "#00000000",
       "key": "settings-open-diagnostics",
       "label": "Open report",
-      "baseline": 1328.0
+      "baseline": 1334.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/#0/#1/settings-open-diagnostics/#0",
       "role": "icon",
       "rect": [
-        707.98,
-        1314.0,
+        707.97,
+        1320.0,
         14.0,
         14.0
       ],
@@ -5381,9 +5391,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/#0/#1/settings-open-diagnostics/label",
       "role": "text",
       "rect": [
-        727.98,
-        1311.0,
-        78.32,
+        727.97,
+        1317.0,
+        78.33,
         20.0
       ],
       "opacity": 1.0,
@@ -5410,13 +5420,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        78.32,
+        78.33,
         20.0
       ],
-      "baseline": 1326.0,
+      "baseline": 1332.0,
       "inkBounds": [
-        727.98,
-        1311.0,
+        727.97,
+        1317.0,
         78.32,
         20.0
       ]
@@ -5426,8 +5436,8 @@
       "role": "button",
       "rect": [
         824.3,
-        1309.0,
-        86.1,
+        1315.0,
+        86.11,
         24.0
       ],
       "opacity": 1.0,
@@ -5444,14 +5454,14 @@
       "fill": "#00000000",
       "key": "settings-save-diagnostics",
       "label": "Save…",
-      "baseline": 1328.0
+      "baseline": 1334.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/#0/#1/settings-save-diagnostics/#0",
       "role": "icon",
       "rect": [
         836.3,
-        1314.0,
+        1320.0,
         14.0,
         14.0
       ],
@@ -5474,8 +5484,8 @@
       "role": "text",
       "rect": [
         856.3,
-        1311.0,
-        42.1,
+        1317.0,
+        42.11,
         20.0
       ],
       "opacity": 1.0,
@@ -5502,13 +5512,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        42.1,
+        42.11,
         20.0
       ],
-      "baseline": 1326.0,
+      "baseline": 1332.0,
       "inkBounds": [
         856.3,
-        1311.0,
+        1317.0,
         42.1,
         20.0
       ]
@@ -5518,7 +5528,7 @@
       "role": "button",
       "rect": [
         916.41,
-        1309.0,
+        1315.0,
         151.59,
         24.0
       ],
@@ -5536,7 +5546,7 @@
       "fill": "#14171cff",
       "key": "settings-copy-diagnostics",
       "label": "Copy diagnostics",
-      "baseline": 1328.0,
+      "baseline": 1334.0,
       "shadows": [
         {
           "x": 0.0,
@@ -5553,7 +5563,7 @@
       "role": "icon",
       "rect": [
         928.41,
-        1314.0,
+        1320.0,
         14.0,
         14.0
       ],
@@ -5576,7 +5586,7 @@
       "role": "text",
       "rect": [
         948.41,
-        1311.0,
+        1317.0,
         107.59,
         20.0
       ],
@@ -5607,10 +5617,10 @@
         107.59,
         20.0
       ],
-      "baseline": 1326.0,
+      "baseline": 1332.0,
       "inkBounds": [
         948.41,
-        1311.0,
+        1317.0,
         107.59,
         20.0
       ]
@@ -5620,7 +5630,7 @@
       "role": "text",
       "rect": [
         266.0,
-        1345.0,
+        1351.0,
         802.0,
         15.0
       ],
@@ -5650,10 +5660,10 @@
         524.45,
         15.0
       ],
-      "baseline": 1356.5,
+      "baseline": 1362.0,
       "inkBounds": [
         266.0,
-        1345.0,
+        1351.0,
         524.45,
         15.0
       ]
@@ -5663,9 +5673,9 @@
       "role": "group",
       "rect": [
         266.0,
-        1372.0,
+        1378.0,
         802.0,
-        297.0
+        255.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -5681,14 +5691,14 @@
       "fill": "#1c2128ff",
       "key": "diagnostics-text",
       "borderColor": "#2a3038ff",
-      "baseline": 1400.0
+      "baseline": 1406.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#0",
       "role": "text",
       "rect": [
         280.0,
-        1386.0,
+        1392.0,
         774.0,
         19.0
       ],
@@ -5715,13 +5725,13 @@
         "family": "IBM Plex Mono"
       },
       "textSize": [
-        100.8,
+        100.81,
         19.0
       ],
-      "baseline": 1400.0,
+      "baseline": 1406.0,
       "inkBounds": [
         280.0,
-        1386.0,
+        1392.0,
         100.8,
         19.0
       ]
@@ -5731,7 +5741,7 @@
       "role": "text",
       "rect": [
         280.0,
-        1407.0,
+        1413.0,
         774.0,
         19.0
       ],
@@ -5758,13 +5768,13 @@
         "family": "IBM Plex Mono"
       },
       "textSize": [
-        129.6,
+        129.61,
         19.0
       ],
-      "baseline": 1421.0,
+      "baseline": 1427.0,
       "inkBounds": [
         280.0,
-        1407.0,
+        1413.0,
         129.6,
         19.0
       ]
@@ -5774,7 +5784,7 @@
       "role": "text",
       "rect": [
         280.0,
-        1428.0,
+        1434.0,
         774.0,
         19.0
       ],
@@ -5804,10 +5814,10 @@
         360.0,
         19.0
       ],
-      "baseline": 1442.0,
+      "baseline": 1448.0,
       "inkBounds": [
         280.0,
-        1428.0,
+        1434.0,
         360.0,
         19.0
       ]
@@ -5817,7 +5827,7 @@
       "role": "text",
       "rect": [
         280.0,
-        1449.0,
+        1455.0,
         774.0,
         19.0
       ],
@@ -5833,7 +5843,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Runtime: v26.12.1",
+      "text": "Runtime: v24.15.0",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 12.0,
@@ -5847,10 +5857,10 @@
         122.41,
         19.0
       ],
-      "baseline": 1463.0,
+      "baseline": 1469.0,
       "inkBounds": [
         280.0,
-        1449.0,
+        1455.0,
         122.4,
         19.0
       ]
@@ -5860,7 +5870,7 @@
       "role": "text",
       "rect": [
         280.0,
-        1470.0,
+        1476.0,
         774.0,
         19.0
       ],
@@ -5890,10 +5900,10 @@
         194.41,
         19.0
       ],
-      "baseline": 1484.0,
+      "baseline": 1490.0,
       "inkBounds": [
         280.0,
-        1470.0,
+        1476.0,
         194.4,
         19.0
       ]
@@ -5903,7 +5913,7 @@
       "role": "text",
       "rect": [
         280.0,
-        1491.0,
+        1497.0,
         774.0,
         19.0
       ],
@@ -5919,7 +5929,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Data dir: /tmp/fk-p1-snaps/home",
+      "text": "Projects: 3 (private library)",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 12.0,
@@ -5930,14 +5940,14 @@
         "family": "IBM Plex Mono"
       },
       "textSize": [
-        223.2,
+        208.81,
         19.0
       ],
-      "baseline": 1505.0,
+      "baseline": 1511.0,
       "inkBounds": [
         280.0,
-        1491.0,
-        223.2,
+        1497.0,
+        208.8,
         19.0
       ]
     },
@@ -5946,93 +5956,7 @@
       "role": "text",
       "rect": [
         280.0,
-        1512.0,
-        774.0,
-        19.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "text": "Projects dir: /tmp/fk-p1-snaps/home/projects",
-      "color": "#9aa3aeff",
-      "textStyle": {
-        "size": 12.0,
-        "weight": 400.0,
-        "lineHeight": 19.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "IBM Plex Mono"
-      },
-      "textSize": [
-        316.8,
-        19.0
-      ],
-      "baseline": 1526.0,
-      "inkBounds": [
-        280.0,
-        1512.0,
-        316.8,
-        19.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#7",
-      "role": "text",
-      "rect": [
-        280.0,
-        1533.0,
-        774.0,
-        19.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "text": "Projects: 3",
-      "color": "#9aa3aeff",
-      "textStyle": {
-        "size": 12.0,
-        "weight": 400.0,
-        "lineHeight": 19.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "IBM Plex Mono"
-      },
-      "textSize": [
-        79.2,
-        19.0
-      ],
-      "baseline": 1547.0,
-      "inkBounds": [
-        280.0,
-        1533.0,
-        79.2,
-        19.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#8",
-      "role": "text",
-      "rect": [
-        280.0,
-        1554.0,
+        1518.0,
         774.0,
         19.0
       ],
@@ -6062,20 +5986,20 @@
         79.2,
         19.0
       ],
-      "baseline": 1568.0,
+      "baseline": 1532.0,
       "inkBounds": [
         280.0,
-        1554.0,
+        1518.0,
         79.2,
         19.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#9",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#7",
       "role": "text",
       "rect": [
         280.0,
-        1575.0,
+        1539.0,
         774.0,
         38.0
       ],
@@ -6105,20 +6029,20 @@
         763.2,
         38.0
       ],
-      "baseline": 1589.0,
+      "baseline": 1553.0,
       "inkBounds": [
         280.0,
-        1575.0,
+        1539.0,
         763.2,
         38.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#10",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#8",
       "role": "text",
       "rect": [
         280.0,
-        1615.0,
+        1579.0,
         774.0,
         19.0
       ],
@@ -6145,23 +6069,23 @@
         "family": "IBM Plex Mono"
       },
       "textSize": [
-        244.8,
+        244.81,
         19.0
       ],
-      "baseline": 1629.0,
+      "baseline": 1593.0,
       "inkBounds": [
         280.0,
-        1615.0,
+        1579.0,
         244.8,
         19.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#11",
+      "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-diagnostics/diagnostics-text/#9",
       "role": "text",
       "rect": [
         280.0,
-        1636.0,
+        1600.0,
         774.0,
         19.0
       ],
@@ -6191,10 +6115,10 @@
         367.2,
         19.0
       ],
-      "baseline": 1650.0,
+      "baseline": 1614.0,
       "inkBounds": [
         280.0,
-        1636.0,
+        1600.0,
         367.2,
         19.0
       ]
@@ -6204,7 +6128,7 @@
       "role": "group",
       "rect": [
         248.0,
-        1709.0,
+        1673.0,
         838.0,
         301.0
       ],
@@ -6222,7 +6146,7 @@
       "fill": "#14171cff",
       "key": "settings-about",
       "borderColor": "#2a3038ff",
-      "baseline": 1744.0,
+      "baseline": 1708.0,
       "shadows": [
         {
           "x": 0.0,
@@ -6239,7 +6163,7 @@
       "role": "text",
       "rect": [
         266.0,
-        1727.0,
+        1691.0,
         802.0,
         22.0
       ],
@@ -6269,10 +6193,10 @@
         113.7,
         22.0
       ],
-      "baseline": 1744.0,
+      "baseline": 1708.0,
       "inkBounds": [
         266.0,
-        1727.0,
+        1691.0,
         113.7,
         22.0
       ]
@@ -6282,7 +6206,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1759.0,
+        1723.0,
         802.0,
         233.0
       ],
@@ -6298,14 +6222,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1778.5
+      "baseline": 1742.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#0",
       "role": "group",
       "rect": [
         266.0,
-        1759.0,
+        1723.0,
         802.0,
         30.0
       ],
@@ -6321,15 +6245,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1778.5
+      "baseline": 1742.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        1766.0,
-        39.71,
+        1730.0,
+        39.72,
         16.0
       ],
       "opacity": 1.0,
@@ -6355,13 +6279,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        39.71,
+        39.72,
         16.0
       ],
-      "baseline": 1778.5,
+      "baseline": 1742.0,
       "inkBounds": [
         266.0,
-        1766.0,
+        1730.0,
         39.71,
         16.0
       ]
@@ -6370,9 +6294,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#0/#1",
       "role": "text",
       "rect": [
-        991.71,
-        1766.0,
-        76.29,
+        991.7,
+        1730.0,
+        76.3,
         16.0
       ],
       "opacity": 1.0,
@@ -6398,13 +6322,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        76.29,
+        76.3,
         16.0
       ],
-      "baseline": 1778.5,
+      "baseline": 1742.0,
       "inkBounds": [
-        991.71,
-        1766.0,
+        991.7,
+        1730.0,
         76.28,
         16.0
       ]
@@ -6414,7 +6338,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1789.0,
+        1753.0,
         802.0,
         1.0
       ],
@@ -6436,7 +6360,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1790.0,
+        1754.0,
         802.0,
         30.0
       ],
@@ -6452,14 +6376,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1809.5
+      "baseline": 1773.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#2/#0",
       "role": "text",
       "rect": [
         266.0,
-        1797.0,
+        1761.0,
         70.31,
         16.0
       ],
@@ -6489,10 +6413,10 @@
         70.31,
         16.0
       ],
-      "baseline": 1809.5,
+      "baseline": 1773.0,
       "inkBounds": [
         266.0,
-        1797.0,
+        1761.0,
         70.31,
         16.0
       ]
@@ -6502,7 +6426,7 @@
       "role": "text",
       "rect": [
         804.0,
-        1797.0,
+        1761.0,
         264.0,
         16.0
       ],
@@ -6532,10 +6456,10 @@
         264.0,
         16.0
       ],
-      "baseline": 1809.0,
+      "baseline": 1773.0,
       "inkBounds": [
         804.0,
-        1797.0,
+        1761.0,
         264.0,
         16.0
       ]
@@ -6545,7 +6469,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1820.0,
+        1784.0,
         802.0,
         1.0
       ],
@@ -6567,7 +6491,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1821.0,
+        1785.0,
         802.0,
         30.0
       ],
@@ -6583,14 +6507,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1840.5
+      "baseline": 1804.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#4/#0",
       "role": "text",
       "rect": [
         266.0,
-        1828.0,
+        1792.0,
         39.73,
         16.0
       ],
@@ -6620,10 +6544,10 @@
         39.73,
         16.0
       ],
-      "baseline": 1840.5,
+      "baseline": 1804.0,
       "inkBounds": [
         266.0,
-        1828.0,
+        1792.0,
         39.72,
         16.0
       ]
@@ -6633,7 +6557,7 @@
       "role": "text",
       "rect": [
         841.52,
-        1828.5,
+        1792.5,
         226.48,
         15.0
       ],
@@ -6663,10 +6587,10 @@
         226.48,
         15.0
       ],
-      "baseline": 1840.0,
+      "baseline": 1803.5,
       "inkBounds": [
         841.52,
-        1828.5,
+        1792.5,
         226.48,
         15.0
       ]
@@ -6676,7 +6600,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1851.0,
+        1815.0,
         802.0,
         1.0
       ],
@@ -6698,7 +6622,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1852.0,
+        1816.0,
         802.0,
         46.0
       ],
@@ -6714,14 +6638,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1871.5
+      "baseline": 1835.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#6/#0",
       "role": "group",
       "rect": [
         266.0,
-        1859.0,
+        1823.0,
         284.38,
         32.0
       ],
@@ -6737,14 +6661,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1871.5
+      "baseline": 1835.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#6/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        1859.0,
+        1823.0,
         284.38,
         16.0
       ],
@@ -6774,10 +6698,10 @@
         131.48,
         16.0
       ],
-      "baseline": 1871.5,
+      "baseline": 1835.0,
       "inkBounds": [
         266.0,
-        1859.0,
+        1823.0,
         131.47,
         16.0
       ]
@@ -6787,7 +6711,7 @@
       "role": "text",
       "rect": [
         266.0,
-        1876.0,
+        1840.0,
         284.38,
         15.0
       ],
@@ -6817,10 +6741,10 @@
         284.38,
         15.0
       ],
-      "baseline": 1887.5,
+      "baseline": 1851.0,
       "inkBounds": [
         266.0,
-        1876.0,
+        1840.0,
         284.37,
         15.0
       ]
@@ -6829,9 +6753,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#6/settings-auto-preview",
       "role": "button",
       "rect": [
-        1024.93,
-        1863.0,
-        43.07,
+        1024.92,
+        1827.0,
+        43.08,
         24.0
       ],
       "opacity": 1.0,
@@ -6848,7 +6772,7 @@
       "fill": "#3a2118ff",
       "key": "settings-auto-preview",
       "label": "On",
-      "baseline": 1880.0,
+      "baseline": 1844.0,
       "shadows": [
         {
           "x": 0.0,
@@ -6864,9 +6788,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#6/settings-auto-preview/label",
       "role": "text",
       "rect": [
-        1036.93,
-        1865.0,
-        19.07,
+        1036.92,
+        1829.0,
+        19.08,
         20.0
       ],
       "opacity": 1.0,
@@ -6893,13 +6817,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        19.07,
+        19.08,
         20.0
       ],
-      "baseline": 1880.0,
+      "baseline": 1844.0,
       "inkBounds": [
-        1036.93,
-        1865.0,
+        1036.92,
+        1829.0,
         19.07,
         20.0
       ]
@@ -6909,7 +6833,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1898.0,
+        1862.0,
         802.0,
         1.0
       ],
@@ -6931,7 +6855,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1899.0,
+        1863.0,
         802.0,
         46.0
       ],
@@ -6947,15 +6871,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1918.5
+      "baseline": 1882.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#8/#0",
       "role": "group",
       "rect": [
         266.0,
-        1906.0,
-        425.27,
+        1870.0,
+        701.61,
         32.0
       ],
       "opacity": 1.0,
@@ -6970,15 +6894,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1918.5
+      "baseline": 1882.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#8/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        1906.0,
-        425.27,
+        1870.0,
+        701.61,
         16.0
       ],
       "opacity": 1.0,
@@ -7004,13 +6928,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        97.9,
+        97.91,
         16.0
       ],
-      "baseline": 1918.5,
+      "baseline": 1882.0,
       "inkBounds": [
         266.0,
-        1906.0,
+        1870.0,
         97.9,
         16.0
       ]
@@ -7020,8 +6944,8 @@
       "role": "text",
       "rect": [
         266.0,
-        1923.0,
-        425.27,
+        1887.0,
+        701.61,
         15.0
       ],
       "opacity": 1.0,
@@ -7036,7 +6960,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Scrub and play headless Chrome frames (muted audio); falls back to the rendered draft.",
+      "text": "Scrub and play live frames with muted audio. Live preview runs below the project frame rate; it falls back to the rendered draft when unavailable.",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -7047,14 +6971,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        425.27,
+        701.61,
         15.0
       ],
-      "baseline": 1934.5,
+      "baseline": 1898.0,
       "inkBounds": [
         266.0,
-        1923.0,
-        425.26,
+        1887.0,
+        701.6,
         15.0
       ]
     },
@@ -7062,9 +6986,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#8/settings-live-preview",
       "role": "button",
       "rect": [
-        1022.74,
-        1910.0,
-        45.26,
+        1022.73,
+        1874.0,
+        45.27,
         24.0
       ],
       "opacity": 1.0,
@@ -7081,15 +7005,15 @@
       "fill": "#00000000",
       "key": "settings-live-preview",
       "label": "Off",
-      "baseline": 1927.0
+      "baseline": 1891.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#8/settings-live-preview/label",
       "role": "text",
       "rect": [
-        1034.74,
-        1912.0,
-        21.26,
+        1034.73,
+        1876.0,
+        21.27,
         20.0
       ],
       "opacity": 1.0,
@@ -7116,13 +7040,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        21.26,
+        21.27,
         20.0
       ],
-      "baseline": 1927.0,
+      "baseline": 1891.0,
       "inkBounds": [
-        1034.74,
-        1912.0,
+        1034.73,
+        1876.0,
         21.25,
         20.0
       ]
@@ -7132,7 +7056,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1945.0,
+        1909.0,
         802.0,
         1.0
       ],
@@ -7154,7 +7078,7 @@
       "role": "group",
       "rect": [
         266.0,
-        1946.0,
+        1910.0,
         802.0,
         46.0
       ],
@@ -7170,14 +7094,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1965.5
+      "baseline": 1929.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#10/#0",
       "role": "group",
       "rect": [
         266.0,
-        1953.0,
+        1917.0,
         666.58,
         32.0
       ],
@@ -7193,14 +7117,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 1965.5
+      "baseline": 1929.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#10/#0/#0",
       "role": "text",
       "rect": [
         266.0,
-        1953.0,
+        1917.0,
         666.58,
         16.0
       ],
@@ -7227,13 +7151,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        107.1,
+        107.11,
         16.0
       ],
-      "baseline": 1965.5,
+      "baseline": 1929.0,
       "inkBounds": [
         266.0,
-        1953.0,
+        1917.0,
         107.1,
         16.0
       ]
@@ -7243,7 +7167,7 @@
       "role": "text",
       "rect": [
         266.0,
-        1970.0,
+        1934.0,
         666.58,
         15.0
       ],
@@ -7270,13 +7194,13 @@
         "family": "Outfit"
       },
       "textSize": [
-        303.05,
+        303.06,
         15.0
       ],
-      "baseline": 1981.5,
+      "baseline": 1945.0,
       "inkBounds": [
         266.0,
-        1970.0,
+        1934.0,
         303.05,
         15.0
       ]
@@ -7286,7 +7210,7 @@
       "role": "button",
       "rect": [
         944.58,
-        1957.0,
+        1921.0,
         123.42,
         24.0
       ],
@@ -7304,7 +7228,7 @@
       "fill": "#14171cff",
       "key": "settings-licenses",
       "label": "View notices",
-      "baseline": 1976.0,
+      "baseline": 1940.0,
       "shadows": [
         {
           "x": 0.0,
@@ -7321,7 +7245,7 @@
       "role": "icon",
       "rect": [
         956.58,
-        1962.0,
+        1926.0,
         14.0,
         14.0
       ],
@@ -7344,7 +7268,7 @@
       "role": "text",
       "rect": [
         976.58,
-        1959.0,
+        1923.0,
         79.42,
         20.0
       ],
@@ -7375,10 +7299,10 @@
         79.42,
         20.0
       ],
-      "baseline": 1974.0,
+      "baseline": 1938.0,
       "inkBounds": [
         976.58,
-        1959.0,
+        1923.0,
         79.42,
         20.0
       ]
@@ -7444,7 +7368,7 @@
                     "bounds": [
                       110.0,
                       12.0,
-                      61.8,
+                      61.9,
                       20.0
                     ],
                     "key": "brand-title",
@@ -7453,7 +7377,7 @@
                   },
                   {
                     "bounds": [
-                      190.8,
+                      190.9,
                       14.0,
                       42.5,
                       16.0
@@ -7571,7 +7495,7 @@
                                   38.0
                                 ],
                                 "key": "nav-skills",
-                                "name": "Skills",
+                                "name": "Skills, coming soon",
                                 "role": "button"
                               },
                               {
@@ -7718,7 +7642,7 @@
                                   21.0
                                 ],
                                 "key": "page-subtitle",
-                                "name": "Appearance, project storage and diagnostics for this Mac.",
+                                "name": "Appearance, export destination and diagnostics for this Mac.",
                                 "role": "label"
                               }
                             ],
@@ -7979,7 +7903,7 @@
                               248.0,
                               490.0,
                               838.0,
-                              165.0
+                              171.0
                             ],
                             "children": [
                               {
@@ -7992,7 +7916,7 @@
                                   802.0,
                                   22.0
                                 ],
-                                "name": "Projects folder",
+                                "name": "Export folder",
                                 "role": "label"
                               },
                               {
@@ -8005,7 +7929,7 @@
                                   802.0,
                                   15.0
                                 ],
-                                "name": "New videos are created in this folder. Existing projects stay where they are — changing this shows the projects in the new folder.",
+                                "name": "Finished videos are saved in this folder, separate from project files. Exports never overwrite earlier files.",
                                 "role": "label"
                               },
                               {
@@ -8013,42 +7937,14 @@
                                   "scroll-into-view"
                                 ],
                                 "bounds": [
-                                  266.0,
-                                  569.0,
-                                  794.0,
-                                  32.0
+                                  276.0,
+                                  579.0,
+                                  122.4,
+                                  18.0
                                 ],
-                                "children": [
-                                  {
-                                    "actions": [
-                                      "click",
-                                      "focus",
-                                      "set-value",
-                                      "replace-selected-text",
-                                      "set-text-selection",
-                                      "scroll-into-view"
-                                    ],
-                                    "bounds": [
-                                      296.0,
-                                      577.0,
-                                      764.0,
-                                      16.0
-                                    ],
-                                    "key": "input",
-                                    "name": "Projects folder",
-                                    "placeholder": "~/Movies/Framekit",
-                                    "role": "text-input",
-                                    "selection": [
-                                      1,
-                                      30,
-                                      1,
-                                      30
-                                    ],
-                                    "value": "/tmp/fk-p1-snaps/home/projects"
-                                  }
-                                ],
-                                "key": "value",
-                                "role": "group"
+                                "key": "settings-export-dir-path",
+                                "name": "~/Movies/Framekit",
+                                "role": "label"
                               },
                               {
                                 "actions": [
@@ -8058,11 +7954,11 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  613.0,
-                                  124.1,
+                                  619.0,
+                                  144.1,
                                   24.0
                                 ],
-                                "key": "settings-choose-folder",
+                                "key": "settings-export-choose-folder",
                                 "name": "Choose folder…",
                                 "role": "button"
                               },
@@ -8073,13 +7969,13 @@
                                   "scroll-into-view"
                                 ],
                                 "bounds": [
-                                  398.1,
-                                  613.0,
-                                  122.8,
+                                  418.1,
+                                  619.0,
+                                  120.5,
                                   24.0
                                 ],
-                                "key": "settings-apply-folder",
-                                "name": "Apply folder",
+                                "key": "settings-export-open-folder",
+                                "name": "Open folder",
                                 "role": "button"
                               },
                               {
@@ -8089,17 +7985,17 @@
                                   "scroll-into-view"
                                 ],
                                 "bounds": [
-                                  528.9,
-                                  613.0,
+                                  546.5,
+                                  619.0,
                                   96.0,
                                   24.0
                                 ],
-                                "key": "settings-default-folder",
+                                "key": "settings-export-default-folder",
                                 "name": "Use default",
                                 "role": "button"
                               }
                             ],
-                            "key": "settings-projects-dir",
+                            "key": "settings-export-dir",
                             "role": "group"
                           },
                           {
@@ -8108,7 +8004,7 @@
                             ],
                             "bounds": [
                               248.0,
-                              677.0,
+                              683.0,
                               838.0,
                               102.0
                             ],
@@ -8119,7 +8015,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  695.0,
+                                  701.0,
                                   397.2,
                                   22.0
                                 ],
@@ -8132,7 +8028,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  720.0,
+                                  726.0,
                                   397.2,
                                   15.0
                                 ],
@@ -8147,7 +8043,7 @@
                                 ],
                                 "bounds": [
                                   926.2,
-                                  703.0,
+                                  709.0,
                                   141.8,
                                   24.0
                                 ],
@@ -8161,7 +8057,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  746.0,
+                                  752.0,
                                   802.0,
                                   15.0
                                 ],
@@ -8172,7 +8068,7 @@
                                     ],
                                     "bounds": [
                                       266.0,
-                                      746.0,
+                                      752.0,
                                       802.0,
                                       15.0
                                     ],
@@ -8193,7 +8089,7 @@
                             ],
                             "bounds": [
                               248.0,
-                              801.0,
+                              807.0,
                               838.0,
                               76.0
                             ],
@@ -8204,7 +8100,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  819.0,
+                                  825.0,
                                   563.5,
                                   22.0
                                 ],
@@ -8217,7 +8113,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  844.0,
+                                  850.0,
                                   563.5,
                                   15.0
                                 ],
@@ -8230,7 +8126,7 @@
                                 ],
                                 "bounds": [
                                   850.5,
-                                  832.0,
+                                  838.0,
                                   62.8,
                                   14.0
                                 ],
@@ -8245,7 +8141,7 @@
                                 ],
                                 "bounds": [
                                   930.3,
-                                  827.0,
+                                  833.0,
                                   137.7,
                                   24.0
                                 ],
@@ -8263,7 +8159,7 @@
                             ],
                             "bounds": [
                               248.0,
-                              899.0,
+                              905.0,
                               838.0,
                               256.0
                             ],
@@ -8274,7 +8170,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  917.0,
+                                  923.0,
                                   717.0,
                                   22.0
                                 ],
@@ -8287,7 +8183,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  942.0,
+                                  948.0,
                                   717.0,
                                   15.0
                                 ],
@@ -8300,7 +8196,7 @@
                                 ],
                                 "bounds": [
                                   1009.1,
-                                  930.0,
+                                  936.0,
                                   50.0,
                                   14.0
                                 ],
@@ -8313,7 +8209,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  969.0,
+                                  975.0,
                                   802.0,
                                   60.0
                                 ],
@@ -8324,7 +8220,7 @@
                                     ],
                                     "bounds": [
                                       324.0,
-                                      981.0,
+                                      987.0,
                                       140.2,
                                       19.0
                                     ],
@@ -8337,7 +8233,7 @@
                                     ],
                                     "bounds": [
                                       471.2,
-                                      983.0,
+                                      989.0,
                                       68.3,
                                       15.0
                                     ],
@@ -8350,7 +8246,7 @@
                                     ],
                                     "bounds": [
                                       324.0,
-                                      1002.0,
+                                      1008.0,
                                       547.1,
                                       15.0
                                     ],
@@ -8365,7 +8261,7 @@
                                     ],
                                     "bounds": [
                                       883.1,
-                                      987.0,
+                                      993.0,
                                       86.2,
                                       24.0
                                     ],
@@ -8381,7 +8277,7 @@
                                     ],
                                     "bounds": [
                                       981.3,
-                                      987.0,
+                                      993.0,
                                       74.8,
                                       24.0
                                     ],
@@ -8399,7 +8295,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1041.0,
+                                  1047.0,
                                   802.0,
                                   60.0
                                 ],
@@ -8410,8 +8306,8 @@
                                     ],
                                     "bounds": [
                                       324.0,
-                                      1053.0,
-                                      52.2,
+                                      1059.0,
+                                      52.3,
                                       19.0
                                     ],
                                     "name": "FFmpeg",
@@ -8422,8 +8318,8 @@
                                       "scroll-into-view"
                                     ],
                                     "bounds": [
-                                      383.2,
-                                      1055.0,
+                                      383.3,
+                                      1061.0,
                                       18.7,
                                       15.0
                                     ],
@@ -8436,7 +8332,7 @@
                                     ],
                                     "bounds": [
                                       324.0,
-                                      1074.0,
+                                      1080.0,
                                       637.6,
                                       15.0
                                     ],
@@ -8451,7 +8347,7 @@
                                     ],
                                     "bounds": [
                                       973.6,
-                                      1059.0,
+                                      1065.0,
                                       82.4,
                                       24.0
                                     ],
@@ -8469,7 +8365,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1117.5,
+                                  1123.5,
                                   173.8,
                                   15.0
                                 ],
@@ -8484,7 +8380,7 @@
                                 ],
                                 "bounds": [
                                   902.4,
-                                  1113.0,
+                                  1119.0,
                                   165.6,
                                   24.0
                                 ],
@@ -8502,7 +8398,7 @@
                             ],
                             "bounds": [
                               248.0,
-                              1177.0,
+                              1183.0,
                               838.0,
                               92.0
                             ],
@@ -8513,7 +8409,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1195.0,
+                                  1201.0,
                                   802.0,
                                   22.0
                                 ],
@@ -8526,7 +8422,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1231.5,
+                                  1237.5,
                                   463.5,
                                   15.0
                                 ],
@@ -8541,7 +8437,7 @@
                                 ],
                                 "bounds": [
                                   923.9,
-                                  1227.0,
+                                  1233.0,
                                   144.1,
                                   24.0
                                 ],
@@ -8559,9 +8455,9 @@
                             ],
                             "bounds": [
                               248.0,
-                              1291.0,
+                              1297.0,
                               838.0,
-                              396.0
+                              354.0
                             ],
                             "children": [
                               {
@@ -8570,7 +8466,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1310.0,
+                                  1316.0,
                                   84.9,
                                   22.0
                                 ],
@@ -8585,7 +8481,7 @@
                                 ],
                                 "bounds": [
                                   696.0,
-                                  1309.0,
+                                  1315.0,
                                   122.3,
                                   24.0
                                 ],
@@ -8601,7 +8497,7 @@
                                 ],
                                 "bounds": [
                                   824.3,
-                                  1309.0,
+                                  1315.0,
                                   86.1,
                                   24.0
                                 ],
@@ -8617,7 +8513,7 @@
                                 ],
                                 "bounds": [
                                   916.4,
-                                  1309.0,
+                                  1315.0,
                                   151.6,
                                   24.0
                                 ],
@@ -8631,7 +8527,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1345.0,
+                                  1351.0,
                                   802.0,
                                   15.0
                                 ],
@@ -8644,9 +8540,9 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1372.0,
+                                  1378.0,
                                   802.0,
-                                  297.0
+                                  255.0
                                 ],
                                 "children": [
                                   {
@@ -8655,7 +8551,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1386.0,
+                                      1392.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8668,7 +8564,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1407.0,
+                                      1413.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8681,7 +8577,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1428.0,
+                                      1434.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8694,11 +8590,11 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1449.0,
+                                      1455.0,
                                       774.0,
                                       19.0
                                     ],
-                                    "name": "Runtime: v26.12.1",
+                                    "name": "Runtime: v24.15.0",
                                     "role": "label"
                                   },
                                   {
@@ -8707,7 +8603,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1470.0,
+                                      1476.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8720,11 +8616,11 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1491.0,
+                                      1497.0,
                                       774.0,
                                       19.0
                                     ],
-                                    "name": "Data dir: /tmp/fk-p1-snaps/home",
+                                    "name": "Projects: 3 (private library)",
                                     "role": "label"
                                   },
                                   {
@@ -8733,33 +8629,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1512.0,
-                                      774.0,
-                                      19.0
-                                    ],
-                                    "name": "Projects dir: /tmp/fk-p1-snaps/home/projects",
-                                    "role": "label"
-                                  },
-                                  {
-                                    "actions": [
-                                      "scroll-into-view"
-                                    ],
-                                    "bounds": [
-                                      280.0,
-                                      1533.0,
-                                      774.0,
-                                      19.0
-                                    ],
-                                    "name": "Projects: 3",
-                                    "role": "label"
-                                  },
-                                  {
-                                    "actions": [
-                                      "scroll-into-view"
-                                    ],
-                                    "bounds": [
-                                      280.0,
-                                      1554.0,
+                                      1518.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8772,7 +8642,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1575.0,
+                                      1539.0,
                                       774.0,
                                       38.0
                                     ],
@@ -8785,7 +8655,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1615.0,
+                                      1579.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8798,7 +8668,7 @@
                                     ],
                                     "bounds": [
                                       280.0,
-                                      1636.0,
+                                      1600.0,
                                       774.0,
                                       19.0
                                     ],
@@ -8819,7 +8689,7 @@
                             ],
                             "bounds": [
                               248.0,
-                              1709.0,
+                              1673.0,
                               838.0,
                               301.0
                             ],
@@ -8830,7 +8700,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1727.0,
+                                  1691.0,
                                   802.0,
                                   22.0
                                 ],
@@ -8843,7 +8713,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1766.0,
+                                  1730.0,
                                   39.7,
                                   16.0
                                 ],
@@ -8856,7 +8726,7 @@
                                 ],
                                 "bounds": [
                                   991.7,
-                                  1766.0,
+                                  1730.0,
                                   76.3,
                                   16.0
                                 ],
@@ -8869,7 +8739,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1797.0,
+                                  1761.0,
                                   70.3,
                                   16.0
                                 ],
@@ -8882,7 +8752,7 @@
                                 ],
                                 "bounds": [
                                   804.0,
-                                  1797.0,
+                                  1761.0,
                                   264.0,
                                   16.0
                                 ],
@@ -8895,8 +8765,8 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1828.0,
-                                  39.7,
+                                  1792.0,
+                                  39.8,
                                   16.0
                                 ],
                                 "name": "License",
@@ -8908,7 +8778,7 @@
                                 ],
                                 "bounds": [
                                   841.5,
-                                  1828.5,
+                                  1792.5,
                                   226.5,
                                   15.0
                                 ],
@@ -8921,7 +8791,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1859.0,
+                                  1823.0,
                                   284.4,
                                   16.0
                                 ],
@@ -8934,7 +8804,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1876.0,
+                                  1840.0,
                                   284.4,
                                   15.0
                                 ],
@@ -8949,7 +8819,7 @@
                                 ],
                                 "bounds": [
                                   1024.9,
-                                  1863.0,
+                                  1827.0,
                                   43.1,
                                   24.0
                                 ],
@@ -8963,8 +8833,8 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1906.0,
-                                  425.3,
+                                  1870.0,
+                                  701.6,
                                   16.0
                                 ],
                                 "name": "Live scrub preview",
@@ -8976,11 +8846,11 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1923.0,
-                                  425.3,
+                                  1887.0,
+                                  701.6,
                                   15.0
                                 ],
-                                "name": "Scrub and play headless Chrome frames (muted audio); falls back to the rendered draft.",
+                                "name": "Scrub and play live frames with muted audio. Live preview runs below the project frame rate; it falls back to the rendered draft when unavailable.",
                                 "role": "label"
                               },
                               {
@@ -8991,7 +8861,7 @@
                                 ],
                                 "bounds": [
                                   1022.8,
-                                  1910.0,
+                                  1874.0,
                                   45.3,
                                   24.0
                                 ],
@@ -9005,7 +8875,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1953.0,
+                                  1917.0,
                                   666.6,
                                   16.0
                                 ],
@@ -9018,7 +8888,7 @@
                                 ],
                                 "bounds": [
                                   266.0,
-                                  1970.0,
+                                  1934.0,
                                   666.6,
                                   15.0
                                 ],
@@ -9033,7 +8903,7 @@
                                 ],
                                 "bounds": [
                                   944.6,
-                                  1957.0,
+                                  1921.0,
                                   123.4,
                                   24.0
                                 ],
@@ -9051,7 +8921,7 @@
                         "scroll": [
                           0.0,
                           0.0,
-                          1326.0
+                          1290.0
                         ],
                         "states": [
                           "clips"

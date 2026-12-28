@@ -252,8 +252,9 @@ impl ProjectMeta {
         })
     }
 
+    /// Opaque private-library folder name for this project (its id, never its display name).
     pub fn folder_name(&self) -> String {
-        format!("{}-{}", self.slug, short_id(&self.id))
+        self.id.clone()
     }
 
     pub fn resolution(&self) -> (u32, u32) {
@@ -426,7 +427,7 @@ mod tests {
         let meta = ProjectMeta::new("id".into(), "Film".into(), Aspect::Landscape, 30, 10.0)
             .expect("meta");
         assert_eq!(meta.total_frames(), 300);
-        assert!(meta.folder_name().starts_with("film-"));
+        assert_eq!(meta.folder_name(), "id");
     }
 
     #[test]

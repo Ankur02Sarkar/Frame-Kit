@@ -195,9 +195,23 @@ impl AppState {
                 path: card.path.clone(),
             })
             .collect();
+        let mut private_paths = vec![
+            self.paths.private_library_dir().display().to_string(),
+            self.projects_dir.display().to_string(),
+            self.paths
+                .legacy_default_projects_dir()
+                .display()
+                .to_string(),
+        ];
+        if let Ok(canonical) = std::fs::canonicalize(&self.projects_dir) {
+            let canonical = canonical.display().to_string();
+            if !private_paths.contains(&canonical) {
+                private_paths.push(canonical);
+            }
+        }
         DiagnosticsSnapshot {
             data_dir: self.paths.data_dir().to_path_buf(),
-            projects_dir: self.projects_dir.clone(),
+            private_paths,
             project_count: self.projects.len(),
             node_bin,
             components,
@@ -250,7 +264,8 @@ impl AppState {
             ToastKind::Success,
             "Diagnostics copied",
             Some(
-                "Versions, component states, paths and redacted logs are on your clipboard.".into(),
+                "Versions, component and harness states, and redacted logs are on your clipboard."
+                    .into(),
             ),
         );
     }
@@ -259,7 +274,7 @@ impl AppState {
 #[derive(Clone)]
 struct DiagnosticsSnapshot {
     data_dir: PathBuf,
-    projects_dir: PathBuf,
+    private_paths: Vec<String>,
     project_count: usize,
     node_bin: String,
     components: Vec<ComponentDiagnostic>,
@@ -270,8 +285,8 @@ fn build_diagnostics_report(snapshot: DiagnosticsSnapshot) -> String {
     let node_version = crate::runtime_paths::node_version(&snapshot.node_bin);
     crate::desktop_integration::user_facing_error(&diagnostics_report(&DiagnosticsInput {
         data_dir: &snapshot.data_dir,
-        projects_dir: &snapshot.projects_dir,
         project_count: snapshot.project_count,
+        private_paths: snapshot.private_paths,
         app_version: framekit_core::APP_VERSION,
         node_version,
         components: snapshot.components,

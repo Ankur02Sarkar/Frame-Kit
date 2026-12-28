@@ -89,12 +89,12 @@ Turn on **Live** in the timeline toolbar or in Settings to render frames as you 
 
 ### Export
 
-Choose **Export...**, pick a quality (Draft, Looks or Delivery) and frame rate (24, 30 or 60 fps), and start the export. Exports are saved as unique MP4 files under the project's `renders/` folder and never overwrite earlier files. Export history is kept in the export dialog.
+Choose **Export...**, pick a quality (Draft, Looks or Delivery) and frame rate (24, 30 or 60 fps), and start the export. Exports are saved as unique MP4 files in your export folder (Settings → Export folder, default `~/Movies/Framekit` on macOS) and never overwrite earlier files. Export history is kept in the export dialog.
 
 ### Settings, diagnostics and updates
 
-- **Settings** covers appearance, projects folder, agents, voice model, video engine, setup checklist, diagnostics and about.
-- **Diagnostics** can open, copy or save a report with versions, paths, component status, agent status and recent redacted logs.
+- **Settings** covers appearance, export folder, agents, voice model, video engine, setup checklist, diagnostics and about.
+- **Diagnostics** can open, copy or save a report with versions, component status, agent status and recent redacted logs.
 - **Updates**: use **Check now** in Settings or Help. The optional startup check is off by default, and Framekit sends no telemetry.
 - **Custom skills** are coming in a future update. The Skills item in the sidebar shows what is planned.
 

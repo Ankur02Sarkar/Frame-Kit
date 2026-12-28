@@ -157,7 +157,7 @@ fn welcome_body(p: &Palette) -> El {
                                 .wrap(),
                         )
                         .child(
-                            text("Framekit is a native studio that connects the coding agent you already use to a Framekit project folder — a deterministic HTML composition your agent can edit.")
+                            text("Framekit is a native studio that connects the coding agent you already use to a private Framekit project — a deterministic HTML composition your agent can edit.")
                                 .key("onboarding-lede")
                                 .font(body_style())
                                 .color(p.text_muted)
@@ -848,7 +848,7 @@ fn voice_setup_item(state: &AppState, item: SetupItem, p: &Palette, k: &Kit) -> 
     card
 }
 
-fn finish_body(state: &AppState, p: &Palette) -> El {
+fn finish_body(_state: &AppState, p: &Palette) -> El {
     col()
         .key("onboarding-finish-body")
         .w_full()
@@ -860,33 +860,15 @@ fn finish_body(state: &AppState, p: &Palette) -> El {
                 .wrap(),
         )
         .child(
-            col()
+            row()
                 .w_full()
                 .gap(8.0)
-                .padding(12.0)
-                .radius(radius::MD)
-                .fill(p.surface_raised)
-                .border(1.0, p.border)
-                .child(
-                    text("Projects folder")
-                        .font(caption_style())
-                        .color(p.text_faint),
-                )
-                .child(
-                    text(state.projects_dir.display().to_string())
-                        .key("onboarding-projects-path")
-                        .font(style(font_size::LABEL, weight::MEDIUM, 18.0))
-                        .color(p.text)
-                        .wrap(),
-                ),
-        )
-        .child(
-            row()
-                .gap(8.0)
-                .items_center()
+                .items_start()
                 .child(icons::render(&icons::INFO, 15.0, p.accent_2))
                 .child(
-                    text("Change this later in Settings. Existing projects stay where they are.")
+                    text("Projects stay in Framekit's private library. Finished videos are saved to the export folder you choose in Settings.")
+                        .grow(1.0)
+                        .min_w(0.0)
                         .font(label_style())
                         .color(p.text_muted)
                         .wrap(),
@@ -894,11 +876,14 @@ fn finish_body(state: &AppState, p: &Palette) -> El {
         )
         .child(
             row()
+                .w_full()
                 .gap(8.0)
-                .items_center()
+                .items_start()
                 .child(icons::render(&icons::SPARKLE, 15.0, p.accent))
                 .child(
                     text("Next: connect a coding agent in Agents, then open a project or template and describe the video you want.")
+                        .grow(1.0)
+                        .min_w(0.0)
                         .font(label_style())
                         .color(p.text_muted)
                         .wrap(),

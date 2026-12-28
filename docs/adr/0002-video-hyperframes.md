@@ -8,7 +8,7 @@ Framekit should let the user's coding agent author real videos and preview them 
 
 ## Decision
 
-1. A Framekit project is a HyperFrames project folder (`index.html`, `compositions/`, `assets/`, `references/`, `renders/`, `.framekit/`, `AGENTS.md`, `design.md`).
+1. A Framekit project is a HyperFrames project folder (`index.html`, `compositions/`, `assets/`, `references/`, `renders/`, `.framekit/`, `AGENTS.md`, `design.md`), stored privately by the app since ADR 0023.
 2. Pin **`hyperframes@0.10.63`** (Apache-2.0) as a runtime dependency and wrap its CLI in the Node `media-host` sidecar (`framekit render`, `framekit hf`, `framekit look`). Do not depend on HyperFrames' internal `./api` module for core rendering; it is documented as unstable between minors. Use the CLI/flags and a pinned version.
 3. Phase 2 preview strategy: debounce project edits → draft HyperFrames render (`--quality draft`, `--fps` from project, bounded workers) → atomically swap `preview/preview.mp4` → play it in Rune's native `Player` with full transport controls and a thumbnail timeline. Exports are separate delivery renders with progress/history. Live Chrome-scrub preview is a later, gated enhancement (Phase 8b).
 4. Vendor the official HyperFrames skill family at the pinned version (Phase 4) into app resources, not the user's global skills folders. Add a Framekit core skill that overrides `npx hyperframes` with `framekit hf` and TTS with `framekit tts`.

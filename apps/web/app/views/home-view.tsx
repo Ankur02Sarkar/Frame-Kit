@@ -142,7 +142,7 @@ export function HomeView() {
             </h1>
             <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-ink-muted">
               Framekit connects to the coding agent you already use, opens a
-              project folder it can edit, and gives you a player, timeline,
+              private project it can edit, and gives you a player, timeline,
               templates, music, voiceovers and export in one desktop app.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">

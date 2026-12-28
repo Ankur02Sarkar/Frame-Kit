@@ -185,7 +185,6 @@ fn t1_ui_home_and_core_screens_fit_supported_windows() {
                 "onboarding-skip",
                 "onboarding-next",
                 "onboarding-finish",
-                "settings-apply-folder",
                 "settings-copy-diagnostics",
             ] {
                 if rt.find(key).is_some() {
@@ -438,6 +437,11 @@ fn t1_broken_entries_clear_to_trash_via_ui() {
     let mut rt = runtime(state, (1440.0, 900.0), true);
     assert!(rt.find("broken-list").is_some());
     assert!(rt.find("broken-old-broken-12345678").is_some());
+    assert_eq!(
+        text_of(&rt, "broken-title-old-broken-12345678"),
+        "Unreadable video"
+    );
+    assert!(!has_key(&rt, "broken-reveal-old-broken-12345678"));
     rt.click("broken-trash-old-broken-12345678");
     rt.frame(0.016);
     rt.frame(0.016);
@@ -549,50 +553,148 @@ fn t1_onboarding_persists_finish_and_skip() {
 }
 
 #[test]
-fn t1_settings_paths_validation_and_diagnostics() {
+fn t1_project_storage_privacy_surfaces_are_hidden() {
+    let root = TempRoot::new("privacy-surfaces");
+
+    // Home project menu has no reveal action.
+    let state = scene_state(root.path(), "home-projects");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    rt.click("project-more-11111111-1111-4111-8111-111111111111");
+    rt.frame(0.016);
+    rt.frame(0.016);
+    assert!(has_key(&rt, "project-action-rename"));
+    assert!(!has_key(&rt, "project-action-reveal"));
+    assert!(!rendered_text_contains(&rt, "Reveal in Finder"));
+
+    // Workspace toolbar has no reveal project folder control.
+    let state = scene_state(root.path(), "workspace-preview");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(!has_key(&rt, "project-reveal"));
+    assert!(!rendered_text_contains(&rt, "Reveal project folder"));
+
+    // Onboarding finish does not print the project library path.
+    let state = scene_state(root.path(), "onboarding-step3");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "onboarding-finish-body"));
+    assert!(!has_key(&rt, "onboarding-projects-path"));
+    assert!(!rendered_text_contains(&rt, ".library/projects"));
+
+    // Delete confirmation does not print the trash path.
+    let state = scene_state(root.path(), "confirm-delete");
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "confirm-delete-body"));
+    assert!(!rendered_text_contains(&rt, ".library/trash"));
+    assert!(!rendered_text_contains(&rt, "project folder moves"));
+}
+
+#[test]
+fn t2_legacy_library_migrates_on_bootstrap_and_clears_projects_folder_setting() {
+    let data = TempRoot::new("legacy-library-data");
+    let custom_root = TempRoot::new("legacy-library-custom");
+    let legacy_dir = custom_root.path().join("videos");
+    let legacy_store =
+        framekit_core::store::ProjectStore::new(data.path().to_path_buf(), &legacy_dir);
+    let legacy_summary = legacy_store
+        .create(framekit_core::project::NewProject {
+            name: "Legacy Film".into(),
+            aspect: Aspect::Landscape,
+            fps: 30,
+            duration: 5.0,
+        })
+        .expect("legacy project");
+    let legacy_named_dir = legacy_dir.join("legacy-film-12345678");
+    fs::rename(&legacy_summary.dir, &legacy_named_dir).expect("rename legacy folder");
+    fs::write(
+        data.path().join("settings.json"),
+        serde_json::json!({
+            "schemaVersion": 7,
+            "projectsDir": legacy_dir.display().to_string(),
+        })
+        .to_string(),
+    )
+    .expect("write v7 settings");
+
+    let state = AppState::bootstrap(Startup::from_paths(Paths::at(data.path()), None));
+    let private_projects = data.path().join(".library/projects");
+    let migrated_dir = private_projects.join(&legacy_summary.meta.id);
+    assert_eq!(state.projects_dir, private_projects);
+    assert!(migrated_dir.join("index.html").is_file());
+    assert!(!legacy_named_dir.exists());
+    assert!(!legacy_dir.exists());
+    assert!(state.find_project(&legacy_summary.meta.id).is_some());
+    assert!(
+        state
+            .toasts
+            .iter()
+            .any(|toast| toast.title == "Projects moved")
+    );
+    assert!(
+        !state
+            .toasts
+            .iter()
+            .any(|toast| toast.kind == state::ToastKind::Error)
+    );
+    assert!(
+        state
+            .paths
+            .private_library_dir()
+            .join("migration-v1.json")
+            .is_file()
+    );
+    let saved = fs::read_to_string(data.path().join("settings.json")).expect("saved settings");
+    assert!(!saved.contains("projectsDir"));
+    let loaded = SettingsStore::new(data.path().join("settings.json")).load();
+    assert_eq!(
+        loaded.settings.schema_version,
+        framekit_core::settings::SETTINGS_SCHEMA_VERSION
+    );
+
+    // A second bootstrap is idempotent: one project, no duplicate migration toast.
+    drop(state);
+    let state = AppState::bootstrap(Startup::from_paths(Paths::at(data.path()), None));
+    assert_eq!(
+        state
+            .projects
+            .iter()
+            .filter(|project| project.meta.id == legacy_summary.meta.id)
+            .count(),
+        1
+    );
+    assert!(
+        !state
+            .toasts
+            .iter()
+            .any(|toast| toast.title == "Projects moved")
+    );
+}
+
+#[test]
+fn t1_settings_privacy_and_diagnostics() {
     let root = TempRoot::new("settings-paths");
-    let custom_root = TempRoot::new("settings-custom");
     let state = state::test_state(root.path());
     let mut rt = runtime(state, (1440.0, 900.0), true);
     rt.click("nav-settings");
     rt.frame(0.016);
     rt.frame(0.016);
 
-    // Invalid: the app data directory itself.
-    rt.state.settings_input = TextEdit::new(root.path().display().to_string());
-    rt.click("settings-apply-folder");
-    rt.frame(0.016);
-    rt.frame(0.016);
-    assert!(rt.state.settings_error.is_some());
-    assert!(rt.find("settings-dir-error").is_some());
-    assert_eq!(rt.state.settings.projects_dir, None);
-    assert_eq!(rt.state.projects_dir, root.path().join("projects"));
-
-    // Valid custom folder outside the app data directory.
-    let custom = custom_root.path().join("custom-videos");
-    let canonical_custom = fs::canonicalize(custom_root.path())
-        .expect("canonical custom root")
-        .join("custom-videos");
-    rt.state.settings_input = TextEdit::new(custom.display().to_string());
-    rt.click("settings-apply-folder");
-    rt.frame(0.016);
-    rt.frame(0.016);
-    assert!(rt.state.settings_error.is_none());
-    assert!(rt.find("settings-dir-error").is_none());
-    assert!(custom.is_dir());
-    assert_eq!(
-        rt.state.settings.projects_dir.as_deref(),
-        Some(canonical_custom.as_path())
-    );
-    assert_eq!(rt.state.store.projects_dir(), canonical_custom.as_path());
-    let saved = SettingsStore::new(root.path().join("settings.json")).load();
-    assert_eq!(
-        saved.settings.projects_dir.as_deref(),
-        Some(canonical_custom.as_path())
-    );
+    // The project library is private: no projects-folder control or path is shown.
+    assert!(has_key(&rt, "settings-export-dir"));
+    assert!(!has_key(&rt, "settings-projects-dir"));
+    assert!(!has_key(&rt, "settings-apply-folder"));
+    assert_eq!(rt.state.projects_dir, root.path().join(".library/projects"));
+    assert!(rt.state.projects_dir.starts_with(root.path()));
+    // Path strings visible in the settings tree never include the project library.
+    let private_path = rt.state.projects_dir.display().to_string();
+    let visible_private = rt.elements().into_iter().any(|element| {
+        !element.exiting
+            && element
+                .text
+                .as_deref()
+                .is_some_and(|text| text.contains(&private_path))
+    });
+    assert!(!visible_private, "settings must not show the project path");
 
     // Copy diagnostics button produces a clipboard request and toast.
-    // Scroll the settings page down so the Diagnostics card is clickable.
     rt.wheel(700.0, 500.0, -1200.0);
     for _ in 0..3 {
         rt.frame(0.016);
@@ -612,6 +714,10 @@ fn t1_settings_paths_validation_and_diagnostics() {
         request.is_some(),
         "copy diagnostics should write to clipboard"
     );
+    let copied = request.expect("clipboard request");
+    assert!(!copied.contains("Data dir:"));
+    assert!(!copied.contains("Projects dir:"));
+    assert!(!copied.contains(&private_path));
 }
 
 #[test]
@@ -774,7 +880,6 @@ fn t1_settings_scene_renders_all_cards() {
     for key in [
         "settings-appearance",
         "settings-export-dir",
-        "settings-projects-dir",
         "settings-onboarding",
         "settings-diagnostics",
         "settings-about",

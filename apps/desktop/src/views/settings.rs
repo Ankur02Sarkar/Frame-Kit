@@ -6,7 +6,7 @@ use framekit_core::components::{
 use framekit_core::settings::{ThemePreference, display_user_path};
 use framekit_core::tokens::{font_size, radius, weight};
 use rune::{Cx, El, FileDialogOptions, TextStyle, col, el, row, text};
-use rune_kit::{Kit, TextInput};
+use rune_kit::Kit;
 
 use crate::icons;
 use crate::state::{AppState, ToastKind};
@@ -19,7 +19,7 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, _cx: &mut Cx<AppState>) -> E
     let mut page = page_column().child(page_heading(
         p,
         "Settings",
-        Some("Appearance, project storage and diagnostics for this Mac."),
+        Some("Appearance, export destination and diagnostics for this Mac."),
     ));
     if state.video_engine_needs_repair() {
         page = page.child(repair_alert(p, k));
@@ -28,7 +28,6 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, _cx: &mut Cx<AppState>) -> E
         .child(appearance_card(state, p, k))
         .child(updates_card(state, p, k))
         .child(export_dir_card(state, p, k))
-        .child(projects_dir_card(state, p, k))
         .child(agents::settings_section(state, p, k))
         .child(voice_card(state, p, k))
         .child(components_card(state, p, k))
@@ -252,90 +251,6 @@ fn export_dir_card(state: &AppState, p: &Palette, k: &Kit) -> El {
         );
     if let Some(error) = &state.export_dir_error {
         card = card.child(widgets::field_error(error, p).key("settings-export-dir-error"));
-    }
-    card
-}
-
-fn projects_dir_card(state: &AppState, p: &Palette, k: &Kit) -> El {
-    let invalid = state.settings_error.is_some();
-    let field = TextInput::new(&state.settings_input)
-        .label("Projects folder")
-        .placeholder("~/Movies/Framekit")
-        .leading_icon(&icons::FOLDER)
-        .width(None)
-        .large()
-        .invalid(invalid)
-        .on_edit(|s: &mut AppState| &mut s.settings_input)
-        .on_change(|s: &mut AppState, _tx| {
-            s.settings_error = None;
-        })
-        .build(k);
-
-    let mut card = widgets::shadow_card(p)
-        .key("settings-projects-dir")
-        .w_full()
-        .padding(18.0)
-        .gap(12.0)
-        .child(card_title(p, "Projects folder"))
-        .child(
-            text("New videos are created in this folder. Existing projects stay where they are — changing this shows the projects in the new folder.")
-                .font(caption_style())
-                .color(p.text_muted)
-                .wrap(),
-        )
-        .child(field)
-        .child(
-            row()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .child(widgets::secondary_button(
-                    "Choose folder…",
-                    None,
-                    k,
-                    *p,
-                    |s: &mut AppState, tx| {
-                        let options = FileDialogOptions {
-                            title: "Choose projects folder".into(),
-                            directory: Some(s.projects_dir.clone()),
-                            confirm_label: Some("Choose".into()),
-                            ..FileDialogOptions::default()
-                        };
-                        tx.open_folder(options, |s: &mut AppState, result, _tx| {
-                            match result {
-                                Ok(Some(path)) => s.choose_projects_dir(&path),
-                                Ok(None) => {}
-                                Err(error) => {
-                                    s.settings_error = Some(format!(
-                                        "Could not open the folder picker: {error}"
-                                    ));
-                                }
-                            }
-                        });
-                    },
-                ).key("settings-choose-folder"))
-                .child(widgets::ember_button(
-                    "Apply folder",
-                    Some(&icons::CHECK),
-                    k,
-                    *p,
-                    |s: &mut AppState, _| {
-                        s.apply_projects_dir();
-                    },
-                ).key("settings-apply-folder"))
-                .child(widgets::ghost_button(
-                    "Use default",
-                    None,
-                    k,
-                    *p,
-                    |s: &mut AppState, _| {
-                        let default = s.paths.default_projects_dir();
-                        s.choose_projects_dir(&default);
-                    },
-                ).key("settings-default-folder")),
-        );
-    if let Some(error) = &state.settings_error {
-        card = card.child(widgets::field_error(error, p).key("settings-dir-error"));
     }
     card
 }

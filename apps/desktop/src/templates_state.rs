@@ -668,8 +668,9 @@ impl AppState {
                 );
             }
             Err(error) => {
+                let message = self.project_error(&error);
                 if let Some(mut current) = self.templates.form.clone() {
-                    current.form_error = Some(error.to_string());
+                    current.form_error = Some(message);
                     self.templates.form = Some(current);
                 }
             }

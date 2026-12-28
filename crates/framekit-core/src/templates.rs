@@ -1757,13 +1757,13 @@ impl ProjectStore {
         };
         let name = normalize_display_name(&name_input)?;
         let slug = slugify(&name);
-        let dir = self.reserve_project_dir(&slug)?;
+        let id = Uuid::new_v4().to_string();
+        let dir = self.reserve_project_dir(&id)?;
         let source_root = Path::new(&template.cover_path)
             .parent()
             .ok_or_else(|| CoreError::Template("template folder is missing".into()))?
             .to_path_buf();
         let result = (|| -> CoreResult<TemplateCloneResult> {
-            let id = Uuid::new_v4().to_string();
             let mut meta =
                 ProjectMeta::new(id, name, manifest.aspect, manifest.fps, manifest.duration)?;
             meta.slug = slug;

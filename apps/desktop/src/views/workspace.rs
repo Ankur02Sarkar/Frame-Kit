@@ -171,32 +171,10 @@ fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
 
     let mut actions = row().items_center().gap(2.0);
     if let Some(summary) = state.selected.clone() {
-        let id_reveal = summary.meta.id.clone();
         let id_rename = summary.meta.id.clone();
         let id_duplicate = summary.meta.id.clone();
         let id_delete = summary.meta.id.clone();
-        let reveal_path = summary.dir.clone();
         actions = actions
-            .child(
-                widgets::icon_action(
-                    &icons::FOLDER,
-                    "Reveal project folder",
-                    rune_kit::IconButtonVariant::Ghost,
-                    k,
-                    move |s: &mut AppState, tx: &mut Tx| {
-                        if let Err(error) =
-                            crate::desktop_integration::reveal_in_file_manager(tx, &reveal_path)
-                        {
-                            s.push_toast(
-                                ToastKind::Error,
-                                "Could not reveal folder",
-                                Some(error.to_string()),
-                            );
-                        }
-                    },
-                )
-                .key("project-reveal"),
-            )
             .child(
                 widgets::icon_action(
                     &icons::PENCIL,
@@ -227,7 +205,6 @@ fn topbar(state: &AppState, ws: &WorkspaceState, p: &Palette, k: &Kit) -> El {
                 )
                 .key("project-delete"),
             );
-        let _ = id_reveal;
     }
 
     let right = if ws.engine_ready {

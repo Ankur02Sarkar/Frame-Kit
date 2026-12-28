@@ -2542,10 +2542,7 @@ pub fn attach_demo_dock(state: &mut AppState, mode: &str) {
     state.agent_ui.catalog_harness = Some("opencode".into());
     state.agent_ui.catalog_loading = false;
 
-    let mut dock = AgentDock::new(
-        summary.id().to_string(),
-        state.projects_dir.join(summary.meta.folder_name()),
-    );
+    let mut dock = AgentDock::new(summary.id().to_string(), summary.dir.clone());
     dock.harness = Some(match mode {
         "signed-out" | "signing-in" => "claude".into(),
         "missing" => "codex".into(),

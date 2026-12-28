@@ -315,7 +315,6 @@ fn p6_voices_screen_states_search_default_remove_and_setup_wiring() {
     install_fake_kokoro(&mut rt.state);
     rt.state.screen = Screen::Settings;
     rt.state.settings.last_screen = Screen::Settings;
-    rt.state.refresh_settings_input();
     pump(&mut rt);
     assert!(has_key(&rt, "settings-voice"));
     assert!(has_text(&rt, "28 English voices"));

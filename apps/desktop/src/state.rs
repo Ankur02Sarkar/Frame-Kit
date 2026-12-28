@@ -18,7 +18,6 @@ use framekit_core::project::{BrokenProject, ProjectListEntry, ProjectMeta, Proje
 use framekit_core::render_queue::RenderQueue;
 use framekit_core::settings::{
     AppSettings, Screen, SettingsStore, default_export_dir, display_user_path, validate_export_dir,
-    validate_projects_dir,
 };
 use framekit_core::setup::SetupStatus;
 use framekit_core::store::ProjectStore;
@@ -198,8 +197,6 @@ pub struct AppState {
     pub dialog: ActiveDialog,
     pub new_project: NewProjectForm,
     pub rename: RenameForm,
-    pub settings_input: TextEdit,
-    pub settings_error: Option<String>,
     pub setup: SetupStatus,
     pub toasts: Vec<ToastState>,
     pub next_toast_id: u64,
@@ -278,26 +275,28 @@ impl AppState {
             default_export
         };
 
-        let projects_dir = if let Some(custom) = settings.projects_dir.clone() {
-            match validate_projects_dir(&custom, paths.data_dir(), app_resources.as_deref()) {
-                Ok(valid) => valid,
-                Err(error) => {
-                    warnings.push(format!(
-                        "Saved projects folder could not be used ({error}). Using the default folder."
-                    ));
-                    paths.default_projects_dir()
-                }
-            }
-        } else {
-            paths.default_projects_dir()
-        };
-
+        let projects_dir = paths.private_projects_dir();
         let store = ProjectStore::new(paths.data_dir().to_path_buf(), &projects_dir);
-        if let Err(error) = store.ensure_dirs() {
-            warnings.push(format!("Could not prepare projects folder: {error}"));
+        if let Err(_error) = store.ensure_dirs() {
+            warnings.push("Could not prepare the private project library.".into());
         }
 
-        let settings_input = TextEdit::new(projects_dir.display().to_string());
+        // One-time move of projects and project trash from legacy user-visible folders.
+        let legacy_custom = settings_store.legacy_projects_dir();
+        let mut legacy_dirs = vec![paths.legacy_default_projects_dir()];
+        if let Some(custom) = legacy_custom.clone()
+            && custom != legacy_dirs[0]
+        {
+            legacy_dirs.push(custom);
+        }
+        let library_migration = store.migrate_legacy_library(&legacy_dirs);
+        warnings.extend(library_migration.warnings.iter().cloned());
+        if library_migration.warnings.is_empty()
+            && legacy_custom.is_some()
+            && let Err(_error) = settings_store.save(&settings)
+        {
+            warnings.push("Could not save settings after moving projects.".into());
+        }
         let manifest = ComponentsManifest::bundled().unwrap_or(ComponentsManifest {
             schema_version: 1,
             allowed_hosts: Vec::new(),
@@ -334,8 +333,6 @@ impl AppState {
             dialog: ActiveDialog::None,
             new_project: NewProjectForm::fresh(),
             rename: RenameForm::empty(),
-            settings_input,
-            settings_error: None,
             setup: SetupStatus::phase1_stub(),
             toasts: Vec::new(),
             next_toast_id: 1,
@@ -382,6 +379,14 @@ impl AppState {
         state.reload_licenses();
         state.sync_tts_status();
         state.refresh_setup();
+
+        if library_migration.moved_projects > 0 {
+            state.push_toast(
+                ToastKind::Info,
+                "Projects moved",
+                Some("Existing projects are now in Framekit's private library.".into()),
+            );
+        }
 
         // Move legacy in-project exports to the user's export folder before showing projects.
         let mut migrated_exports = 0usize;
@@ -490,10 +495,6 @@ impl AppState {
         self.toasts.retain(|toast| toast.id != id);
     }
 
-    pub fn refresh_settings_input(&mut self) {
-        self.settings_input = TextEdit::new(self.projects_dir.display().to_string());
-    }
-
     /// Creates a canonical project summary for headless scenes without touching disk.
     fn demo_summary(
         &self,
@@ -510,7 +511,7 @@ impl AppState {
         meta.created_at = "2026-12-18T10:00:00Z".into();
         meta.updated_at = updated_at.into();
         meta.last_opened_at = Some(updated_at.into());
-        let dir = self.projects_dir.join(meta.folder_name());
+        let dir = self.projects_dir.join(&meta.id);
         ProjectSummary::new(meta, dir)
     }
 
@@ -1242,7 +1243,6 @@ fn scene_settings(state: &mut AppState) {
     state.settings.last_project_id = None;
     state.selected = None;
     state.dialog = ActiveDialog::None;
-    state.refresh_settings_input();
     state.cache_diagnostics_now();
 }
 

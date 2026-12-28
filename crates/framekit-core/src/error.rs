@@ -20,7 +20,6 @@ pub enum CoreError {
     InvalidDuration(f64),
     InvalidFps(u32),
     NotFound(String),
-    InvalidProjectsDir(String),
     InvalidExportDir(String),
     ProjectExists(String),
     Template(String),
@@ -66,7 +65,6 @@ impl fmt::Display for CoreError {
             }
             Self::InvalidFps(value) => write!(f, "fps must be one of 24, 30 or 60 (got {value})"),
             Self::NotFound(id) => write!(f, "project not found: {id}"),
-            Self::InvalidProjectsDir(message) => write!(f, "{message}"),
             Self::InvalidExportDir(message) => write!(f, "{message}"),
             Self::ProjectExists(path) => write!(f, "project folder already exists: {path}"),
             Self::Template(message) => write!(f, "{message}"),

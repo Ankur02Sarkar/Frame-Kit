@@ -3,11 +3,11 @@
 use framekit_core::project::{Aspect, ProjectSummary};
 use framekit_core::setup::{SetupItem, SetupItemKind};
 use framekit_core::tokens::{font_size, radius, weight};
-use rune::{El, Icon, Tx, col, el, row, text};
+use rune::{El, Icon, col, el, row, text};
 use rune_kit::{Kit, Menu, MenuItem};
 
 use crate::icons;
-use crate::state::{AppState, ToastKind};
+use crate::state::AppState;
 use crate::theme::Palette;
 use crate::views::widgets::{self, body_style, caption_style, label_style, style};
 use crate::views::{page_column, page_heading, scroll_page};
@@ -26,7 +26,9 @@ pub fn view(state: &AppState, p: &Palette, k: &Kit, window_width: f32, layer: &m
             page_heading(
                 p,
                 "Projects",
-                Some("Your agent-built videos live here. Each project is a plain Framekit folder."),
+                Some(
+                    "Your agent-built videos live here. Projects are stored privately by Framekit.",
+                ),
             )
             .grow(1.0)
             .min_w(0.0),
@@ -252,9 +254,7 @@ fn broken_list(state: &AppState, p: &Palette, k: &Kit) -> El {
         );
     for broken in &state.broken {
         let dir = broken.dir.clone();
-        let dir_reveal = broken.dir.clone();
         let trash_key = format!("broken-trash-{}", broken.folder_name);
-        let reveal_key = format!("broken-reveal-{}", broken.folder_name);
         list = list.child(
             row()
                 .key(format!("broken-{}", broken.folder_name))
@@ -272,7 +272,8 @@ fn broken_list(state: &AppState, p: &Palette, k: &Kit) -> El {
                         .min_w(0.0)
                         .gap(2.0)
                         .child(
-                            text(&broken.folder_name)
+                            text("Unreadable video")
+                                .key(format!("broken-title-{}", broken.folder_name))
                                 .font(style(font_size::BODY, weight::SEMIBOLD, 19.0))
                                 .color(p.text),
                         )
@@ -284,42 +285,14 @@ fn broken_list(state: &AppState, p: &Palette, k: &Kit) -> El {
                         ),
                 )
                 .child(
-                    row()
-                        .gap(8.0)
-                        .items_center()
-                        .child(
-                            widgets::secondary_button(
-                                "Reveal",
-                                Some(&icons::FOLDER),
-                                k,
-                                *p,
-                                move |s: &mut AppState, tx: &mut Tx| {
-                                    if let Err(error) =
-                                        crate::desktop_integration::reveal_in_file_manager(
-                                            tx,
-                                            &dir_reveal,
-                                        )
-                                    {
-                                        s.push_toast(
-                                            ToastKind::Error,
-                                            "Could not reveal folder",
-                                            Some(error.to_string()),
-                                        );
-                                    }
-                                },
-                            )
-                            .key(reveal_key),
-                        )
-                        .child(
-                            widgets::danger_button(
-                                "Move to trash",
-                                Some(&icons::TRASH),
-                                k,
-                                *p,
-                                move |s: &mut AppState, _| s.prompt_delete_broken(&dir),
-                            )
-                            .key(trash_key),
-                        ),
+                    widgets::danger_button(
+                        "Move to trash",
+                        Some(&icons::TRASH),
+                        k,
+                        *p,
+                        move |s: &mut AppState, _| s.prompt_delete_broken(&dir),
+                    )
+                    .key(trash_key),
                 ),
         );
     }
@@ -388,7 +361,6 @@ fn project_card(
     let id_rename = meta.id.clone();
     let id_duplicate = meta.id.clone();
     let id_delete = meta.id.clone();
-    let reveal_path = project.dir.clone();
     let menu_key = format!("project-menu-{id}");
     let menu_open = state.project_menu.as_deref() == Some(id.as_str());
 
@@ -420,21 +392,6 @@ fn project_card(
             MenuItem::new("Duplicate")
                 .key("project-action-duplicate")
                 .on_select(move |s: &mut AppState| s.duplicate_project(&id_duplicate)),
-        )
-        .item(
-            MenuItem::new("Reveal in Finder")
-                .key("project-action-reveal")
-                .on_select_tx(move |s: &mut AppState, tx: &mut Tx| {
-                    if let Err(error) =
-                        crate::desktop_integration::reveal_in_file_manager(tx, &reveal_path)
-                    {
-                        s.push_toast(
-                            ToastKind::Error,
-                            "Could not reveal folder",
-                            Some(error.to_string()),
-                        );
-                    }
-                }),
         )
         .separator()
         .item(

@@ -30,8 +30,9 @@ pub struct HarnessDiagnostic {
 #[derive(Clone, Debug)]
 pub struct DiagnosticsInput<'a> {
     pub data_dir: &'a Path,
-    pub projects_dir: &'a Path,
     pub project_count: usize,
+    /// Private storage paths scrubbed from log tails before display.
+    pub private_paths: Vec<String>,
     pub app_version: &'a str,
     pub node_version: Option<String>,
     pub components: Vec<ComponentDiagnostic>,
@@ -42,8 +43,8 @@ impl Default for DiagnosticsInput<'static> {
     fn default() -> Self {
         Self {
             data_dir: Path::new(""),
-            projects_dir: Path::new(""),
             project_count: 0,
+            private_paths: Vec::new(),
             app_version: crate::APP_VERSION,
             node_version: None,
             components: Vec::new(),
@@ -58,15 +59,13 @@ const MAX_LOG_LINES_PER_FILE: usize = 40;
 pub fn diagnostics_report(input: &DiagnosticsInput<'_>) -> String {
     let mut out = String::new();
     out.push_str(&format!(
-        "Framekit {}\nOS: {} / {}\nRune rev: {}\nRuntime: {}\nRuntime bridge protocol: v{}\nData dir: {}\nProjects dir: {}\nProjects: {}\n",
+        "Framekit {}\nOS: {} / {}\nRune rev: {}\nRuntime: {}\nRuntime bridge protocol: v{}\nProjects: {} (private library)\n",
         input.app_version,
         std::env::consts::OS,
         std::env::consts::ARCH,
         crate::RUNE_REV,
         input.node_version.as_deref().unwrap_or("not detected"),
         crate::BRIDGE_PROTOCOL_VERSION,
-        input.data_dir.display(),
-        input.projects_dir.display(),
         input.project_count,
     ));
     if !input.components.is_empty() {
@@ -110,19 +109,32 @@ pub fn diagnostics_report(input: &DiagnosticsInput<'_>) -> String {
             out.push_str(&format!("  [{}]\n", name));
             for line in tail.lines() {
                 out.push_str("    ");
-                out.push_str(&redact(line));
+                out.push_str(&redact(&scrub_private_paths(line, &input.private_paths)));
                 out.push('\n');
             }
         }
     }
-    redact(&out)
+    scrub_private_paths(&redact(&out), &input.private_paths)
 }
 
-/// Backwards-compatible basic diagnostics used where only paths/counts are available.
-pub fn diagnostics_text(data_dir: &Path, projects_dir: &Path, project_count: usize) -> String {
+fn scrub_private_paths(text: &str, paths: &[String]) -> String {
+    let mut ordered: Vec<String> = paths
+        .iter()
+        .map(|path| path.trim_end_matches(['/', '\\']).to_string())
+        .filter(|path| !path.is_empty())
+        .collect();
+    ordered.sort_by_key(|path| std::cmp::Reverse(path.len()));
+    let mut out = text.to_string();
+    for path in ordered {
+        out = out.replace(&path, "[private-library]");
+    }
+    out
+}
+
+/// Backwards-compatible basic diagnostics used where only a count is available.
+pub fn diagnostics_text(data_dir: &Path, project_count: usize) -> String {
     diagnostics_report(&DiagnosticsInput {
         data_dir,
-        projects_dir,
         project_count,
         ..DiagnosticsInput::default()
     })
@@ -134,15 +146,13 @@ mod tests {
 
     #[test]
     fn diagnostics_contains_versions_paths_and_no_secrets() {
-        let text = diagnostics_text(
-            Path::new("/tmp/framekit-home"),
-            Path::new("/tmp/framekit-home/projects"),
-            3,
-        );
+        let text = diagnostics_text(Path::new("/tmp/framekit-home"), 3);
         assert!(text.contains("Framekit 0.1.0"));
         assert!(text.contains("Rune rev: 080b6271e3f0d3e15b2d7c0a718265217a6a8084"));
-        assert!(text.contains("Projects: 3"));
-        assert!(text.contains("Data dir: /tmp/framekit-home"));
+        assert!(text.contains("Projects: 3 (private library)"));
+        assert!(!text.contains("Data dir"));
+        assert!(!text.contains("Projects dir"));
+        assert!(!text.contains("/tmp/framekit-home"));
         assert!(text.contains("Runtime bridge protocol: v1"));
         assert!(!text.to_lowercase().contains("token"));
         assert!(!text.to_lowercase().contains("secret"));
@@ -167,7 +177,7 @@ mod tests {
         .unwrap();
         let input = DiagnosticsInput {
             data_dir: &root,
-            projects_dir: &root.join("projects"),
+            private_paths: vec![root.join(".library").display().to_string()],
             project_count: 1,
             app_version: crate::APP_VERSION,
             node_version: Some("v24.11.0".into()),

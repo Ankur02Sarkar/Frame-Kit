@@ -2993,7 +2993,7 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
         ),
         project_id: summary.meta.id.clone(),
         project_slug: summary.meta.slug.clone(),
-        project_dir: state.projects_dir.join(summary.meta.folder_name()),
+        project_dir: summary.dir.clone(),
         project_fps: summary.meta.fps,
         project_duration: summary.meta.duration,
         engine_ready: engine,
@@ -3091,7 +3091,6 @@ pub fn scene_workspace(state: &mut AppState, scene: WorkspaceScene) {
             state.settings.last_screen = framekit_core::settings::Screen::Settings;
             state.settings.last_project_id = None;
             state.selected = None;
-            state.refresh_settings_input();
             state.chromium_status = ComponentStatus::Missing;
             state.ffmpeg_status = ComponentStatus::Missing;
             state.setup = framekit_core::setup::SetupStatus::from_video_engine(false);
@@ -3103,7 +3102,6 @@ pub fn scene_workspace(state: &mut AppState, scene: WorkspaceScene) {
             state.settings.last_screen = framekit_core::settings::Screen::Settings;
             state.settings.last_project_id = None;
             state.selected = None;
-            state.refresh_settings_input();
             install_fake_engine(state);
             state.workspace = None;
         }

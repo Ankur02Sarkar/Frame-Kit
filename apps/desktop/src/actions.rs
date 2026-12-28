@@ -1,15 +1,14 @@
 //! State transitions shared by buttons, dialogs, menus and headless tests.
 
+use std::fs;
 use std::path::Path;
 
 use framekit_core::project::{
     NewProject, ProjectListEntry, normalize_display_name, validate_duration,
 };
 use framekit_core::settings::{
-    Screen, ThemePreference, default_export_dir, display_user_path, expand_user_path,
-    validate_export_dir, validate_projects_dir,
+    Screen, ThemePreference, default_export_dir, display_user_path, validate_export_dir,
 };
-use framekit_core::store::ProjectStore;
 use rune::{ColorScheme, TextEdit, Tx};
 
 use crate::state::{
@@ -18,6 +17,28 @@ use crate::state::{
 };
 
 impl AppState {
+    /// Removes private library/project paths from user-facing error text.
+    pub fn project_error(&self, error: &impl ToString) -> String {
+        let mut message = error.to_string();
+        let mut paths = vec![
+            self.paths.private_library_dir(),
+            self.projects_dir.clone(),
+            self.paths.legacy_default_projects_dir(),
+        ];
+        for candidate in [self.paths.private_library_dir(), self.projects_dir.clone()] {
+            if let Ok(canonical) = fs::canonicalize(candidate) {
+                paths.push(canonical);
+            }
+        }
+        for path in paths {
+            let text = path.display().to_string();
+            if !text.is_empty() {
+                message = message.replace(&text, "[private library]");
+            }
+        }
+        message
+    }
+
     pub fn persist_settings(&mut self) {
         if let Err(error) = self.settings_store.save(&self.settings) {
             self.push_toast(
@@ -51,11 +72,8 @@ impl AppState {
                 }
             }
             Err(error) => {
-                self.push_toast(
-                    ToastKind::Error,
-                    "Could not read projects",
-                    Some(error.to_string()),
-                );
+                let message = self.project_error(&error);
+                self.push_toast(ToastKind::Error, "Could not read projects", Some(message));
             }
         }
     }
@@ -80,8 +98,6 @@ impl AppState {
             self.settings.last_project_id = None;
         }
         if screen == Screen::Settings {
-            self.settings_error = None;
-            self.refresh_settings_input();
             self.refresh_component_statuses();
             self.request_component_audit();
             self.request_diagnostics_report();
@@ -125,11 +141,8 @@ impl AppState {
                 self.reload_projects();
             }
             Err(error) => {
-                self.push_toast(
-                    ToastKind::Error,
-                    "Could not open project",
-                    Some(error.to_string()),
-                );
+                let message = self.project_error(&error);
+                self.push_toast(ToastKind::Error, "Could not open project", Some(message));
             }
         }
     }
@@ -188,7 +201,7 @@ impl AppState {
                 self.enter_workspace();
             }
             Err(error) => {
-                self.new_project.error = Some(error.to_string());
+                self.new_project.error = Some(self.project_error(&error));
             }
         }
     }
@@ -223,7 +236,7 @@ impl AppState {
                     self.persist_settings();
                     self.push_toast(ToastKind::Success, "Project renamed", Some(new_name));
                 }
-                Err(error) => self.rename.error = Some(error.to_string()),
+                Err(error) => self.rename.error = Some(self.project_error(&error)),
             },
             Err(error) => self.rename.error = Some(error.to_string()),
         }
@@ -236,11 +249,14 @@ impl AppState {
                 self.reload_projects();
                 self.push_toast(ToastKind::Success, "Project duplicated", Some(name));
             }
-            Err(error) => self.push_toast(
-                ToastKind::Error,
-                "Could not duplicate project",
-                Some(error.to_string()),
-            ),
+            Err(error) => {
+                let message = self.project_error(&error);
+                self.push_toast(
+                    ToastKind::Error,
+                    "Could not duplicate project",
+                    Some(message),
+                );
+            }
         }
     }
 
@@ -280,15 +296,16 @@ impl AppState {
                         self.push_toast(
                             ToastKind::Success,
                             "Moved to trash",
-                            Some(format!("{name} was moved to Framekit's trash folder.")),
+                            Some(format!("{name} was moved to Framekit's trash.")),
                         );
                     }
                     Err(error) => {
                         self.dialog = ActiveDialog::None;
+                        let message = self.project_error(&error);
                         self.push_toast(
                             ToastKind::Error,
                             "Could not delete project",
-                            Some(error.to_string()),
+                            Some(message),
                         );
                     }
                 }
@@ -303,18 +320,16 @@ impl AppState {
                             self.push_toast(
                                 ToastKind::Success,
                                 "Moved to trash",
-                                Some(format!(
-                                    "{} was moved to Framekit's trash folder.",
-                                    broken.folder_name
-                                )),
+                                Some("The unreadable video was moved to Framekit's trash.".into()),
                             );
                         }
                         Err(error) => {
                             self.dialog = ActiveDialog::None;
+                            let message = self.project_error(&error);
                             self.push_toast(
                                 ToastKind::Error,
                                 "Could not remove broken project",
-                                Some(error.to_string()),
+                                Some(message),
                             );
                         }
                     }
@@ -347,69 +362,6 @@ impl AppState {
             });
         }
         self.persist_settings();
-    }
-
-    /// Validates the typed projects folder and applies it if valid.
-    pub fn apply_projects_dir(&mut self) -> bool {
-        let raw = self.settings_input.text.clone();
-        let candidate = match expand_user_path(&raw) {
-            Ok(path) => path,
-            Err(error) => {
-                self.settings_error = Some(error.to_string());
-                return false;
-            }
-        };
-        let valid = match validate_projects_dir(
-            &candidate,
-            self.paths.data_dir(),
-            self.app_resources.as_deref(),
-        ) {
-            Ok(path) => path,
-            Err(error) => {
-                self.settings_error = Some(error.to_string());
-                return false;
-            }
-        };
-
-        let new_store = ProjectStore::new(self.paths.data_dir().to_path_buf(), &valid);
-        if let Err(error) = new_store.ensure_dirs() {
-            self.settings_error = Some(error.to_string());
-            return false;
-        }
-        self.projects_dir = valid.clone();
-        self.store = new_store;
-        self.settings.projects_dir = Some(valid.clone());
-        self.settings_error = None;
-        self.settings_input = TextEdit::new(valid.display().to_string());
-
-        let selected_id = self
-            .selected
-            .as_ref()
-            .map(|project| project.id().to_string());
-        self.projects.clear();
-        self.broken.clear();
-        self.selected = None;
-        self.reload_projects();
-        if let Some(id) = selected_id
-            && self.screen == Screen::Project
-            && self.find_project(&id).is_none()
-        {
-            self.screen = Screen::Home;
-            self.settings.last_screen = Screen::Home;
-            self.settings.last_project_id = None;
-        }
-        self.persist_settings();
-        self.push_toast(
-            ToastKind::Success,
-            "Projects folder updated",
-            Some(format!("Now showing {}", valid.display())),
-        );
-        true
-    }
-
-    pub fn choose_projects_dir(&mut self, path: &Path) {
-        self.settings_input = TextEdit::new(path.display().to_string());
-        self.apply_projects_dir();
     }
 
     /// Validates and saves the user's export destination folder.

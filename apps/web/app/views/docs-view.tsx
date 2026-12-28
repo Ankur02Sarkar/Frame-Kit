@@ -98,14 +98,14 @@ export function DocsView() {
             Framekit is a desktop app for making videos with a coding agent you
             already use. It connects to agents that support the{" "}
             <strong>Agent Client Protocol (ACP)</strong> and gives the agent a
-            project folder to work in.
+            private project to work in.
           </p>
           <ul>
             <li>
-              <strong>Projects are folders.</strong> Each project contains an{" "}
+              <strong>Projects stay private.</strong> Each project contains an{" "}
               <code>index.html</code> composition, a <code>design.md</code>{" "}
-              brief, an <code>AGENTS.md</code> file for the agent, and a small{" "}
-              <code>.framekit</code> folder for project metadata.
+              brief, an <code>AGENTS.md</code> file for the agent, and project
+              metadata. Framekit keeps projects in a private app library.
             </li>
             <li>
               <strong>Your agent edits the files.</strong> Framekit watches the
@@ -120,7 +120,7 @@ export function DocsView() {
             </li>
             <li>
               <strong>Export stays local.</strong> Exports are saved as unique
-              MP4 files under the project’s <code>renders/</code> folder.
+              MP4 files in your export folder, separate from project files.
             </li>
           </ul>
           <div className="callout">
@@ -168,9 +168,8 @@ export function DocsView() {
               the video engine, your coding agent, and the optional voice model.
             </li>
             <li>
-              Choose where projects live or keep the default folder inside
-              Framekit’s app-data folder. You can change the Projects folder
-              later in Settings.
+              Framekit keeps projects in a private app library. Choose an export
+              folder in Settings or from the Export dialog.
             </li>
             <li>
               Create a blank video or start from a template. Framekit saves your
@@ -425,10 +424,9 @@ export function DocsView() {
           </p>
           <ul>
             <li>
-              Exports are saved as unique MP4 files under the project’s{" "}
-              <code>renders/</code> folder and never overwrite earlier files.
-              Export history is kept in the project and shown in the export
-              dialog.
+              Exports are saved as unique MP4 files in your export folder,
+              separate from project files, and never overwrite earlier files.
+              Export history is shown in the export dialog.
             </li>
             <li>
               If an export is running, it takes priority over a background
@@ -449,8 +447,9 @@ export function DocsView() {
               <strong>Appearance:</strong> System, Light or Dark theme.
             </li>
             <li>
-              <strong>Projects folder:</strong> choose where new projects are
-              created. Existing projects stay where they are.
+              <strong>Export folder:</strong> choose where finished videos are
+              saved. Default is <code>~/Movies/Framekit</code> on macOS and{" "}
+              <code>~/Videos/Framekit</code> elsewhere.
             </li>
             <li>
               <strong>Agents, Voice and Video engine:</strong> manage your agent
@@ -518,9 +517,9 @@ export function DocsView() {
               No Framekit account, no cloud sync and no analytics or telemetry.
             </li>
             <li>
-              Projects, renders, previews, voice files, chat transcripts and
-              settings live in your projects folder and Framekit’s app-data
-              folder on this device.
+              Projects, previews, voice files, chat transcripts and settings
+              live in Framekit’s private app-data library on this device.
+              Finished videos live in your export folder.
             </li>
             <li>
               Network access happens only for your actions: component and model

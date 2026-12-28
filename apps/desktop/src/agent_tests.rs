@@ -1458,7 +1458,6 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     state.persist_settings();
     state.reload_projects();
     state.open_project(summary.id());
-    state.refresh_settings_input();
     let mut rt = runtime(state, (1440.0, 900.0), true);
     rt.poll = Some(state::poll);
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T20:15:16.283Z",
+  "generatedAt": "2026-12-28T09:05:56.611Z",
   "baseUrl": "http://127.0.0.1:5173",
   "screenshotCount": 36,
   "passed": true,
@@ -368,7 +368,7 @@
       "darkClass": true,
       "bodyBg": "rgb(11, 13, 16)",
       "bodyColor": "rgb(244, 241, 234)",
-      "scrollHeight": 11405,
+      "scrollHeight": 11485,
       "focus": {
         "ok": true,
         "tag": "A",
@@ -926,7 +926,7 @@
       "darkClass": false,
       "bodyBg": "rgb(246, 243, 236)",
       "bodyColor": "rgb(23, 25, 29)",
-      "scrollHeight": 11405,
+      "scrollHeight": 11485,
       "focus": {
         "ok": true,
         "tag": "A",
