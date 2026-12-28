@@ -163,6 +163,9 @@ fn p3_new_scenes_fit_supported_windows_without_horizontal_overflow() {
             "dock-mode-build",
             "dock-mode-running",
             "dock-mode-narrow",
+            "dock-restored",
+            "dock-restored-narrow",
+            "dock-long-model",
             "dock-streaming",
             "dock-permission",
             "dock-model-picker",
@@ -239,6 +242,92 @@ fn p3_new_scenes_fit_supported_windows_without_horizontal_overflow() {
                     "{scene}: onboarding dialog overflows window: {x},{y} {width}x{height}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn p3_dock_composer_footer_fits_narrow_and_restored_docks() {
+    for scene in ["dock-mode-plan", "dock-restored"] {
+        for width in [300.0, 320.0, 340.0, 360.0, 400.0, 440.0, 520.0] {
+            let root = TempRoot::new(&format!("footer-fit-{scene}-{}", width as u32));
+            let mut state = scene_state(root.path(), scene);
+            state.settings.agent_dock_width = width;
+            let rt = runtime(state, (1440.0, 900.0), true);
+            let [bx, by, bw, bh] = rect(&rt, "dock-composer-box");
+            let inner_left = bx + 10.0 - 0.5;
+            let inner_right = bx + bw - 10.0 + 0.5;
+            for key in ["dock-attach", "dock-add-link", "dock-send"] {
+                let [x, y, w, h] = rect(&rt, key);
+                assert!(
+                    x >= inner_left && x + w <= inner_right,
+                    "{scene} at {width}px: {key} overflows composer box: x={x} w={w}, inner={inner_left}..{inner_right}"
+                );
+                assert!(
+                    y >= by && y + h <= by + bh,
+                    "{scene} at {width}px: {key} overflows composer vertically"
+                );
+            }
+            if has_key(&rt, "dock-composer-hint") {
+                let [x, _, w, _] = rect(&rt, "dock-composer-hint");
+                assert!(
+                    x >= inner_left && x + w <= inner_right,
+                    "{scene} at {width}px: hint overflows: x={x} w={w}, inner={inner_left}..{inner_right}"
+                );
+            }
+            let [ox, _, ow, _] = rect(&rt, "dock-options");
+            let [mx, _, mw, _] = rect(&rt, "dock-model-picker");
+            assert!(
+                mx >= ox + 10.0 - 0.5 && mx + mw <= ox + ow - 10.0 + 0.5,
+                "{scene} at {width}px: model button overflows options row: x={mx} w={mw}"
+            );
+
+            let hint =
+                has_key(&rt, "dock-composer-hint").then(|| text_of(&rt, "dock-composer-hint"));
+            if scene == "dock-restored" && width == 300.0 {
+                assert_eq!(hint.as_deref(), Some("⌘↵ send"));
+            }
+            if scene == "dock-restored" && width == 400.0 {
+                assert_eq!(hint.as_deref(), Some("⌘↵ send · Enter for a new line"));
+            }
+            if scene == "dock-mode-plan" && width == 300.0 {
+                assert_eq!(hint.as_deref(), Some("⌘↵ send"));
+            }
+            if scene == "dock-mode-plan" && width == 360.0 {
+                assert_eq!(hint.as_deref(), Some("⌘↵ send · Enter for a new line"));
+            }
+            if width == 520.0 {
+                assert_eq!(hint.as_deref(), Some("⌘↵ send · Enter for a new line"));
+            }
+        }
+    }
+}
+
+#[test]
+fn p3_dock_long_model_label_fits_narrow_options_row() {
+    for width in [300.0, 360.0, 520.0] {
+        let root = TempRoot::new(&format!("long-model-{}", width as u32));
+        let mut state = scene_state(root.path(), "dock-long-model");
+        state.settings.agent_dock_width = width;
+        let rt = runtime(state, (1120.0, 720.0), true);
+        let [ox, _, ow, _] = rect(&rt, "dock-options");
+        let [mx, _, mw, _] = rect(&rt, "dock-model-picker");
+        assert!(
+            mx >= ox + 10.0 - 0.5 && mx + mw <= ox + ow - 10.0 + 0.5,
+            "long model label overflows at {width}px: x={mx} w={mw}, options content={}..{}",
+            ox + 10.0,
+            ox + ow - 10.0
+        );
+        if width == 520.0 {
+            assert!(has_text(
+                &rt,
+                "Model · OpenCode Go / DeepSeek V4.1 Flash 1214"
+            ));
+        } else {
+            assert!(
+                !has_text(&rt, "Model · OpenCode Go / DeepSeek V4.1 Flash 1214"),
+                "long label should be truncated at {width}px"
+            );
         }
     }
 }

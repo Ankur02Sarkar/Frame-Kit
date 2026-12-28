@@ -897,6 +897,40 @@ pub fn scenes() -> &'static [Scene] {
             crate::agent_state::attach_demo_dock(s, "empty");
             s.settings.agent_dock_width = 300.0;
         }),
+        ("dock-restored", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+            if let Some(dock) = &mut s.agent_ui.dock {
+                dock.restored = true;
+                dock.session_id = Some("sess_restored".into());
+            }
+        }),
+        ("dock-restored-narrow", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "chat");
+            if let Some(dock) = &mut s.agent_ui.dock {
+                dock.restored = true;
+                dock.session_id = Some("sess_restored".into());
+            }
+            s.settings.agent_dock_width = 300.0;
+        }),
+        ("dock-long-model", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            if let Some(dock) = &mut s.agent_ui.dock
+                && let Some(option) = dock.config_options.iter_mut().find(|option| {
+                    option.category.as_deref() == Some("model") || option.id == "model"
+                })
+            {
+                let current = option.current_string();
+                for choice in &mut option.options {
+                    if choice.value == current {
+                        choice.name = "OpenCode Go / DeepSeek V4.1 Flash 1214".into();
+                    }
+                }
+            }
+            s.settings.agent_dock_width = 300.0;
+        }),
         ("dock-streaming", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "streaming");

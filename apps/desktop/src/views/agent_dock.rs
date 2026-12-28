@@ -281,8 +281,12 @@ fn options_row(
         .map(agents::model_option_label)
         .or_else(|| dock.model.clone())
         .unwrap_or_else(|| "Choose model".into());
+    let options_width = (dock_width(state) - 20.0).max(120.0);
+    let model_max_chars = (((options_width - 52.0).max(76.0)) / 8.2).floor() as usize;
+    let model_button_label =
+        truncate_text(&format!("Model · {model_label}"), model_max_chars.max(12));
     let model_button = widgets::secondary_button(
-        &format!("Model · {model_label}"),
+        &model_button_label,
         Some(&icons::CHEVRON_DOWN),
         k,
         *p,
@@ -1360,6 +1364,41 @@ fn open_code_mode_selector(dock: &AgentDock, p: &Palette) -> El {
         )
 }
 
+const COMPOSER_HINT_FULL: &str = "⌘↵ send · Enter for a new line";
+const COMPOSER_HINT_SHORT: &str = "⌘↵ send";
+
+/// Conservative trailing-button width so the hint can shrink or drop before the
+/// footer row would push the send button past the composer box.
+fn composer_action_width(dock: &AgentDock, can_type: bool) -> f32 {
+    if dock.running || dock.stopping {
+        if dock.stopping { 100.0 } else { 86.0 }
+    } else if dock.loading {
+        146.0
+    } else if !can_type {
+        76.0
+    } else if dock.restored {
+        136.0
+    } else {
+        76.0
+    }
+}
+
+fn composer_hint(dock: &AgentDock, can_type: bool, dock_px_width: f32) -> Option<&'static str> {
+    if !can_type {
+        return None;
+    }
+    let inner_width = (dock_px_width - 40.0).max(0.0);
+    let fixed_width = 20.0 + 20.0 + composer_action_width(dock, can_type) + 3.0 * 4.0;
+    let hint_budget = inner_width - fixed_width;
+    if hint_budget >= 150.0 {
+        Some(COMPOSER_HINT_FULL)
+    } else if hint_budget >= 58.0 {
+        Some(COMPOSER_HINT_SHORT)
+    } else {
+        None
+    }
+}
+
 fn composer(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
     let card_ready = dock
         .harness
@@ -1495,15 +1534,22 @@ fn composer(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
     )
     .key("dock-add-link");
     footer = footer.child(attach).child(add_link);
-    if can_type {
+    if let Some(hint) = composer_hint(dock, can_type, dock_width(state)) {
         footer = footer.child(
-            text("⌘↵ send · Enter for a new line")
-                .font(caption_style())
-                .color(p.text_faint)
-                .pl(4.0),
+            row().grow(1.0).min_w(0.0).items_center().child(
+                text(hint)
+                    .key("dock-composer-hint")
+                    .shrink()
+                    .min_w(0.0)
+                    .truncate()
+                    .pl(4.0)
+                    .font(caption_style())
+                    .color(p.text_faint),
+            ),
         );
+    } else {
+        footer = footer.child(el().grow(1.0).min_w(0.0));
     }
-    footer = footer.child(el().grow(1.0).min_w(0.0));
     if dock.running || dock.stopping {
         footer = footer.child(if dock.stopping {
             widgets::secondary_button("Stopping…", None, k, *p, |_, _| {}).key("dock-stop")

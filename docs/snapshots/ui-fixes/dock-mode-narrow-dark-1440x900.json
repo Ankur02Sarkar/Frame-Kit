@@ -803,7 +803,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "nav-skills",
-      "label": "Skills",
+      "label": "Skills, coming soon",
       "help": "Skills",
       "baseline": 236.0
     },
@@ -896,6 +896,73 @@
         217.0,
         30.48,
         20.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-soon",
+      "role": "group",
+      "rect": [
+        100.48,
+        216.0,
+        42.92,
+        22.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 999.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#232a33ff",
+      "key": "nav-skills-soon",
+      "baseline": 231.0
+    },
+    {
+      "path": "kit-root/root/shell-body/rail-frame/rail/rail-nav/nav-skills/nav-skills-soon/#0",
+      "role": "text",
+      "rect": [
+        109.48,
+        220.0,
+        24.92,
+        14.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "Soon",
+      "color": "#9aa3aeff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 600.0,
+        "lineHeight": 14.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        24.92,
+        14.0
+      ],
+      "baseline": 231.0,
+      "inkBounds": [
+        109.48,
+        220.0,
+        24.92,
+        14.0
       ]
     },
     {
@@ -4351,9 +4418,9 @@
       "loopPhase": null,
       "fill": "#3a2118ff",
       "key": "timeline-snap",
-      "label": "Snap clips (editing arrives in Phase 8), on",
+      "label": "Snap clips to edges, the playhead and the timeline, on",
       "borderColor": "#f2633a66",
-      "help": "Snap clips (editing arrives in Phase 8)",
+      "help": "Snap clips to edges, the playhead and the timeline",
       "baseline": 684.0
     },
     {
@@ -10681,103 +10748,10 @@
       "color": "#9aa3aeff"
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-skills-chip",
-      "role": "button",
-      "rect": [
-        1260.34,
-        113.0,
-        86.19,
-        24.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 10.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "dock-skills-chip",
-      "label": "Active skills: 5",
-      "help": "Active skills in agent context",
-      "baseline": 132.0
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-skills-chip/#0",
-      "role": "icon",
-      "rect": [
-        1272.34,
-        118.0,
-        14.0,
-        14.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "color": "#f4f1eaff"
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-skills-chip/label",
-      "role": "text",
-      "rect": [
-        1292.34,
-        115.0,
-        42.19,
-        20.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "label",
-      "text": "Skills 5",
-      "color": "#f4f1eaff",
-      "textStyle": {
-        "size": 14.0,
-        "weight": 600.0,
-        "lineHeight": 20.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        42.19,
-        20.0
-      ],
-      "baseline": 130.0,
-      "inkBounds": [
-        1292.34,
-        115.0,
-        42.18,
-        20.0
-      ]
-    },
-    {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-refresh-models",
       "role": "button",
       "rect": [
-        1348.53,
+        1260.34,
         115.0,
         20.0,
         20.0
@@ -10804,7 +10778,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-refresh-models/icon",
       "role": "icon",
       "rect": [
-        1350.53,
+        1262.34,
         117.0,
         16.0,
         16.0
@@ -10828,7 +10802,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-new-session",
       "role": "button",
       "rect": [
-        1370.53,
+        1282.34,
         115.0,
         20.0,
         20.0
@@ -10855,7 +10829,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-new-session/icon",
       "role": "icon",
       "rect": [
-        1372.53,
+        1284.34,
         117.0,
         16.0,
         16.0
@@ -10879,7 +10853,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-collapse",
       "role": "button",
       "rect": [
-        1392.53,
+        1304.34,
         115.0,
         20.0,
         20.0
@@ -10906,7 +10880,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-collapse/icon",
       "role": "icon",
       "rect": [
-        1394.53,
+        1306.34,
         117.0,
         16.0,
         16.0
@@ -11429,7 +11403,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Describe the video you want. The agent edits this project's HyperFrames files directly, and the preview refreshes when it renders.",
+      "text": "Describe the video you want. The agent edits this project's files directly, and the preview refreshes when it renders.",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 11.0,
@@ -11440,14 +11414,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        254.78,
+        261.84,
         45.0
       ],
       "baseline": 279.0,
       "inkBounds": [
         1156.0,
         268.0,
-        256.98,
+        264.03,
         45.0
       ]
     },
@@ -11868,7 +11842,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "HyperFrames skills and the local framekit CLI arrive in Phase 4. Until then the agent follows this project's AGENTS.md directly.",
+      "text": "The agent edits your project files directly; Framekit watches for changes and refreshes the preview.",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -11879,14 +11853,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        219.88,
+        216.55,
         45.0
       ],
       "baseline": 469.0,
       "inkBounds": [
         1185.0,
         458.0,
-        222.07,
+        218.73,
         45.0
       ]
     },
@@ -12369,11 +12343,11 @@
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/#2",
-      "role": "text",
+      "role": "group",
       "rect": [
         1208.0,
         860.0,
-        145.16,
+        132.42,
         16.0
       ],
       "opacity": 1.0,
@@ -12388,36 +12362,16 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "⌘↵ send · Enter for a new line",
-      "color": "#6b7480ff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "System Font"
-      },
-      "textSize": [
-        141.16,
-        16.0
-      ],
-      "baseline": 872.0,
-      "inkBounds": [
-        1212.0,
-        860.0,
-        141.16,
-        16.0
-      ]
+      "baseline": 872.0
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/#3",
-      "role": "group",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/#2/dock-composer-hint",
+      "role": "text",
       "rect": [
-        1357.16,
-        868.0,
-        0.0,
-        0.0
+        1208.0,
+        860.0,
+        44.67,
+        16.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -12430,13 +12384,36 @@
       "focusVisible": false,
       "inert": false,
       "loopPhase": null,
-      "fill": "#00000000"
+      "fill": "#00000000",
+      "key": "dock-composer-hint",
+      "text": "⌘↵ send",
+      "color": "#6b7480ff",
+      "textStyle": {
+        "size": 11.0,
+        "weight": 500.0,
+        "lineHeight": 15.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "System Font"
+      },
+      "textSize": [
+        40.67,
+        16.0
+      ],
+      "baseline": 872.0,
+      "inkBounds": [
+        1212.0,
+        860.0,
+        40.67,
+        16.0
+      ],
+      "truncate": true
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/dock-send",
       "role": "button",
       "rect": [
-        1361.16,
+        1344.42,
         856.0,
         75.58,
         24.0
@@ -12461,7 +12438,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/dock-send/#0",
       "role": "icon",
       "rect": [
-        1373.16,
+        1356.42,
         861.0,
         14.0,
         14.0
@@ -12484,7 +12461,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/dock-send/label",
       "role": "text",
       "rect": [
-        1393.16,
+        1376.42,
         858.0,
         31.58,
         20.0
@@ -12518,7 +12495,7 @@
       ],
       "baseline": 873.0,
       "inkBounds": [
-        1393.16,
+        1376.42,
         858.0,
         31.57,
         20.0
@@ -12532,8 +12509,7 @@
     "overflow: kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-empty/dock-suggestion-1/#0 25.6pt past its parent",
     "overflow: kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-empty/dock-suggestion-1/label 25.6pt past its parent",
     "overflow: kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-empty/dock-suggestion-2/#0 13.4pt past its parent",
-    "overflow: kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-empty/dock-suggestion-2/label 13.4pt past its parent",
-    "overflow: kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-composer/dock-composer-box/#2/dock-send 16.7pt past its parent"
+    "overflow: kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-empty/dock-suggestion-2/label 13.4pt past its parent"
   ],
   "title": "Framekit",
   "accessibility": {
@@ -12721,7 +12697,7 @@
                                   38.0
                                 ],
                                 "key": "nav-skills",
-                                "name": "Skills",
+                                "name": "Skills, coming soon",
                                 "role": "button"
                               },
                               {
@@ -13548,7 +13524,7 @@
                                               24.0
                                             ],
                                             "key": "timeline-snap",
-                                            "name": "Snap clips (editing arrives in Phase 8), on",
+                                            "name": "Snap clips to edges, the playhead and the timeline, on",
                                             "role": "button"
                                           }
                                         ],
@@ -14325,21 +14301,6 @@
                                         ],
                                         "bounds": [
                                           1260.3,
-                                          113.0,
-                                          86.2,
-                                          24.0
-                                        ],
-                                        "key": "dock-skills-chip",
-                                        "name": "Active skills: 5",
-                                        "role": "button"
-                                      },
-                                      {
-                                        "actions": [
-                                          "click",
-                                          "focus"
-                                        ],
-                                        "bounds": [
-                                          1348.5,
                                           115.0,
                                           20.0,
                                           20.0
@@ -14355,7 +14316,7 @@
                                           "focus"
                                         ],
                                         "bounds": [
-                                          1370.5,
+                                          1282.3,
                                           115.0,
                                           20.0,
                                           20.0
@@ -14371,7 +14332,7 @@
                                           "focus"
                                         ],
                                         "bounds": [
-                                          1392.5,
+                                          1304.3,
                                           115.0,
                                           20.0,
                                           20.0
@@ -14506,7 +14467,7 @@
                                               268.0,
                                               45.0
                                             ],
-                                            "name": "Describe the video you want. The agent edits this project's HyperFrames files directly, and the preview refreshes when it renders.",
+                                            "name": "Describe the video you want. The agent edits this project's files directly, and the preview refreshes when it renders.",
                                             "role": "label"
                                           },
                                           {
@@ -14580,7 +14541,7 @@
                                               230.0,
                                               45.0
                                             ],
-                                            "name": "HyperFrames skills and the local framekit CLI arrive in Phase 4. Until then the agent follows this project's AGENTS.md directly.",
+                                            "name": "The agent edits your project files directly; Framekit watches for changes and refreshes the preview.",
                                             "role": "label"
                                           }
                                         ],
@@ -14756,10 +14717,11 @@
                                             "bounds": [
                                               1208.0,
                                               860.0,
-                                              145.2,
+                                              44.7,
                                               16.0
                                             ],
-                                            "name": "⌘↵ send · Enter for a new line",
+                                            "key": "dock-composer-hint",
+                                            "name": "⌘↵ send",
                                             "role": "label"
                                           },
                                           {
@@ -14768,7 +14730,7 @@
                                               "focus"
                                             ],
                                             "bounds": [
-                                              1361.2,
+                                              1344.4,
                                               856.0,
                                               75.6,
                                               24.0
