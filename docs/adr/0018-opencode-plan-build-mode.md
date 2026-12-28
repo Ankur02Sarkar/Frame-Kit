@@ -37,6 +37,12 @@ Build even when the user expected planning first.
     disabled while the session is opening, a turn is running/stopping, or the mode call
     is in flight. On error it reverts to the previous mode and shows “Could not switch
     agent mode”. Responses and `mode_update` events re-sync the selector.
+- **Catalog hydration keeps the selector visible.** When a dock is created (project open,
+  reopen after leaving, transcript restore), reset by New session, or a models response arrives
+  and the dock has no live session, its config options are hydrated from the loaded/cached
+  catalog. The existing chosen model and the pre-session `open_code_mode` are preserved, so the
+  Plan | Build selector and friendly model label render immediately instead of waiting for a
+  catalog refresh or `session.open`.
 - **No settings schema bump and no runtime protocol change.** The fake ACP harness
   models OpenCode's Plan/Build mode option (default Build, so tests prove Plan is sent)
   and records the active mode on each prompt.

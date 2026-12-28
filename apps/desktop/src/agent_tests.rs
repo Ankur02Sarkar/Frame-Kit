@@ -799,6 +799,167 @@ fn p3_opencode_mode_live_switch_reverts_on_error_and_tracks_mode_update() {
 }
 
 #[test]
+fn p3_opencode_mode_tabs_hydrate_restored_project_from_cached_catalog() {
+    let root = TempRoot::new("opencode-restored-catalog");
+    let mut state = state::test_state(root.path());
+    let summary = state
+        .store
+        .create(NewProject {
+            name: "Restored Mode Film".into(),
+            aspect: Aspect::Landscape,
+            fps: 30,
+            duration: 8.0,
+        })
+        .expect("create project");
+    fs::write(
+        summary.dir.join(".framekit/agent.json"),
+        serde_json::to_string_pretty(&json!({
+            "schemaVersion": 1,
+            "harness": "opencode",
+            "model": "claude-opus-4-1",
+            "sessionId": "sess_mode_restore",
+            "updatedAt": "2026-12-27T10:00:00Z"
+        }))
+        .unwrap(),
+    )
+    .expect("agent meta");
+    fs::create_dir_all(summary.dir.join(".framekit/sessions")).expect("sessions dir");
+    let transcript = [
+        r#"{"type":"user_prompt","text":"Plan the edit","attachments":[]}"#,
+        r#"{"type":"message_chunk","text":"Here is the plan."}"#,
+        r#"{"type":"turn_complete","stopReason":"end_turn"}"#,
+    ]
+    .join("\n");
+    fs::write(
+        summary
+            .dir
+            .join(".framekit/sessions/sess_mode_restore.jsonl"),
+        transcript,
+    )
+    .expect("transcript");
+    state.agent_ui.cards = agent_state::demo_cards();
+    state.agent_ui.scanned = true;
+    state.agent_ui.scanning = false;
+    state.agent_ui.scan_attempted = true;
+    state.agent_ui.agents_error = None;
+    state.agent_ui.catalog = Some(agent_state::demo_catalog("opencode", 12));
+    state.agent_ui.catalog_harness = Some("opencode".into());
+    state.agent_ui.catalog_loading = false;
+    let (client, rx) = AgentClient::test_channel();
+    state.agent_ui.client = Some(client);
+    state.reload_projects();
+    state.open_project(summary.id());
+    {
+        let dock = state.agent_ui.dock.as_ref().expect("restored dock");
+        assert!(dock.restored);
+        assert_eq!(dock.harness.as_deref(), Some("opencode"));
+        assert_eq!(dock.model.as_deref(), Some("claude-opus-4-1"));
+        assert_eq!(dock.selected_open_code_mode(), "plan");
+        assert!(
+            dock.has_open_code_mode_selector(),
+            "restored dock must hydrate mode options from the cached catalog"
+        );
+        assert!(dock.config_options.iter().any(|option| {
+            (option.category.as_deref() == Some("mode") || option.id == "mode")
+                && option.current_string() == "plan"
+        }));
+        assert!(dock.config_options.iter().any(|option| {
+            (option.category.as_deref() == Some("model") || option.id == "model")
+                && option.current_string() == "claude-opus-4-1"
+        }));
+    }
+    assert!(
+        rx.try_recv().is_err(),
+        "a cached catalog hydrates the restored dock without refetching models"
+    );
+
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "dock-mode-selector"));
+    assert!(has_key(&rt, "dock-mode-plan"));
+    assert!(has_key(&rt, "dock-mode-build"));
+    assert!(!has_key(&rt, "dock-option-trigger-mode"));
+    assert!(has_text(&rt, "Model · Claude Opus 4.1"));
+
+    // Build selected before resuming must be sent with the hydrated model and mode.
+    rt.click("dock-mode-build");
+    frames(&mut rt, 2);
+    assert_eq!(
+        rt.state
+            .agent_ui
+            .dock
+            .as_ref()
+            .unwrap()
+            .selected_open_code_mode(),
+        "build"
+    );
+    rt.state.agent_ui.dock.as_mut().unwrap().composer = TextEdit::new("Resume in build");
+    frames(&mut rt, 1);
+    rt.click("dock-send");
+    let AgentCommand::Request {
+        tag,
+        method,
+        params,
+    } = rx.try_recv().expect("session.open request");
+    assert_eq!(tag, "open");
+    assert_eq!(method, "session.open");
+    assert_eq!(params["resumeSessionId"], json!("sess_mode_restore"));
+    assert_eq!(params["configOptions"]["mode"], json!("build"));
+    assert_eq!(params["configOptions"]["model"], json!("claude-opus-4-1"));
+}
+
+#[test]
+fn p3_opencode_mode_tabs_hydrate_after_new_session_and_project_reopen() {
+    let root = TempRoot::new("opencode-catalog-reopen");
+    let mut state = scene_state(root.path(), "dock-mode-plan");
+    let (client, rx) = AgentClient::test_channel();
+    state.agent_ui.client = Some(client);
+    {
+        let dock = state.agent_ui.dock.as_mut().expect("demo dock");
+        dock.session_id = Some("sess_live".into());
+        dock.restored = false;
+    }
+
+    // A new session clears session config options; the cached catalog must restore them.
+    state.agent_new_session();
+    let AgentCommand::Request { method, .. } = rx.try_recv().expect("session.close request");
+    assert_eq!(method, "session.close");
+    {
+        let dock = state.agent_ui.dock.as_ref().expect("dock");
+        assert!(dock.session_id.is_none());
+        assert!(dock.has_open_code_mode_selector());
+        assert_eq!(dock.selected_open_code_mode(), "plan");
+        assert!(
+            dock.config_options.iter().any(|option| option.id == "mode"),
+            "new session must rehydrate config options from the cached catalog"
+        );
+    }
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "dock-mode-selector"));
+    assert!(has_key(&rt, "dock-mode-plan"));
+    assert!(has_key(&rt, "dock-mode-build"));
+    assert!(has_text(&rt, "Model · Claude Sonnet 4.5"));
+
+    // Leaving and re-entering the project with the catalog still cached must not lose options.
+    rt.state.agent_leave_project();
+    assert!(rt.state.agent_ui.dock.is_none());
+    rt.state.agent_enter_project();
+    frames(&mut rt, 2);
+    let dock = rt.state.agent_ui.dock.as_ref().expect("reopened dock");
+    assert_eq!(dock.harness.as_deref(), Some("opencode"));
+    assert!(dock.has_open_code_mode_selector());
+    assert_eq!(dock.selected_open_code_mode(), "plan");
+    assert!(dock.config_options.iter().any(|option| option.id == "mode"));
+    assert!(
+        rx.try_recv().is_err(),
+        "cached catalog should hydrate on reopen without refetching models"
+    );
+    assert!(has_key(&rt, "dock-mode-selector"));
+    assert!(has_key(&rt, "dock-mode-plan"));
+    assert!(has_key(&rt, "dock-mode-build"));
+    assert!(has_text(&rt, "Model · Claude Sonnet 4.5"));
+}
+
+#[test]
 fn p3_opencode_mode_selector_disabled_while_running() {
     let root = TempRoot::new("opencode-mode-running");
     let state = scene_state(root.path(), "dock-mode-running");

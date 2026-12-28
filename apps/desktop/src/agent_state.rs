@@ -854,7 +854,44 @@ impl AppState {
         self.agent_ui.dock = Some(dock);
         if self.agent_ui.scanned {
             self.agent_select_preferred_if_needed();
+        }
+        self.hydrate_dock_from_catalog();
+        if self.agent_ui.scanned {
             self.agent_ensure_dock_catalog();
+        }
+    }
+
+    /// Applies the loaded harness catalog's config options to a dock without a live
+    /// session (new, reset or restored), keeping the chosen model and pre-session
+    /// OpenCode mode intact.
+    fn hydrate_dock_from_catalog(&mut self) {
+        let Some(catalog) = self.agent_ui.catalog.as_ref() else {
+            return;
+        };
+        let harness = catalog.harness.clone();
+        let options = catalog.config_options.clone();
+        let catalog_model = catalog.current_model.clone();
+        let stored_model = self.settings.agent_models.get(&harness).cloned();
+        let Some(dock) = &mut self.agent_ui.dock else {
+            return;
+        };
+        if dock.harness.as_deref() != Some(harness.as_str()) {
+            return;
+        }
+        if dock.session_id.is_some() && !dock.restored {
+            return;
+        }
+        let desired_model = dock.model.clone().or(stored_model).or(catalog_model);
+        dock.set_config_options(options);
+        if let Some(model) = desired_model {
+            if let Some(option) = dock
+                .config_options
+                .iter_mut()
+                .find(|option| option.category.as_deref() == Some("model") || option.id == "model")
+            {
+                option.current_value = Value::String(model.clone());
+            }
+            dock.model = Some(model);
         }
     }
 
@@ -904,14 +941,17 @@ impl AppState {
             }
             return;
         }
-        if self.agent_ui.catalog_loading
-            || (self.agent_ui.catalog_harness.as_deref() == Some(harness.as_str())
-                && self
-                    .agent_ui
-                    .catalog
-                    .as_ref()
-                    .is_some_and(|catalog| catalog.harness == harness))
-        {
+        if self.agent_ui.catalog_loading {
+            return;
+        }
+        let catalog_loaded = self.agent_ui.catalog_harness.as_deref() == Some(harness.as_str())
+            && self
+                .agent_ui
+                .catalog
+                .as_ref()
+                .is_some_and(|catalog| catalog.harness == harness);
+        if catalog_loaded {
+            self.hydrate_dock_from_catalog();
             return;
         }
         self.agent_request_models(&harness, false);
@@ -1180,6 +1220,7 @@ impl AppState {
         if self.agent_ui.client.is_some() {
             self.agent_ensure_dock_catalog();
         }
+        self.hydrate_dock_from_catalog();
     }
 
     pub fn agent_restart_after_crash(&mut self) {
@@ -1919,24 +1960,9 @@ impl AppState {
                 card.state = "ready".into();
             }
         }
-        let selected_harness = self
-            .agent_ui
-            .dock
-            .as_ref()
-            .and_then(|dock| dock.harness.clone());
-        if selected_harness.as_deref() == Some(harness.as_str()) {
-            let stored_model = self.settings.agent_models.get(&harness).cloned();
-            if let Some(dock) = &mut self.agent_ui.dock
-                && (dock.session_id.is_none() || dock.restored)
-            {
-                dock.set_config_options(catalog.config_options.clone());
-                if dock.model.is_none() {
-                    dock.model = stored_model.or_else(|| catalog.current_model.clone());
-                }
-            }
-        }
         self.agent_ui.catalog = Some(catalog);
         self.agent_ui.catalog_harness = Some(harness);
+        self.hydrate_dock_from_catalog();
         self.refresh_setup();
     }
 
