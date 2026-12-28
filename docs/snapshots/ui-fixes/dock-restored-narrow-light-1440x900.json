@@ -12033,261 +12033,11 @@
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3",
-      "role": "group",
-      "rect": [
-        1152.0,
-        542.02,
-        276.0,
-        56.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 6.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#fbf9f4ff",
-      "key": "chat-tool-3",
-      "borderColor": "#ded8ccff",
-      "baseline": 563.02
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3",
-      "role": "button",
-      "rect": [
-        1161.0,
-        551.02,
-        258.0,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-toggle-3",
-      "label": "Edit index.html · Completed",
-      "baseline": 563.02
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#0",
-      "role": "group",
-      "rect": [
-        1161.0,
-        556.02,
-        7.0,
-        7.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 3.5,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#2c8a4bff"
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/chat-tool-title-3",
-      "role": "text",
-      "rect": [
-        1175.0,
-        551.02,
-        164.03,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-title-3",
-      "text": "Edit index.html",
-      "color": "#17191dff",
-      "textStyle": {
-        "size": 12.0,
-        "weight": 600.0,
-        "lineHeight": 17.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        81.81,
-        17.0
-      ],
-      "baseline": 564.02,
-      "inkBounds": [
-        1175.0,
-        551.02,
-        81.8,
-        17.0
-      ],
-      "truncate": true
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#2",
-      "role": "text",
-      "rect": [
-        1346.03,
-        552.02,
-        53.97,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "text": "Completed",
-      "color": "#5e6671ff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        53.97,
-        15.0
-      ],
-      "baseline": 563.02,
-      "inkBounds": [
-        1346.03,
-        552.02,
-        53.96,
-        15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#3",
-      "role": "icon",
-      "rect": [
-        1407.0,
-        553.52,
-        12.0,
-        12.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "color": "#8a929cff"
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1",
-      "role": "group",
-      "rect": [
-        1161.0,
-        574.02,
-        258.0,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "baseline": 585.02
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1/chat-tool-summary-3",
-      "role": "text",
-      "rect": [
-        1161.0,
-        574.02,
-        78.95,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-summary-3",
-      "text": "edit · Completed",
-      "color": "#8a929cff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        78.95,
-        15.0
-      ],
-      "baseline": 585.02,
-      "inkBounds": [
-        1161.0,
-        574.02,
-        78.95,
-        15.0
-      ]
-    },
-    {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-plan",
       "role": "group",
       "rect": [
         1152.0,
-        610.02,
+        542.02,
         276.0,
         100.0
       ],
@@ -12305,14 +12055,14 @@
       "fill": "#fbf9f4ff",
       "key": "chat-plan",
       "borderColor": "#ded8ccff",
-      "baseline": 631.02
+      "baseline": 563.02
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-plan/#0",
       "role": "text",
       "rect": [
         1162.0,
-        620.02,
+        552.02,
         256.0,
         14.0
       ],
@@ -12342,10 +12092,10 @@
         32.75,
         14.0
       ],
-      "baseline": 631.02,
+      "baseline": 563.02,
       "inkBounds": [
         1162.0,
-        620.02,
+        552.02,
         32.75,
         14.0
       ]
@@ -12355,7 +12105,7 @@
       "role": "group",
       "rect": [
         1162.0,
-        640.02,
+        572.02,
         256.0,
         16.0
       ],
@@ -12372,14 +12122,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-plan-entry-0",
-      "baseline": 652.02
+      "baseline": 584.02
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-plan/chat-plan-entry-0/#0",
       "role": "text",
       "rect": [
         1162.0,
-        640.02,
+        572.02,
         9.59,
         16.0
       ],
@@ -12409,10 +12159,10 @@
         9.59,
         16.0
       ],
-      "baseline": 652.02,
+      "baseline": 584.02,
       "inkBounds": [
         1162.0,
-        640.02,
+        572.02,
         9.59,
         16.0
       ]
@@ -12422,7 +12172,7 @@
       "role": "text",
       "rect": [
         1178.59,
-        640.02,
+        572.02,
         239.41,
         15.0
       ],
@@ -12452,10 +12202,10 @@
         171.09,
         15.0
       ],
-      "baseline": 651.02,
+      "baseline": 583.02,
       "inkBounds": [
         1178.59,
-        640.02,
+        572.02,
         171.09,
         15.0
       ]
@@ -12465,7 +12215,7 @@
       "role": "group",
       "rect": [
         1162.0,
-        662.02,
+        594.02,
         256.0,
         16.0
       ],
@@ -12482,14 +12232,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-plan-entry-1",
-      "baseline": 674.02
+      "baseline": 606.02
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-plan/chat-plan-entry-1/#0",
       "role": "text",
       "rect": [
         1162.0,
-        662.02,
+        594.02,
         9.59,
         16.0
       ],
@@ -12519,10 +12269,10 @@
         9.59,
         16.0
       ],
-      "baseline": 674.02,
+      "baseline": 606.02,
       "inkBounds": [
         1162.0,
-        662.02,
+        594.02,
         9.59,
         16.0
       ]
@@ -12532,7 +12282,7 @@
       "role": "text",
       "rect": [
         1178.59,
-        662.02,
+        594.02,
         239.41,
         15.0
       ],
@@ -12562,10 +12312,10 @@
         163.75,
         15.0
       ],
-      "baseline": 673.02,
+      "baseline": 605.02,
       "inkBounds": [
         1178.59,
-        662.02,
+        594.02,
         163.75,
         15.0
       ]
@@ -12575,7 +12325,7 @@
       "role": "group",
       "rect": [
         1162.0,
-        684.02,
+        616.02,
         256.0,
         16.0
       ],
@@ -12592,14 +12342,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-plan-entry-2",
-      "baseline": 696.02
+      "baseline": 628.02
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-plan/chat-plan-entry-2/#0",
       "role": "text",
       "rect": [
         1162.0,
-        684.02,
+        616.02,
         11.22,
         16.0
       ],
@@ -12629,10 +12379,10 @@
         11.22,
         16.0
       ],
-      "baseline": 696.02,
+      "baseline": 628.02,
       "inkBounds": [
         1162.0,
-        684.02,
+        616.02,
         11.21,
         16.0
       ]
@@ -12642,7 +12392,7 @@
       "role": "text",
       "rect": [
         1180.22,
-        684.02,
+        616.02,
         237.78,
         15.0
       ],
@@ -12672,20 +12422,20 @@
         212.38,
         15.0
       ],
-      "baseline": 695.02,
+      "baseline": 627.02,
       "inkBounds": [
         1180.22,
-        684.02,
+        616.02,
         212.37,
         15.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-5",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-4",
       "role": "group",
       "rect": [
         1152.0,
-        722.02,
+        654.02,
         276.0,
         13.75
       ],
@@ -12701,15 +12451,15 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "chat-usage-5",
-      "baseline": 732.02
+      "key": "chat-usage-4",
+      "baseline": 664.02
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-5/#0",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-4/#0",
       "role": "text",
       "rect": [
         1296.0,
-        722.02,
+        654.02,
         132.0,
         13.75
       ],
@@ -12739,10 +12489,10 @@
         132.0,
         13.75
       ],
-      "baseline": 732.02,
+      "baseline": 664.02,
       "inkBounds": [
         1296.0,
-        722.02,
+        654.02,
         132.0,
         13.75
       ]
@@ -15570,51 +15320,6 @@
                                           1152.0,
                                           542.0,
                                           276.0,
-                                          56.0
-                                        ],
-                                        "children": [
-                                          {
-                                            "actions": [
-                                              "click",
-                                              "focus",
-                                              "scroll-into-view"
-                                            ],
-                                            "bounds": [
-                                              1161.0,
-                                              551.0,
-                                              258.0,
-                                              17.0
-                                            ],
-                                            "key": "chat-tool-toggle-3",
-                                            "name": "Edit index.html · Completed",
-                                            "role": "button"
-                                          },
-                                          {
-                                            "actions": [
-                                              "scroll-into-view"
-                                            ],
-                                            "bounds": [
-                                              1161.0,
-                                              574.0,
-                                              79.0,
-                                              15.0
-                                            ],
-                                            "key": "chat-tool-summary-3",
-                                            "name": "edit · Completed",
-                                            "role": "label"
-                                          }
-                                        ],
-                                        "key": "chat-tool-3",
-                                        "role": "group"
-                                      },
-                                      {
-                                        "actions": [
-                                          "scroll-into-view"
-                                        ],
-                                        "bounds": [
-                                          1152.0,
-                                          610.0,
-                                          276.0,
                                           100.0
                                         ],
                                         "children": [
@@ -15624,7 +15329,7 @@
                                             ],
                                             "bounds": [
                                               1162.0,
-                                              620.0,
+                                              552.0,
                                               256.0,
                                               14.0
                                             ],
@@ -15637,7 +15342,7 @@
                                             ],
                                             "bounds": [
                                               1162.0,
-                                              640.0,
+                                              572.0,
                                               256.0,
                                               16.0
                                             ],
@@ -15648,7 +15353,7 @@
                                                 ],
                                                 "bounds": [
                                                   1162.0,
-                                                  640.0,
+                                                  572.0,
                                                   9.6,
                                                   16.0
                                                 ],
@@ -15661,7 +15366,7 @@
                                                 ],
                                                 "bounds": [
                                                   1178.6,
-                                                  640.0,
+                                                  572.0,
                                                   239.4,
                                                   15.0
                                                 ],
@@ -15678,7 +15383,7 @@
                                             ],
                                             "bounds": [
                                               1162.0,
-                                              662.0,
+                                              594.0,
                                               256.0,
                                               16.0
                                             ],
@@ -15689,7 +15394,7 @@
                                                 ],
                                                 "bounds": [
                                                   1162.0,
-                                                  662.0,
+                                                  594.0,
                                                   9.6,
                                                   16.0
                                                 ],
@@ -15702,7 +15407,7 @@
                                                 ],
                                                 "bounds": [
                                                   1178.6,
-                                                  662.0,
+                                                  594.0,
                                                   239.4,
                                                   15.0
                                                 ],
@@ -15719,7 +15424,7 @@
                                             ],
                                             "bounds": [
                                               1162.0,
-                                              684.0,
+                                              616.0,
                                               256.0,
                                               16.0
                                             ],
@@ -15730,7 +15435,7 @@
                                                 ],
                                                 "bounds": [
                                                   1162.0,
-                                                  684.0,
+                                                  616.0,
                                                   11.2,
                                                   16.0
                                                 ],
@@ -15743,7 +15448,7 @@
                                                 ],
                                                 "bounds": [
                                                   1180.2,
-                                                  684.0,
+                                                  616.0,
                                                   237.8,
                                                   15.0
                                                 ],
@@ -15764,7 +15469,7 @@
                                         ],
                                         "bounds": [
                                           1152.0,
-                                          722.0,
+                                          654.0,
                                           276.0,
                                           13.8
                                         ],
@@ -15775,7 +15480,7 @@
                                             ],
                                             "bounds": [
                                               1296.0,
-                                              722.0,
+                                              654.0,
                                               132.0,
                                               13.8
                                             ],
@@ -15783,7 +15488,7 @@
                                             "role": "label"
                                           }
                                         ],
-                                        "key": "chat-usage-5",
+                                        "key": "chat-usage-4",
                                         "role": "group"
                                       }
                                     ],

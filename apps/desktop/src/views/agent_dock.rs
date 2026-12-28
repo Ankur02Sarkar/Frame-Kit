@@ -946,109 +946,6 @@ fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
                         .color(p.text_faint),
                 )
         }
-        ChatItem::Tool {
-            title,
-            kind,
-            status,
-            raw_input,
-            raw_output,
-            expanded,
-            ..
-        } => {
-            let (dot, status_label) = match status.as_str() {
-                "completed" => (p.success, "Completed"),
-                "failed" => (p.danger, "Failed"),
-                "in_progress" => (p.accent, "Running"),
-                _ => (p.text_faint, "Pending"),
-            };
-            let mut block = col()
-                .key(format!("chat-tool-{index}"))
-                .w_full()
-                .gap(6.0)
-                .padding(9.0)
-                .radius(radius::SM)
-                .fill(p.surface_raised)
-                .border(1.0, p.border);
-            block = block
-                .child(
-                    row()
-                        .key(format!("chat-tool-toggle-{index}"))
-                        .w_full()
-                        .items_center()
-                        .gap(7.0)
-                        .cursor(Cursor::Pointer)
-                        .focusable(true)
-                        .role("button")
-                        .label(format!("{title} · {status_label}"))
-                        .on_press(move |s: &mut AppState, _tx: &mut Tx| {
-                            if let Some(dock) = &mut s.agent_ui.dock {
-                                dock.toggle_tool(index);
-                            }
-                        })
-                        .child(el().size(7.0, 7.0).shrink().radius(3.5).fill(dot))
-                        .child(
-                            text(title)
-                                .key(format!("chat-tool-title-{index}"))
-                                .grow(1.0)
-                                .min_w(0.0)
-                                .font(style(font_size::LABEL, weight::SEMIBOLD, 17.0))
-                                .color(p.text)
-                                .truncate(),
-                        )
-                        .child(text(status_label).font(caption_style()).color(p.text_muted))
-                        .child(icons::render(
-                            if *expanded {
-                                &icons::CHEVRON_UP
-                            } else {
-                                &icons::CHEVRON_DOWN
-                            },
-                            12.0,
-                            p.text_faint,
-                        )),
-                )
-                .child(
-                    row().items_center().gap(6.0).child(
-                        text(format!(
-                            "{} · {}",
-                            kind.as_deref().unwrap_or("tool"),
-                            status_label
-                        ))
-                        .key(format!("chat-tool-summary-{index}"))
-                        .font(caption_style())
-                        .color(p.text_faint),
-                    ),
-                );
-            if *expanded {
-                if !raw_input.trim().is_empty() {
-                    block = block.child(
-                        text(raw_input)
-                            .key(format!("chat-tool-input-{index}"))
-                            .font(
-                                TextStyle::new(font_size::CAPTION, weight::REGULAR)
-                                    .lh(16.0)
-                                    .mono(),
-                            )
-                            .color(p.text_muted)
-                            .wrap_anywhere(),
-                    );
-                }
-                if !raw_output.trim().is_empty() {
-                    block = block.child(text("Result").font(caption_style()).color(p.text_faint));
-                    block = block.child(
-                        text(raw_output)
-                            .key(format!("chat-tool-output-{index}"))
-                            .font(
-                                TextStyle::new(font_size::CAPTION, weight::REGULAR)
-                                    .lh(16.0)
-                                    .mono(),
-                            )
-                            .color(p.text_muted)
-                            .wrap_anywhere(),
-                    );
-                }
-            }
-            block
-        }
         ChatItem::Plan { entries } => {
             let mut block = col()
                 .key("chat-plan")
@@ -1120,10 +1017,7 @@ fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
                     .child(text(body).font(caption_style()).color(p.text_faint))
             }
         }
-        ChatItem::Error {
-            message,
-            stderr_tail,
-        } => {
+        ChatItem::Error { message } => {
             let mut block = col()
                 .key(format!("chat-error-{index}"))
                 .w_full()
@@ -1147,25 +1041,7 @@ fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
                         .font(caption_style())
                         .color(p.text),
                 );
-            if !stderr_tail.trim().is_empty() {
-                block = block.child(
-                    text(stderr_tail.trim())
-                        .key(format!("chat-error-stderr-{index}"))
-                        .w_full()
-                        .wrap_anywhere()
-                        .font(
-                            TextStyle::new(font_size::CAPTION, weight::REGULAR)
-                                .lh(16.0)
-                                .mono(),
-                        )
-                        .color(p.text_muted),
-                );
-            }
-            let error_copy = if stderr_tail.trim().is_empty() {
-                message.clone()
-            } else {
-                format!("{message}\n{}", stderr_tail.trim())
-            };
+            let error_copy = message.clone();
             block = block.child(
                 row()
                     .gap(6.0)
@@ -1253,36 +1129,16 @@ fn permission_card(permission: &PermissionRequestUi, responding: bool, p: &Palet
                         .key("permission-heading")
                         .font(style(font_size::LABEL, weight::SEMIBOLD, 17.0))
                         .color(p.warning),
-                )
-                .child(el().grow(1.0).min_w(0.0))
-                .child(
-                    text(permission.kind.clone().unwrap_or_else(|| "tool".into()))
-                        .font(caption_style())
-                        .color(p.text_faint),
                 ),
         )
         .child(
-            text(&permission.title)
-                .key("permission-title")
+            text("Allow the agent to continue?")
+                .key("permission-message")
                 .w_full()
                 .wrap()
                 .font(style(font_size::BODY, weight::SEMIBOLD, 20.0))
                 .color(p.text),
         );
-    if !permission.raw_input.trim().is_empty() {
-        card = card.child(
-            text(truncate_text(&permission.raw_input, 700))
-                .key("permission-input")
-                .w_full()
-                .wrap_anywhere()
-                .font(
-                    TextStyle::new(font_size::CAPTION, weight::REGULAR)
-                        .lh(16.0)
-                        .mono(),
-                )
-                .color(p.text_muted),
-        );
-    }
     if responding {
         card = card.child(
             text("Sending your decision…")

@@ -34,15 +34,6 @@ pub enum ChatItem {
         text: String,
         expanded: bool,
     },
-    Tool {
-        id: String,
-        title: String,
-        kind: Option<String>,
-        status: String,
-        raw_input: String,
-        raw_output: String,
-        expanded: bool,
-    },
     Plan {
         entries: Vec<PlanEntryDto>,
     },
@@ -52,7 +43,6 @@ pub enum ChatItem {
     },
     Error {
         message: String,
-        stderr_tail: String,
     },
     Usage {
         used: u64,
@@ -93,9 +83,6 @@ impl PendingAttachment {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PermissionRequestUi {
     pub permission_id: String,
-    pub title: String,
-    pub kind: Option<String>,
-    pub raw_input: String,
     pub options: Vec<PermissionOptionDto>,
 }
 
@@ -288,6 +275,9 @@ impl AgentDock {
 
     /// Folds one normalized agent event into the chat timeline.
     pub fn apply_event(&mut self, event: AgentEvent, replay: bool) {
+        if matches!(event.event_type.as_str(), "tool_call" | "tool_call_update") {
+            return;
+        }
         self.events.push(event.clone());
         match event.event_type.as_str() {
             "user_prompt" => {
@@ -350,49 +340,8 @@ impl AgentDock {
                     }),
                 }
             }
-            "tool_call" => {
-                let id = event.tool_call_id.clone().unwrap_or_default();
-                let title = event.title.clone().unwrap_or_else(|| "Tool call".into());
-                let raw_input = format_json(event.raw_input.as_ref());
-                self.items.push(ChatItem::Tool {
-                    id,
-                    title,
-                    kind: event.tool_kind.clone(),
-                    status: event.status.unwrap_or_else(|| "pending".into()),
-                    raw_input,
-                    raw_output: format_json(event.raw_output.as_ref()),
-                    expanded: false,
-                });
-            }
-            "tool_call_update" => {
-                let id = event.tool_call_id.unwrap_or_default();
-                if let Some(ChatItem::Tool {
-                    title,
-                    kind,
-                    status,
-                    raw_input,
-                    raw_output,
-                    ..
-                }) = self.items.iter_mut().rev().find_map(|item| match item {
-                    ChatItem::Tool { id: existing, .. } if *existing == id => Some(item),
-                    _ => None,
-                }) {
-                    if let Some(new_title) = event.title {
-                        *title = new_title;
-                    }
-                    if let Some(new_kind) = event.tool_kind {
-                        *kind = Some(new_kind);
-                    }
-                    if let Some(new_status) = event.status {
-                        *status = new_status;
-                    }
-                    if let Some(value) = &event.raw_input {
-                        *raw_input = format_json(Some(value));
-                    }
-                    if let Some(value) = &event.raw_output {
-                        *raw_output = format_json(Some(value));
-                    }
-                }
+            "tool_call" | "tool_call_update" => {
+                // Legacy transcripts may contain execution events; never surface them.
             }
             "plan" => {
                 if let Some(ChatItem::Plan { entries }) = self
@@ -457,12 +406,8 @@ impl AgentDock {
                 {
                     return;
                 }
-                let tool = event.tool_call.unwrap_or_default();
                 self.pending_permissions.push_back(PermissionRequestUi {
                     permission_id,
-                    title: tool.title,
-                    kind: tool.kind,
-                    raw_input: format_json(tool.raw_input.as_ref()),
                     options: event.options,
                 });
             }
@@ -491,12 +436,8 @@ impl AgentDock {
                 let message = event
                     .message
                     .unwrap_or_else(|| "The agent session stopped unexpectedly.".into());
-                let stderr_tail = event.stderr_tail.unwrap_or_default();
                 self.error = Some(message.clone());
-                self.items.push(ChatItem::Error {
-                    message,
-                    stderr_tail,
-                });
+                self.items.push(ChatItem::Error { message });
                 self.running = false;
                 self.stopping = false;
             }
@@ -520,28 +461,6 @@ impl AgentDock {
     pub fn toggle_thought(&mut self, index: usize) {
         if let Some(ChatItem::Thought { expanded, .. }) = self.items.get_mut(index) {
             *expanded = !*expanded;
-        }
-    }
-
-    pub fn toggle_tool(&mut self, index: usize) {
-        if let Some(ChatItem::Tool { expanded, .. }) = self.items.get_mut(index) {
-            *expanded = !*expanded;
-        }
-    }
-}
-
-pub fn format_json(value: Option<&Value>) -> String {
-    match value {
-        None | Some(Value::Null) => String::new(),
-        Some(value) => {
-            let pretty = serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string());
-            if pretty.chars().count() > 1600 {
-                let mut out: String = pretty.chars().take(1600).collect();
-                out.push_str("\n…");
-                out
-            } else {
-                pretty
-            }
         }
     }
 }
@@ -2044,17 +1963,7 @@ impl AppState {
             Err(error) => {
                 if let Some(dock) = &mut self.agent_ui.dock {
                     dock.loading = false;
-                    let stderr_tail = error
-                        .data
-                        .as_ref()
-                        .and_then(|data| data.get("stderrTail"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("");
-                    let mut message = error.message.clone();
-                    if !stderr_tail.trim().is_empty() {
-                        message.push('\n');
-                        message.push_str(stderr_tail.trim());
-                    }
+                    let message = error.message.clone();
                     dock.error = Some(message);
                     if let Some(pending) = self.agent_ui.pending_prompt.take() {
                         if dock.composer.text.trim().is_empty() {
@@ -2093,22 +2002,9 @@ impl AppState {
                 if let Some(dock) = &mut self.agent_ui.dock {
                     dock.running = false;
                     dock.stopping = false;
-                    let stderr_tail = error
-                        .data
-                        .as_ref()
-                        .and_then(|data| data.get("stderrTail"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("");
-                    let mut message = error.message.clone();
-                    if !stderr_tail.trim().is_empty() {
-                        message.push('\n');
-                        message.push_str(stderr_tail.trim());
-                    }
+                    let message = error.message.clone();
                     dock.error = Some(message.clone());
-                    dock.items.push(ChatItem::Error {
-                        message,
-                        stderr_tail: stderr_tail.to_string(),
-                    });
+                    dock.items.push(ChatItem::Error { message });
                 }
             }
         }

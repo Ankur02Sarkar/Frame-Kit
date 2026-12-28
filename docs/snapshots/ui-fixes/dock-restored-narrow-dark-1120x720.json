@@ -10693,7 +10693,7 @@
       "role": "group",
       "rect": [
         832.0,
-        47.23,
+        115.23,
         276.0,
         83.0
       ],
@@ -10710,7 +10710,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-user-row-0",
-      "baseline": 72.23,
+      "baseline": 140.23,
       "target": [
         832.0,
         224.0,
@@ -10723,7 +10723,7 @@
       "role": "group",
       "rect": [
         820.0,
-        47.23,
+        115.23,
         288.0,
         83.0
       ],
@@ -10741,7 +10741,7 @@
       "fill": "#3a2118ff",
       "key": "chat-user-0",
       "borderColor": "#f2633a47",
-      "baseline": 72.23,
+      "baseline": 140.23,
       "target": [
         820.0,
         224.0,
@@ -10754,7 +10754,7 @@
       "role": "text",
       "rect": [
         830.0,
-        57.23,
+        125.23,
         268.0,
         63.0
       ],
@@ -10785,10 +10785,10 @@
         261.19,
         63.0
       ],
-      "baseline": 72.23,
+      "baseline": 140.23,
       "inkBounds": [
         830.0,
-        57.23,
+        125.23,
         263.98,
         63.0
       ],
@@ -10804,7 +10804,7 @@
       "role": "group",
       "rect": [
         832.0,
-        142.23,
+        210.23,
         276.0,
         50.0
       ],
@@ -10821,7 +10821,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-thought-1",
-      "baseline": 156.23,
+      "baseline": 224.23,
       "target": [
         832.0,
         319.0,
@@ -10834,7 +10834,7 @@
       "role": "button",
       "rect": [
         832.0,
-        142.23,
+        210.23,
         276.0,
         16.0
       ],
@@ -10852,7 +10852,7 @@
       "fill": "#00000000",
       "key": "chat-thought-toggle-1",
       "label": "Show thinking",
-      "baseline": 156.23,
+      "baseline": 224.23,
       "target": [
         832.0,
         319.0,
@@ -10865,7 +10865,7 @@
       "role": "icon",
       "rect": [
         832.0,
-        144.23,
+        212.23,
         12.0,
         12.0
       ],
@@ -10894,7 +10894,7 @@
       "role": "text",
       "rect": [
         850.0,
-        142.23,
+        210.23,
         45.7,
         16.0
       ],
@@ -10924,10 +10924,10 @@
         45.7,
         16.0
       ],
-      "baseline": 154.23,
+      "baseline": 222.23,
       "inkBounds": [
         850.0,
-        142.23,
+        210.23,
         45.7,
         16.0
       ],
@@ -10943,7 +10943,7 @@
       "role": "text",
       "rect": [
         832.0,
-        162.23,
+        230.23,
         276.0,
         30.0
       ],
@@ -10974,10 +10974,10 @@
         236.44,
         30.0
       ],
-      "baseline": 173.23,
+      "baseline": 241.23,
       "inkBounds": [
         832.0,
-        162.23,
+        230.23,
         238.63,
         30.0
       ],
@@ -10993,7 +10993,7 @@
       "role": "group",
       "rect": [
         832.0,
-        204.23,
+        272.23,
         276.0,
         149.02
       ],
@@ -11010,7 +11010,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-2",
-      "baseline": 215.23,
+      "baseline": 283.23,
       "target": [
         832.0,
         381.0,
@@ -11023,7 +11023,7 @@
       "role": "text",
       "rect": [
         832.0,
-        204.23,
+        272.23,
         276.0,
         14.0
       ],
@@ -11053,10 +11053,10 @@
         42.94,
         14.0
       ],
-      "baseline": 215.23,
+      "baseline": 283.23,
       "inkBounds": [
         832.0,
-        204.23,
+        272.23,
         42.93,
         14.0
       ],
@@ -11072,7 +11072,7 @@
       "role": "group",
       "rect": [
         832.0,
-        221.23,
+        289.23,
         276.0,
         132.02
       ],
@@ -11089,7 +11089,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-body-2",
-      "baseline": 237.23,
+      "baseline": 305.23,
       "target": [
         832.0,
         398.0,
@@ -11102,7 +11102,7 @@
       "role": "group",
       "rect": [
         832.0,
-        221.23,
+        289.23,
         276.0,
         132.02
       ],
@@ -11119,7 +11119,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-md-2",
-      "baseline": 237.23,
+      "baseline": 305.23,
       "target": [
         832.0,
         398.0,
@@ -11132,7 +11132,7 @@
       "role": "text",
       "rect": [
         832.0,
-        221.23,
+        289.23,
         276.0,
         44.8
       ],
@@ -11163,10 +11163,10 @@
         265.3,
         44.8
       ],
-      "baseline": 237.23,
+      "baseline": 305.23,
       "inkBounds": [
         832.0,
-        221.23,
+        289.23,
         268.19,
         44.8
       ],
@@ -11182,7 +11182,7 @@
       "role": "list",
       "rect": [
         832.0,
-        278.03,
+        346.03,
         276.0,
         75.22
       ],
@@ -11199,7 +11199,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "b1",
-      "baseline": 294.03,
+      "baseline": 362.03,
       "target": [
         832.0,
         454.8,
@@ -11212,7 +11212,7 @@
       "role": "listitem",
       "rect": [
         832.0,
-        278.03,
+        346.03,
         276.0,
         22.41
       ],
@@ -11229,7 +11229,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "i0",
-      "baseline": 294.03,
+      "baseline": 362.03,
       "target": [
         832.0,
         454.8,
@@ -11242,7 +11242,7 @@
       "role": "text",
       "rect": [
         832.0,
-        278.03,
+        346.03,
         32.0,
         22.41
       ],
@@ -11272,10 +11272,10 @@
         4.63,
         22.41
       ],
-      "baseline": 294.03,
+      "baseline": 362.03,
       "inkBounds": [
         845.69,
-        278.03,
+        346.03,
         4.62,
         22.41
       ],
@@ -11291,7 +11291,7 @@
       "role": "group",
       "rect": [
         864.0,
-        278.03,
+        346.03,
         244.0,
         22.41
       ],
@@ -11307,7 +11307,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 294.03,
+      "baseline": 362.03,
       "target": [
         864.0,
         454.8,
@@ -11320,7 +11320,7 @@
       "role": "text",
       "rect": [
         864.0,
-        278.03,
+        346.03,
         244.0,
         22.41
       ],
@@ -11351,10 +11351,10 @@
         128.84,
         22.41
       ],
-      "baseline": 294.03,
+      "baseline": 362.03,
       "inkBounds": [
         864.0,
-        278.03,
+        346.03,
         128.84,
         22.41
       ],
@@ -11370,7 +11370,7 @@
       "role": "listitem",
       "rect": [
         832.0,
-        304.44,
+        372.44,
         276.0,
         22.41
       ],
@@ -11387,7 +11387,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "i1",
-      "baseline": 320.44,
+      "baseline": 388.44,
       "target": [
         832.0,
         481.2,
@@ -11400,7 +11400,7 @@
       "role": "text",
       "rect": [
         832.0,
-        304.44,
+        372.44,
         32.0,
         22.41
       ],
@@ -11430,10 +11430,10 @@
         4.63,
         22.41
       ],
-      "baseline": 320.44,
+      "baseline": 388.44,
       "inkBounds": [
         845.69,
-        304.44,
+        372.44,
         4.62,
         22.41
       ],
@@ -11449,7 +11449,7 @@
       "role": "group",
       "rect": [
         864.0,
-        304.44,
+        372.44,
         244.0,
         22.41
       ],
@@ -11465,7 +11465,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 320.44,
+      "baseline": 388.44,
       "target": [
         864.0,
         481.2,
@@ -11478,7 +11478,7 @@
       "role": "text",
       "rect": [
         864.0,
-        304.44,
+        372.44,
         244.0,
         22.41
       ],
@@ -11509,10 +11509,10 @@
         132.84,
         22.41
       ],
-      "baseline": 320.44,
+      "baseline": 388.44,
       "inkBounds": [
         864.0,
-        304.44,
+        372.44,
         132.83,
         22.41
       ],
@@ -11528,7 +11528,7 @@
       "role": "listitem",
       "rect": [
         832.0,
-        330.84,
+        398.84,
         276.0,
         22.41
       ],
@@ -11545,7 +11545,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "i2",
-      "baseline": 346.84,
+      "baseline": 414.84,
       "target": [
         832.0,
         507.61,
@@ -11558,7 +11558,7 @@
       "role": "text",
       "rect": [
         832.0,
-        330.84,
+        398.84,
         32.0,
         22.41
       ],
@@ -11588,10 +11588,10 @@
         4.63,
         22.41
       ],
-      "baseline": 346.84,
+      "baseline": 414.84,
       "inkBounds": [
         845.69,
-        330.84,
+        398.84,
         4.62,
         22.41
       ],
@@ -11607,7 +11607,7 @@
       "role": "group",
       "rect": [
         864.0,
-        330.84,
+        398.84,
         244.0,
         22.41
       ],
@@ -11623,7 +11623,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 346.84,
+      "baseline": 414.84,
       "target": [
         864.0,
         507.61,
@@ -11636,7 +11636,7 @@
       "role": "text",
       "rect": [
         864.0,
-        330.84,
+        398.84,
         244.0,
         22.41
       ],
@@ -11667,10 +11667,10 @@
         119.75,
         22.41
       ],
-      "baseline": 346.84,
+      "baseline": 414.84,
       "inkBounds": [
         864.0,
-        330.84,
+        398.84,
         119.74,
         22.41
       ],
@@ -11679,304 +11679,6 @@
         507.61,
         244.0,
         22.41
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3",
-      "role": "group",
-      "rect": [
-        832.0,
-        365.25,
-        276.0,
-        56.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 6.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#1c2128ff",
-      "key": "chat-tool-3",
-      "borderColor": "#2a3038ff",
-      "baseline": 386.25,
-      "target": [
-        832.0,
-        542.02,
-        276.0,
-        56.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3",
-      "role": "button",
-      "rect": [
-        841.0,
-        374.25,
-        258.0,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-toggle-3",
-      "label": "Edit index.html · Completed",
-      "baseline": 386.25,
-      "target": [
-        841.0,
-        551.02,
-        258.0,
-        17.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#0",
-      "role": "group",
-      "rect": [
-        841.0,
-        379.25,
-        7.0,
-        7.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 3.5,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#6fd08cff",
-      "target": [
-        841.0,
-        556.02,
-        7.0,
-        7.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/chat-tool-title-3",
-      "role": "text",
-      "rect": [
-        855.0,
-        374.25,
-        164.03,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-title-3",
-      "text": "Edit index.html",
-      "color": "#f4f1eaff",
-      "textStyle": {
-        "size": 12.0,
-        "weight": 600.0,
-        "lineHeight": 17.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        81.81,
-        17.0
-      ],
-      "baseline": 387.25,
-      "inkBounds": [
-        855.0,
-        374.25,
-        81.8,
-        17.0
-      ],
-      "truncate": true,
-      "target": [
-        855.0,
-        551.02,
-        164.03,
-        17.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#2",
-      "role": "text",
-      "rect": [
-        1026.03,
-        375.25,
-        53.97,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "text": "Completed",
-      "color": "#9aa3aeff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        53.97,
-        15.0
-      ],
-      "baseline": 386.25,
-      "inkBounds": [
-        1026.03,
-        375.25,
-        53.96,
-        15.0
-      ],
-      "target": [
-        1026.03,
-        552.02,
-        53.97,
-        15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#3",
-      "role": "icon",
-      "rect": [
-        1087.0,
-        376.75,
-        12.0,
-        12.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "color": "#6b7480ff",
-      "target": [
-        1087.0,
-        553.52,
-        12.0,
-        12.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1",
-      "role": "group",
-      "rect": [
-        841.0,
-        397.25,
-        258.0,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "baseline": 408.25,
-      "target": [
-        841.0,
-        574.02,
-        258.0,
-        15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1/chat-tool-summary-3",
-      "role": "text",
-      "rect": [
-        841.0,
-        397.25,
-        78.95,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-summary-3",
-      "text": "edit · Completed",
-      "color": "#6b7480ff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        78.95,
-        15.0
-      ],
-      "baseline": 408.25,
-      "inkBounds": [
-        841.0,
-        397.25,
-        78.95,
-        15.0
-      ],
-      "target": [
-        841.0,
-        574.02,
-        78.95,
-        15.0
       ]
     },
     {
@@ -12005,7 +11707,7 @@
       "baseline": 454.25,
       "target": [
         832.0,
-        610.02,
+        542.02,
         276.0,
         100.0
       ]
@@ -12054,7 +11756,7 @@
       ],
       "target": [
         842.0,
-        620.02,
+        552.02,
         256.0,
         14.0
       ]
@@ -12084,7 +11786,7 @@
       "baseline": 475.25,
       "target": [
         842.0,
-        640.02,
+        572.02,
         256.0,
         16.0
       ]
@@ -12133,7 +11835,7 @@
       ],
       "target": [
         842.0,
-        640.02,
+        572.02,
         9.59,
         16.0
       ]
@@ -12182,7 +11884,7 @@
       ],
       "target": [
         858.59,
-        640.02,
+        572.02,
         239.41,
         15.0
       ]
@@ -12212,7 +11914,7 @@
       "baseline": 497.25,
       "target": [
         842.0,
-        662.02,
+        594.02,
         256.0,
         16.0
       ]
@@ -12261,7 +11963,7 @@
       ],
       "target": [
         842.0,
-        662.02,
+        594.02,
         9.59,
         16.0
       ]
@@ -12310,7 +12012,7 @@
       ],
       "target": [
         858.59,
-        662.02,
+        594.02,
         239.41,
         15.0
       ]
@@ -12340,7 +12042,7 @@
       "baseline": 519.25,
       "target": [
         842.0,
-        684.02,
+        616.02,
         256.0,
         16.0
       ]
@@ -12389,7 +12091,7 @@
       ],
       "target": [
         842.0,
-        684.02,
+        616.02,
         11.22,
         16.0
       ]
@@ -12438,13 +12140,13 @@
       ],
       "target": [
         860.22,
-        684.02,
+        616.02,
         237.78,
         15.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-5",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-4",
       "role": "group",
       "rect": [
         832.0,
@@ -12464,17 +12166,17 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "chat-usage-5",
+      "key": "chat-usage-4",
       "baseline": 555.25,
       "target": [
         832.0,
-        722.02,
+        654.02,
         276.0,
         13.75
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-5/#0",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-4/#0",
       "role": "text",
       "rect": [
         976.0,
@@ -12517,7 +12219,7 @@
       ],
       "target": [
         976.0,
-        722.02,
+        654.02,
         132.0,
         13.75
       ]
@@ -14971,7 +14673,7 @@
                                         ],
                                         "bounds": [
                                           832.0,
-                                          47.2,
+                                          115.2,
                                           276.0,
                                           83.0
                                         ],
@@ -14982,7 +14684,7 @@
                                             ],
                                             "bounds": [
                                               820.0,
-                                              47.2,
+                                              115.2,
                                               288.0,
                                               83.0
                                             ],
@@ -14993,7 +14695,7 @@
                                                 ],
                                                 "bounds": [
                                                   830.0,
-                                                  57.2,
+                                                  125.2,
                                                   268.0,
                                                   63.0
                                                 ],
@@ -15015,7 +14717,7 @@
                                         ],
                                         "bounds": [
                                           832.0,
-                                          142.2,
+                                          210.2,
                                           276.0,
                                           50.0
                                         ],
@@ -15028,7 +14730,7 @@
                                             ],
                                             "bounds": [
                                               832.0,
-                                              142.2,
+                                              210.2,
                                               276.0,
                                               16.0
                                             ],
@@ -15042,7 +14744,7 @@
                                             ],
                                             "bounds": [
                                               832.0,
-                                              162.2,
+                                              230.2,
                                               276.0,
                                               30.0
                                             ],
@@ -15060,7 +14762,7 @@
                                         ],
                                         "bounds": [
                                           832.0,
-                                          204.2,
+                                          272.2,
                                           276.0,
                                           149.0
                                         ],
@@ -15071,7 +14773,7 @@
                                             ],
                                             "bounds": [
                                               832.0,
-                                              204.2,
+                                              272.2,
                                               276.0,
                                               14.0
                                             ],
@@ -15084,7 +14786,7 @@
                                             ],
                                             "bounds": [
                                               832.0,
-                                              221.2,
+                                              289.2,
                                               276.0,
                                               132.0
                                             ],
@@ -15095,7 +14797,7 @@
                                                 ],
                                                 "bounds": [
                                                   832.0,
-                                                  221.2,
+                                                  289.2,
                                                   276.0,
                                                   132.0
                                                 ],
@@ -15106,7 +14808,7 @@
                                                     ],
                                                     "bounds": [
                                                       832.0,
-                                                      221.2,
+                                                      289.2,
                                                       276.0,
                                                       44.8
                                                     ],
@@ -15120,7 +14822,7 @@
                                                     ],
                                                     "bounds": [
                                                       832.0,
-                                                      278.0,
+                                                      346.0,
                                                       276.0,
                                                       75.2
                                                     ],
@@ -15131,7 +14833,7 @@
                                                         ],
                                                         "bounds": [
                                                           832.0,
-                                                          278.0,
+                                                          346.0,
                                                           276.0,
                                                           22.4
                                                         ],
@@ -15142,7 +14844,7 @@
                                                             ],
                                                             "bounds": [
                                                               864.0,
-                                                              278.0,
+                                                              346.0,
                                                               244.0,
                                                               22.4
                                                             ],
@@ -15161,7 +14863,7 @@
                                                         ],
                                                         "bounds": [
                                                           832.0,
-                                                          304.4,
+                                                          372.4,
                                                           276.0,
                                                           22.4
                                                         ],
@@ -15172,7 +14874,7 @@
                                                             ],
                                                             "bounds": [
                                                               864.0,
-                                                              304.4,
+                                                              372.4,
                                                               244.0,
                                                               22.4
                                                             ],
@@ -15191,7 +14893,7 @@
                                                         ],
                                                         "bounds": [
                                                           832.0,
-                                                          330.8,
+                                                          398.8,
                                                           276.0,
                                                           22.4
                                                         ],
@@ -15202,7 +14904,7 @@
                                                             ],
                                                             "bounds": [
                                                               864.0,
-                                                              330.8,
+                                                              398.8,
                                                               244.0,
                                                               22.4
                                                             ],
@@ -15230,51 +14932,6 @@
                                           }
                                         ],
                                         "key": "chat-assistant-2",
-                                        "role": "group"
-                                      },
-                                      {
-                                        "actions": [
-                                          "scroll-into-view"
-                                        ],
-                                        "bounds": [
-                                          832.0,
-                                          365.3,
-                                          276.0,
-                                          56.0
-                                        ],
-                                        "children": [
-                                          {
-                                            "actions": [
-                                              "click",
-                                              "focus",
-                                              "scroll-into-view"
-                                            ],
-                                            "bounds": [
-                                              841.0,
-                                              374.3,
-                                              258.0,
-                                              17.0
-                                            ],
-                                            "key": "chat-tool-toggle-3",
-                                            "name": "Edit index.html · Completed",
-                                            "role": "button"
-                                          },
-                                          {
-                                            "actions": [
-                                              "scroll-into-view"
-                                            ],
-                                            "bounds": [
-                                              841.0,
-                                              397.3,
-                                              79.0,
-                                              15.0
-                                            ],
-                                            "key": "chat-tool-summary-3",
-                                            "name": "edit · Completed",
-                                            "role": "label"
-                                          }
-                                        ],
-                                        "key": "chat-tool-3",
                                         "role": "group"
                                       },
                                       {
@@ -15453,7 +15110,7 @@
                                             "role": "label"
                                           }
                                         ],
-                                        "key": "chat-usage-5",
+                                        "key": "chat-usage-4",
                                         "role": "group"
                                       }
                                     ],
@@ -15461,8 +15118,8 @@
                                     "role": "scroll-view",
                                     "scroll": [
                                       0.0,
-                                      176.8,
-                                      176.8
+                                      108.8,
+                                      108.8
                                     ],
                                     "states": [
                                       "clips"

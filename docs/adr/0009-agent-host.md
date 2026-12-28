@@ -88,16 +88,18 @@ the desktop sends the selected option id when opening a session.
   ACP, checks auth, then uses `session/load` when resuming an existing id and the agent
   advertises `loadSession`, otherwise `session/new`. It applies desired config options and
   persists `.framekit/agent.json` (`harness`, `model`, `sessionId`).
-- ACP updates normalize into `user_prompt`, `message_chunk`, `thought_chunk`, `tool_call`,
-  `tool_call_update`, `plan`, `config_options`, `mode_update`, `usage`, `notice`,
-  `permission_request`, `permission_resolved`, `session_error`, `turn_complete`. `user_prompt`
-  and the normalized events append to `.framekit/sessions/<sessionId>.jsonl`; corrupt tail lines
-  are skipped with a warning on restore.
+- ACP updates normalize into `user_prompt`, `message_chunk`, `thought_chunk`, `plan`,
+  `config_options`, `mode_update`, `usage`, `notice`, `permission_request`,
+  `permission_resolved`, `session_error`, `turn_complete`. `tool_call` and `tool_call_update`
+  are dropped (`null`) and never sent to the desktop or persisted (ADR 0025). `user_prompt` and
+  the normalized events append to `.framekit/sessions/<sessionId>.jsonl`; corrupt tail lines are
+  skipped with a warning on restore.
 - Permission requests are held by `agent-host` (`permission.request` in the event stream) and
   answered by `permission.respond { permissionId, optionId }` or `{ cancel: true }`. Options map
   exactly to the ACP option ids (`allow_once`, `allow_always`, `reject_once`, …). "Always allow"
   is never persisted by Framekit; pending permissions resolve as cancelled on stop, crash, or
-  close. Raw permission input is redacted (tokens/secrets) before reaching the UI.
+  close. Tool titles, kinds and raw command input never leave `agent-host`; permission cards
+  are generic and carry only permission id + options (ADR 0025).
 - Cancel sends ACP `session/cancel` and resolves pending permissions; a stopped turn ends with
   `turn_complete { stopReason: "cancelled" }`. Process exit kills the process group, emits
   `session_error { code: "process_exited", stderrTail }` (stderr redacted for emails/tokens/

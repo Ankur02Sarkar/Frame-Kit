@@ -10880,261 +10880,11 @@
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3",
-      "role": "group",
-      "rect": [
-        772.0,
-        418.8,
-        336.0,
-        56.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 6.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#fbf9f4ff",
-      "key": "chat-tool-3",
-      "borderColor": "#ded8ccff",
-      "baseline": 439.8
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3",
-      "role": "button",
-      "rect": [
-        781.0,
-        427.8,
-        318.0,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": true,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-toggle-3",
-      "label": "Read index.html · Running",
-      "baseline": 439.8
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#0",
-      "role": "group",
-      "rect": [
-        781.0,
-        432.8,
-        7.0,
-        7.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 3.5,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#c23e1aff"
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/chat-tool-title-3",
-      "role": "text",
-      "rect": [
-        795.0,
-        427.8,
-        238.45,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-title-3",
-      "text": "Read index.html",
-      "color": "#17191dff",
-      "textStyle": {
-        "size": 12.0,
-        "weight": 600.0,
-        "lineHeight": 17.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        87.91,
-        17.0
-      ],
-      "baseline": 440.8,
-      "inkBounds": [
-        795.0,
-        427.8,
-        87.9,
-        17.0
-      ],
-      "truncate": true
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#2",
-      "role": "text",
-      "rect": [
-        1040.45,
-        428.8,
-        39.55,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "text": "Running",
-      "color": "#5e6671ff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        39.55,
-        15.0
-      ],
-      "baseline": 439.8,
-      "inkBounds": [
-        1040.45,
-        428.8,
-        39.54,
-        15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#3",
-      "role": "icon",
-      "rect": [
-        1087.0,
-        430.3,
-        12.0,
-        12.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "color": "#8a929cff"
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1",
-      "role": "group",
-      "rect": [
-        781.0,
-        450.8,
-        318.0,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "baseline": 461.8
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1/chat-tool-summary-3",
-      "role": "text",
-      "rect": [
-        781.0,
-        450.8,
-        68.52,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": false,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-summary-3",
-      "text": "read · Running",
-      "color": "#8a929cff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        68.52,
-        15.0
-      ],
-      "baseline": 461.8,
-      "inkBounds": [
-        781.0,
-        450.8,
-        68.51,
-        15.0
-      ]
-    },
-    {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-working",
       "role": "group",
       "rect": [
         772.0,
-        486.8,
+        418.8,
         336.0,
         15.0
       ],
@@ -11151,14 +10901,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-working",
-      "baseline": 497.3
+      "baseline": 429.3
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-working/#0",
       "role": "group",
       "rect": [
         772.0,
-        491.3,
+        423.3,
         6.0,
         6.0
       ],
@@ -11180,7 +10930,7 @@
       "role": "text",
       "rect": [
         785.0,
-        486.8,
+        418.8,
         89.16,
         15.0
       ],
@@ -11210,10 +10960,10 @@
         89.16,
         15.0
       ],
-      "baseline": 497.8,
+      "baseline": 429.8,
       "inkBounds": [
         785.0,
-        486.8,
+        418.8,
         89.15,
         15.0
       ]
@@ -13842,51 +13592,6 @@
                                           772.0,
                                           418.8,
                                           336.0,
-                                          56.0
-                                        ],
-                                        "children": [
-                                          {
-                                            "actions": [
-                                              "click",
-                                              "focus",
-                                              "scroll-into-view"
-                                            ],
-                                            "bounds": [
-                                              781.0,
-                                              427.8,
-                                              318.0,
-                                              17.0
-                                            ],
-                                            "key": "chat-tool-toggle-3",
-                                            "name": "Read index.html · Running",
-                                            "role": "button"
-                                          },
-                                          {
-                                            "actions": [
-                                              "scroll-into-view"
-                                            ],
-                                            "bounds": [
-                                              781.0,
-                                              450.8,
-                                              68.5,
-                                              15.0
-                                            ],
-                                            "key": "chat-tool-summary-3",
-                                            "name": "read · Running",
-                                            "role": "label"
-                                          }
-                                        ],
-                                        "key": "chat-tool-3",
-                                        "role": "group"
-                                      },
-                                      {
-                                        "actions": [
-                                          "scroll-into-view"
-                                        ],
-                                        "bounds": [
-                                          772.0,
-                                          486.8,
-                                          336.0,
                                           15.0
                                         ],
                                         "children": [
@@ -13896,7 +13601,7 @@
                                             ],
                                             "bounds": [
                                               785.0,
-                                              486.8,
+                                              418.8,
                                               89.2,
                                               15.0
                                             ],

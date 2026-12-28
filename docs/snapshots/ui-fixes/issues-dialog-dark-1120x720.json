@@ -10473,7 +10473,7 @@
       "role": "group",
       "rect": [
         772.0,
-        47.26,
+        115.26,
         336.0,
         83.0
       ],
@@ -10490,7 +10490,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-user-row-0",
-      "baseline": 72.76,
+      "baseline": 140.76,
       "target": [
         772.0,
         224.0,
@@ -10503,7 +10503,7 @@
       "role": "group",
       "rect": [
         820.0,
-        47.26,
+        115.26,
         288.0,
         83.0
       ],
@@ -10521,7 +10521,7 @@
       "fill": "#3a2118ff",
       "key": "chat-user-0",
       "borderColor": "#f2633a47",
-      "baseline": 72.76,
+      "baseline": 140.76,
       "target": [
         820.0,
         224.0,
@@ -10534,7 +10534,7 @@
       "role": "text",
       "rect": [
         830.0,
-        57.26,
+        125.26,
         268.0,
         63.0
       ],
@@ -10565,10 +10565,10 @@
         261.19,
         63.0
       ],
-      "baseline": 72.76,
+      "baseline": 140.76,
       "inkBounds": [
         830.0,
-        57.26,
+        125.26,
         263.98,
         63.0
       ],
@@ -10584,7 +10584,7 @@
       "role": "group",
       "rect": [
         772.0,
-        142.26,
+        210.26,
         336.0,
         50.0
       ],
@@ -10601,7 +10601,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-thought-1",
-      "baseline": 156.26,
+      "baseline": 224.26,
       "target": [
         772.0,
         319.0,
@@ -10614,7 +10614,7 @@
       "role": "button",
       "rect": [
         772.0,
-        142.26,
+        210.26,
         336.0,
         16.0
       ],
@@ -10632,7 +10632,7 @@
       "fill": "#00000000",
       "key": "chat-thought-toggle-1",
       "label": "Show thinking",
-      "baseline": 156.26,
+      "baseline": 224.26,
       "target": [
         772.0,
         319.0,
@@ -10645,7 +10645,7 @@
       "role": "icon",
       "rect": [
         772.0,
-        144.26,
+        212.26,
         12.0,
         12.0
       ],
@@ -10674,7 +10674,7 @@
       "role": "text",
       "rect": [
         790.0,
-        142.26,
+        210.26,
         45.7,
         16.0
       ],
@@ -10704,10 +10704,10 @@
         45.7,
         16.0
       ],
-      "baseline": 154.76,
+      "baseline": 222.76,
       "inkBounds": [
         790.0,
-        142.26,
+        210.26,
         45.7,
         16.0
       ],
@@ -10723,7 +10723,7 @@
       "role": "text",
       "rect": [
         772.0,
-        162.26,
+        230.26,
         336.0,
         30.0
       ],
@@ -10754,10 +10754,10 @@
         236.44,
         30.0
       ],
-      "baseline": 173.76,
+      "baseline": 241.76,
       "inkBounds": [
         772.0,
-        162.26,
+        230.26,
         238.63,
         30.0
       ],
@@ -10773,7 +10773,7 @@
       "role": "group",
       "rect": [
         772.0,
-        204.26,
+        272.26,
         336.0,
         148.99
       ],
@@ -10790,7 +10790,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-2",
-      "baseline": 215.26,
+      "baseline": 283.26,
       "target": [
         772.0,
         381.0,
@@ -10803,7 +10803,7 @@
       "role": "text",
       "rect": [
         772.0,
-        204.26,
+        272.26,
         336.0,
         14.0
       ],
@@ -10833,10 +10833,10 @@
         42.94,
         14.0
       ],
-      "baseline": 215.26,
+      "baseline": 283.26,
       "inkBounds": [
         772.0,
-        204.26,
+        272.26,
         42.93,
         14.0
       ],
@@ -10852,7 +10852,7 @@
       "role": "group",
       "rect": [
         772.0,
-        221.26,
+        289.26,
         336.0,
         131.99
       ],
@@ -10869,7 +10869,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-body-2",
-      "baseline": 237.26,
+      "baseline": 305.26,
       "target": [
         772.0,
         398.0,
@@ -10882,7 +10882,7 @@
       "role": "group",
       "rect": [
         772.0,
-        221.26,
+        289.26,
         336.0,
         131.99
       ],
@@ -10899,7 +10899,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-md-2",
-      "baseline": 237.26,
+      "baseline": 305.26,
       "target": [
         772.0,
         398.0,
@@ -10912,7 +10912,7 @@
       "role": "text",
       "rect": [
         772.0,
-        221.26,
+        289.26,
         336.0,
         44.8
       ],
@@ -10943,10 +10943,10 @@
         335.51,
         44.8
       ],
-      "baseline": 237.26,
+      "baseline": 305.26,
       "inkBounds": [
         772.0,
-        221.26,
+        289.26,
         336.0,
         44.8
       ],
@@ -10962,7 +10962,7 @@
       "role": "list",
       "rect": [
         772.0,
-        278.05,
+        346.05,
         336.0,
         75.2
       ],
@@ -10979,7 +10979,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "b1",
-      "baseline": 294.05,
+      "baseline": 362.05,
       "target": [
         772.0,
         454.8,
@@ -10992,7 +10992,7 @@
       "role": "listitem",
       "rect": [
         772.0,
-        278.05,
+        346.05,
         336.0,
         22.4
       ],
@@ -11009,7 +11009,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "i0",
-      "baseline": 294.05,
+      "baseline": 362.05,
       "target": [
         772.0,
         454.8,
@@ -11022,7 +11022,7 @@
       "role": "text",
       "rect": [
         772.0,
-        278.05,
+        346.05,
         32.0,
         22.4
       ],
@@ -11052,10 +11052,10 @@
         4.63,
         22.4
       ],
-      "baseline": 294.05,
+      "baseline": 362.05,
       "inkBounds": [
         785.69,
-        278.05,
+        346.05,
         4.62,
         22.4
       ],
@@ -11071,7 +11071,7 @@
       "role": "group",
       "rect": [
         804.0,
-        278.05,
+        346.05,
         304.0,
         22.4
       ],
@@ -11087,7 +11087,7 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 294.05,
+      "baseline": 362.05,
       "target": [
         804.0,
         454.8,
@@ -11100,7 +11100,7 @@
       "role": "text",
       "rect": [
         804.0,
-        278.05,
+        346.05,
         304.0,
         22.4
       ],
@@ -11131,10 +11131,10 @@
         128.84,
         22.4
       ],
-      "baseline": 294.05,
+      "baseline": 362.05,
       "inkBounds": [
         804.0,
-        278.05,
+        346.05,
         128.84,
         22.4
       ],
@@ -11150,7 +11150,7 @@
       "role": "listitem",
       "rect": [
         772.0,
-        304.45,
+        372.45,
         336.0,
         22.4
       ],
@@ -11167,7 +11167,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "i1",
-      "baseline": 320.45,
+      "baseline": 388.45,
       "target": [
         772.0,
         481.2,
@@ -11180,7 +11180,7 @@
       "role": "text",
       "rect": [
         772.0,
-        304.45,
+        372.45,
         32.0,
         22.4
       ],
@@ -11210,10 +11210,10 @@
         4.63,
         22.4
       ],
-      "baseline": 320.45,
+      "baseline": 388.45,
       "inkBounds": [
         785.69,
-        304.45,
+        372.45,
         4.62,
         22.4
       ],
@@ -11229,7 +11229,7 @@
       "role": "group",
       "rect": [
         804.0,
-        304.45,
+        372.45,
         304.0,
         22.4
       ],
@@ -11245,7 +11245,7 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 320.45,
+      "baseline": 388.45,
       "target": [
         804.0,
         481.2,
@@ -11258,7 +11258,7 @@
       "role": "text",
       "rect": [
         804.0,
-        304.45,
+        372.45,
         304.0,
         22.4
       ],
@@ -11289,10 +11289,10 @@
         132.84,
         22.4
       ],
-      "baseline": 320.45,
+      "baseline": 388.45,
       "inkBounds": [
         804.0,
-        304.45,
+        372.45,
         132.83,
         22.4
       ],
@@ -11308,7 +11308,7 @@
       "role": "listitem",
       "rect": [
         772.0,
-        330.85,
+        398.85,
         336.0,
         22.4
       ],
@@ -11325,7 +11325,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "i2",
-      "baseline": 346.85,
+      "baseline": 414.85,
       "target": [
         772.0,
         507.59,
@@ -11338,7 +11338,7 @@
       "role": "text",
       "rect": [
         772.0,
-        330.85,
+        398.85,
         32.0,
         22.4
       ],
@@ -11368,10 +11368,10 @@
         4.63,
         22.4
       ],
-      "baseline": 346.85,
+      "baseline": 414.85,
       "inkBounds": [
         785.69,
-        330.85,
+        398.85,
         4.62,
         22.4
       ],
@@ -11387,7 +11387,7 @@
       "role": "group",
       "rect": [
         804.0,
-        330.85,
+        398.85,
         304.0,
         22.4
       ],
@@ -11403,7 +11403,7 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 346.85,
+      "baseline": 414.85,
       "target": [
         804.0,
         507.59,
@@ -11416,7 +11416,7 @@
       "role": "text",
       "rect": [
         804.0,
-        330.85,
+        398.85,
         304.0,
         22.4
       ],
@@ -11447,10 +11447,10 @@
         119.74,
         22.4
       ],
-      "baseline": 346.85,
+      "baseline": 414.85,
       "inkBounds": [
         804.0,
-        330.85,
+        398.85,
         119.74,
         22.4
       ],
@@ -11459,304 +11459,6 @@
         507.59,
         304.0,
         22.4
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3",
-      "role": "group",
-      "rect": [
-        772.0,
-        365.25,
-        336.0,
-        56.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 6.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#1c2128ff",
-      "key": "chat-tool-3",
-      "borderColor": "#2a3038ff",
-      "baseline": 386.25,
-      "target": [
-        772.0,
-        541.99,
-        336.0,
-        56.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3",
-      "role": "button",
-      "rect": [
-        781.0,
-        374.25,
-        318.0,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-toggle-3",
-      "label": "Edit index.html · Completed",
-      "baseline": 386.25,
-      "target": [
-        781.0,
-        550.99,
-        318.0,
-        17.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#0",
-      "role": "group",
-      "rect": [
-        781.0,
-        379.25,
-        7.0,
-        7.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 3.5,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#6fd08cff",
-      "target": [
-        781.0,
-        555.99,
-        7.0,
-        7.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/chat-tool-title-3",
-      "role": "text",
-      "rect": [
-        795.0,
-        374.25,
-        224.04,
-        17.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-title-3",
-      "text": "Edit index.html",
-      "color": "#f4f1eaff",
-      "textStyle": {
-        "size": 12.0,
-        "weight": 600.0,
-        "lineHeight": 17.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        81.8,
-        17.0
-      ],
-      "baseline": 387.25,
-      "inkBounds": [
-        795.0,
-        374.25,
-        81.8,
-        17.0
-      ],
-      "truncate": true,
-      "target": [
-        795.0,
-        550.99,
-        224.04,
-        17.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#2",
-      "role": "text",
-      "rect": [
-        1026.04,
-        375.25,
-        53.96,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "text": "Completed",
-      "color": "#9aa3aeff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        53.96,
-        15.0
-      ],
-      "baseline": 386.75,
-      "inkBounds": [
-        1026.04,
-        375.25,
-        53.96,
-        15.0
-      ],
-      "target": [
-        1026.04,
-        551.99,
-        53.96,
-        15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/chat-tool-toggle-3/#3",
-      "role": "icon",
-      "rect": [
-        1087.0,
-        376.75,
-        12.0,
-        12.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "color": "#6b7480ff",
-      "target": [
-        1087.0,
-        553.49,
-        12.0,
-        12.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1",
-      "role": "group",
-      "rect": [
-        781.0,
-        397.25,
-        318.0,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "baseline": 408.75,
-      "target": [
-        781.0,
-        573.99,
-        318.0,
-        15.0
-      ]
-    },
-    {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-tool-3/#1/chat-tool-summary-3",
-      "role": "text",
-      "rect": [
-        781.0,
-        397.25,
-        78.95,
-        15.0
-      ],
-      "opacity": 1.0,
-      "layerOpacity": 1.0,
-      "scale": 1.0,
-      "blur": 0.0,
-      "backdropBlur": 0.0,
-      "radius": 0.0,
-      "focusable": false,
-      "focused": false,
-      "focusVisible": false,
-      "inert": true,
-      "loopPhase": null,
-      "fill": "#00000000",
-      "key": "chat-tool-summary-3",
-      "text": "edit · Completed",
-      "color": "#6b7480ff",
-      "textStyle": {
-        "size": 11.0,
-        "weight": 500.0,
-        "lineHeight": 15.0,
-        "tracking": 0.0,
-        "italic": false,
-        "family": "Outfit"
-      },
-      "textSize": [
-        78.95,
-        15.0
-      ],
-      "baseline": 408.75,
-      "inkBounds": [
-        781.0,
-        397.25,
-        78.95,
-        15.0
-      ],
-      "target": [
-        781.0,
-        573.99,
-        78.95,
-        15.0
       ]
     },
     {
@@ -11785,7 +11487,7 @@
       "baseline": 454.25,
       "target": [
         772.0,
-        609.99,
+        541.99,
         336.0,
         100.0
       ]
@@ -11834,7 +11536,7 @@
       ],
       "target": [
         782.0,
-        619.99,
+        551.99,
         316.0,
         14.0
       ]
@@ -11864,7 +11566,7 @@
       "baseline": 475.75,
       "target": [
         782.0,
-        639.99,
+        571.99,
         316.0,
         16.0
       ]
@@ -11913,7 +11615,7 @@
       ],
       "target": [
         782.0,
-        639.99,
+        571.99,
         9.59,
         16.0
       ]
@@ -11962,7 +11664,7 @@
       ],
       "target": [
         798.59,
-        639.99,
+        571.99,
         299.41,
         15.0
       ]
@@ -11992,7 +11694,7 @@
       "baseline": 497.75,
       "target": [
         782.0,
-        661.99,
+        593.99,
         316.0,
         16.0
       ]
@@ -12041,7 +11743,7 @@
       ],
       "target": [
         782.0,
-        661.99,
+        593.99,
         9.59,
         16.0
       ]
@@ -12090,7 +11792,7 @@
       ],
       "target": [
         798.59,
-        661.99,
+        593.99,
         299.41,
         15.0
       ]
@@ -12120,7 +11822,7 @@
       "baseline": 519.75,
       "target": [
         782.0,
-        683.99,
+        615.99,
         316.0,
         16.0
       ]
@@ -12169,7 +11871,7 @@
       ],
       "target": [
         782.0,
-        683.99,
+        615.99,
         11.21,
         16.0
       ]
@@ -12218,13 +11920,13 @@
       ],
       "target": [
         800.21,
-        683.99,
+        615.99,
         297.79,
         15.0
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-5",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-4",
       "role": "group",
       "rect": [
         772.0,
@@ -12244,17 +11946,17 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "key": "chat-usage-5",
+      "key": "chat-usage-4",
       "baseline": 556.25,
       "target": [
         772.0,
-        721.99,
+        653.99,
         336.0,
         13.75
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-5/#0",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-usage-4/#0",
       "role": "text",
       "rect": [
         976.0,
@@ -12297,7 +11999,7 @@
       ],
       "target": [
         976.0,
-        721.99,
+        653.99,
         132.0,
         13.75
       ]

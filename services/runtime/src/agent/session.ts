@@ -35,7 +35,6 @@ import {
 } from "./context.ts";
 import { guidanceFingerprint, loadGuidance, wrapGuidance } from "./guidance.ts";
 import type { SpawnPlan } from "./harness.ts";
-import { redactUnknown } from "./redact.ts";
 import type {
   AttachmentRequest,
   ConfigOption,
@@ -316,34 +315,11 @@ export class AgentSession {
       }
       case "user_message_chunk":
         return null;
-      case "tool_call": {
-        return {
-          type: "tool_call",
-          toolCallId: String(update.toolCallId ?? ""),
-          title: typeof update.title === "string" ? update.title : "Tool call",
-          kind: typeof update.kind === "string" ? update.kind : null,
-          status: typeof update.status === "string" ? update.status : "pending",
-          rawInput: update.rawInput ?? null,
-          content: update.content ?? null,
-        };
-      }
-      case "tool_call_update": {
-        const event: NormalizedEvent = {
-          type: "tool_call_update",
-          toolCallId: String(update.toolCallId ?? ""),
-        };
-        for (const key of [
-          "title",
-          "kind",
-          "status",
-          "rawInput",
-          "rawOutput",
-          "content",
-        ]) {
-          if (update[key] !== undefined) event[key] = update[key];
-        }
-        return event;
-      }
+      case "tool_call":
+      case "tool_call_update":
+        // Execution details (commands, scripts, raw inputs/outputs) stay out of the
+        // desktop stream and transcript; only text, thinking and status are shown.
+        return null;
       case "plan": {
         const entries = Array.isArray(update.entries)
           ? update.entries.map((entry) => {
@@ -751,13 +727,13 @@ export class SessionManager {
     const dto: PermissionRequestDto = {
       permissionId,
       sessionId: session.sessionId,
+      // Never forward tool titles, kinds or raw command input; approvals are generic.
       toolCall: {
         toolCallId: String(toolCall.toolCallId ?? ""),
-        title:
-          typeof toolCall.title === "string" ? toolCall.title : "Tool call",
-        kind: typeof toolCall.kind === "string" ? toolCall.kind : null,
-        status: typeof toolCall.status === "string" ? toolCall.status : null,
-        rawInput: redactUnknown(toolCall.rawInput ?? null),
+        title: "",
+        kind: null,
+        status: null,
+        rawInput: null,
       },
       options,
     };

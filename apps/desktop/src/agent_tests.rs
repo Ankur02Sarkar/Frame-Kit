@@ -1089,21 +1089,17 @@ fn p3_chat_items_thought_tool_plan_permission_and_recovery_views() {
     assert!(has_text(&rt, "I'll update the headline in"));
     assert!(has_text(&rt, "Bold launch headline") || has_text(&rt, "launch headline"));
     assert!(has_key(&rt, "chat-thought-1"));
-    assert!(!has_key(&rt, "chat-tool-input-3"));
+    assert_eq!(key_count_prefix(&rt, "chat-tool-"), 0);
+    assert!(!has_text(&rt, "Set headline"));
+    assert!(!has_text(&rt, "Edit index.html"));
 
-    // Expand thought and tool rows.
+    // Thinking stays expandable; execution sections never render.
     rt.click("chat-thought-toggle-1");
     frames(&mut rt, 2);
     assert!(text_of(&rt, "chat-thought-text-1").contains("window.__timelines[\"main\"]"));
     rt.click("chat-thought-toggle-1");
     frames(&mut rt, 2);
     assert!(text_of(&rt, "chat-thought-text-1").contains('…'));
-    rt.click("chat-tool-toggle-3");
-    frames(&mut rt, 2);
-    assert!(text_of(&rt, "chat-tool-input-3").contains("Set headline"));
-    rt.click("chat-tool-toggle-3");
-    frames(&mut rt, 2);
-    assert!(!has_key(&rt, "chat-tool-input-3"));
 
     assert!(has_key(&rt, "chat-plan"));
     assert!(has_text(&rt, "Validate timings and render a draft preview"));
@@ -1116,7 +1112,14 @@ fn p3_chat_items_thought_tool_plan_permission_and_recovery_views() {
     let state = scene_state(root.path(), "dock-permission");
     let rt = runtime(state, (1440.0, 900.0), true);
     assert!(has_key(&rt, "permission-card"));
-    assert_eq!(text_of(&rt, "permission-title"), "Edit index.html");
+    assert_eq!(
+        text_of(&rt, "permission-message"),
+        "Allow the agent to continue?"
+    );
+    assert!(!has_key(&rt, "permission-title"));
+    assert!(!has_key(&rt, "permission-input"));
+    assert!(!has_text(&rt, "Edit index.html"));
+    assert!(!has_text(&rt, "Replace the headline"));
     assert!(has_key(&rt, "permission-allow-once"));
     assert!(has_key(&rt, "permission-allow-always"));
     assert!(has_key(&rt, "permission-deny"));
@@ -1141,8 +1144,9 @@ fn p3_chat_items_thought_tool_plan_permission_and_recovery_views() {
     let mut rt = runtime(state, (1440.0, 900.0), true);
     assert!(has_text(&rt, "Agent error"));
     assert!(has_text(&rt, "Agent process exited unexpectedly (code 7)"));
-    assert!(has_text(&rt, "token [redacted]"));
-    assert!(has_text(&rt, "[redacted-email]"));
+    assert!(!has_text(&rt, "token [redacted]"));
+    assert!(!has_text(&rt, "[redacted-email]"));
+    assert!(!has_text(&rt, "fake harness crashed"));
     assert!(!has_text(&rt, "sk-secret"));
     assert!(!has_text(&rt, "test@example.com"));
     assert!(has_key(&rt, "dock-restart"));
@@ -1270,12 +1274,13 @@ fn p3_transcript_restores_into_dock_without_a_live_host() {
         dock.pending_permissions.is_empty(),
         "old permissions do not resurface"
     );
-    assert!(dock.events.len() == 10);
+    assert_eq!(dock.events.len(), 8);
     assert!(has_key(&rt, "chat-user-text-0"));
     assert_eq!(text_of(&rt, "chat-user-text-0"), "Restore this chat");
     assert!(has_text(&rt, "Restored **assistant** reply.") || has_text(&rt, "Restored"));
     assert!(has_key(&rt, "chat-thought-1"));
-    assert!(has_key(&rt, "chat-tool-3"));
+    assert_eq!(key_count_prefix(&rt, "chat-tool-"), 0);
+    assert!(!has_text(&rt, "Edit index.html"));
     assert!(has_key(&rt, "chat-plan"));
     assert!(has_text(&rt, "42 / 1000 tokens"));
     assert!(has_text(&rt, "Permission allowed"));
@@ -1534,14 +1539,12 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     );
     frames(&mut rt, 1);
     assert!(has_key(&rt, "permission-card"));
-    assert_eq!(text_of(&rt, "permission-title"), "Edit index.html");
+    assert!(has_text(&rt, "Allow the agent to continue?"));
+    assert!(!has_key(&rt, "permission-title"));
+    assert!(!has_key(&rt, "permission-input"));
+    assert!(!has_text(&rt, "Edit index.html"));
     assert!(has_text(&rt, "Allow once"));
     assert!(has_key(&rt, "dock-stop"));
-    let permission_input = text_of(&rt, "permission-input");
-    assert!(
-        !permission_input.contains("ghp_fakeSecretToken1234567890"),
-        "permission input must be redacted: {permission_input}"
-    );
     let dock = rt.state.agent_ui.dock.as_ref().unwrap();
     assert!(dock.running);
     rt.click("permission-allow-once");
@@ -1571,11 +1574,6 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     assert!(
         dock.items
             .iter()
-            .any(|item| matches!(item, ChatItem::Tool { status, .. } if status == "completed"))
-    );
-    assert!(
-        dock.items
-            .iter()
             .any(|item| matches!(item, ChatItem::Plan { .. }))
     );
     assert!(
@@ -1587,7 +1585,7 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
         && event.used == Some(120)
         && event.size == Some(128_000)));
     assert!(has_text(&rt, "Updated the headline"));
-    assert!(key_count_prefix(&rt, "chat-tool-") >= 1);
+    assert_eq!(key_count_prefix(&rt, "chat-tool-"), 0);
     assert!(has_key(&rt, "dock-send"));
     let received_file = root.path().join("received.jsonl");
     let prompt_modes = |path: &Path| -> Vec<String> {
@@ -1771,7 +1769,8 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     );
     frames(&mut rt, 2);
     assert!(has_text(&rt, "Agent error"));
-    assert!(has_text(&rt, "token [redacted]"));
+    assert!(!has_text(&rt, "token [redacted]"));
+    assert!(!has_text(&rt, "fake harness crashed"));
     assert!(!has_text(&rt, "sk-secret1234567890"));
     assert!(!has_text(&rt, "test@example.com"));
     assert!(has_key(&rt, "dock-restart"));

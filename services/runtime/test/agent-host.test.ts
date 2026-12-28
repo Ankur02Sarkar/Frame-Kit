@@ -1160,14 +1160,15 @@ test("session streams events in order, handles permission outcomes, cancel and t
     const message1 = await client.waitForEvent(sessionId, "message_chunk");
     assert.match(String(message1.text), /Working on: Make a title/);
     assert.match(String(message1.text), /guidance=yes/);
-    assert.equal(permissionNote.toolCall instanceof Object, true);
     const toolCall = permissionNote.toolCall as Record<string, unknown>;
-    assert.equal(toolCall.title, "Edit index.html");
-    const rawInput = toolCall.rawInput as Record<string, unknown>;
-    assert.equal(
-      rawInput.secret,
-      "[redacted]",
-      "permission input redacts secrets",
+    assert.equal(toolCall.title, "");
+    assert.equal(toolCall.kind, null);
+    assert.equal(toolCall.status, null);
+    assert.equal(toolCall.rawInput, null);
+    assert.ok(
+      !JSON.stringify(permissionNote).includes("Edit index.html") &&
+        !JSON.stringify(permissionNote).includes("ghp_fakeSecretToken"),
+      "permission requests never expose tool titles or command input",
     );
     const options = permissionNote.options as Array<Record<string, unknown>>;
     assert.deepEqual(
@@ -1194,17 +1195,19 @@ test("session streams events in order, handles permission outcomes, cancel and t
 
     const events = client.sessionEvents(sessionId);
     const types = events.map((event) => event.type);
-    assert.deepEqual(types.slice(0, 6), [
+    assert.deepEqual(types.slice(0, 5), [
       "user_prompt",
       "plan",
       "message_chunk",
       "thought_chunk",
-      "tool_call",
       "permission_request",
     ]);
     assert.ok(types.includes("permission_resolved"));
-    assert.ok(types.includes("tool_call_update"));
     assert.ok(types.includes("usage"));
+    assert.ok(
+      !types.includes("tool_call") && !types.includes("tool_call_update"),
+      "execution events are not emitted to the desktop",
+    );
     assert.equal(types.at(-1), "turn_complete");
     const chunks = events
       .filter((event) => event.type === "message_chunk")
@@ -1300,6 +1303,17 @@ test("session streams events in order, handles permission outcomes, cancel and t
     assert.ok(
       restoredEvents.some((event) => event.type === "permission_request"),
     );
+    assert.ok(
+      !restoredEvents.some((event) =>
+        ["tool_call", "tool_call_update"].includes(String(event.type)),
+      ),
+      "restored transcripts contain no execution events",
+    );
+    const transcriptText = readFileSync(transcriptFile, "utf8");
+    assert.ok(!transcriptText.includes('"tool_call"'));
+    assert.ok(!transcriptText.includes("Edit index.html"));
+    assert.ok(!transcriptText.includes("ghp_fakeSecretToken1234567890"));
+    assert.ok(!transcriptText.includes("framekit skill get"));
     const meta = JSON.parse(
       readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
     ) as Record<string, unknown>;
