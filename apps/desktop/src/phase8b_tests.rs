@@ -148,9 +148,22 @@ fn prime_live(state: &mut AppState, rx_client: Option<MediaClient>) {
         ws.live.session_id = Some("sess-1".into());
         ws.live.inflight = None;
         ws.live.queued_time = None;
+        ws.live.pending_frame = None;
         ws.live.playing = false;
         ws.live.failures = 0;
     }
+}
+
+/// Waits for Rune's background image decode to finish, then lets the live poll promote it.
+fn promote_live_frame(state: &mut AppState) {
+    if let Some(pending) = state
+        .workspace
+        .as_ref()
+        .and_then(|ws| ws.live.pending_frame.as_ref())
+    {
+        let _ = pending.image.wait();
+    }
+    state.poll_live(state.clock);
 }
 
 fn ok_frame(path: &str, time: f64) -> Value {
@@ -263,10 +276,19 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
         result: Ok(ok_frame(&frame_path, 0.0)),
     });
     let ws = state.workspace.as_ref().unwrap();
-    assert!(ws.live.frame.is_some(), "frame image should be loaded");
-    assert_eq!(ws.live.frame_time, Some(0.0));
-    assert_eq!(ws.live.frame_seq, 1);
-    assert_eq!(ws.live.last_capture_ms, 64.0);
+    assert!(
+        ws.live.pending_frame.is_some(),
+        "captured frame is staged until decoded"
+    );
+    assert!(
+        ws.live.frame.is_none(),
+        "an undecoded image must not replace the displayed frame"
+    );
+    assert!(
+        ws.live_busy(),
+        "a staged frame keeps the fast live poll active"
+    );
+    assert_eq!(ws.live.frame_seq, 0);
     assert!(ws.live.inflight.is_some(), "queued target sent next");
     let (tag, method, params) = next_request(&rx);
     assert_eq!(method, "live.seek");
@@ -275,15 +297,145 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
         .strip_prefix("live:seek:")
         .and_then(|raw| raw.parse::<u64>().ok())
         .expect("seek sequence");
+    promote_live_frame(&mut state);
+    let ws = state.workspace.as_ref().unwrap();
+    assert!(ws.live.frame.is_some(), "frame image should be promoted");
+    assert!(ws.live.pending_frame.is_none());
+    assert_eq!(ws.live.frame_time, Some(0.0));
+    assert_eq!(ws.live.frame_seq, 1);
+    assert_eq!(ws.live.last_capture_ms, 64.0);
     state.handle_background_event(BackgroundEvent::MediaResponse {
         tag: format!("live:seek:{second_seq}"),
         result: Ok(ok_frame(&frame_path, 0.75)),
     });
     let ws = state.workspace.as_ref().unwrap();
+    assert!(
+        ws.live.frame.is_some(),
+        "the previous frame stays visible while the next decodes"
+    );
+    assert_eq!(ws.live.frame_time, Some(0.0));
+    assert_eq!(ws.live.frame_seq, 1);
+    assert!(ws.live.pending_frame.is_some());
+    promote_live_frame(&mut state);
+    let ws = state.workspace.as_ref().unwrap();
     assert_eq!(ws.live.frame_time, Some(0.75));
     assert_eq!(ws.live.frame_seq, 2);
+    assert!(ws.live.pending_frame.is_none());
     assert_eq!(ws.live.queued_time, None);
     assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn p8b_live_prevents_blank_frames_and_clears_stale_pending_frames() {
+    let root = TempRoot::new("staged-frames");
+    let mut state = state::test_state(root.path());
+    scene_live(&mut state, "stage");
+    let (client, rx) = MediaClient::test_channel();
+    state.media = Some(client);
+    if let Some(ws) = &mut state.workspace {
+        ws.live.phase = LivePhase::Ready;
+        ws.live.session_id = Some("sess-1".into());
+        ws.live.inflight = None;
+        ws.live.queued_time = None;
+        ws.live.frame_seq = 1;
+    }
+    let frame_path = frame_fixture();
+
+    // A new capture stays staged; the previously displayed frame remains on screen.
+    state.live_request_seek(0.5);
+    let (tag, method, _params) = next_request(&rx);
+    assert_eq!(method, "live.seek");
+    let seq = tag
+        .strip_prefix("live:seek:")
+        .and_then(|raw| raw.parse::<u64>().ok())
+        .expect("seek sequence");
+    state.handle_background_event(BackgroundEvent::MediaResponse {
+        tag: format!("live:seek:{seq}"),
+        result: Ok(ok_frame(&frame_path, 0.5)),
+    });
+    let ws = state.workspace.as_ref().unwrap();
+    assert!(ws.live.frame.is_some());
+    assert_eq!(ws.live.frame_time, Some(2.0), "old frame stays visible");
+    assert_eq!(ws.live.frame_seq, 1);
+    assert!(ws.live.pending_frame.is_some());
+    promote_live_frame(&mut state);
+    let ws = state.workspace.as_ref().unwrap();
+    assert_eq!(ws.live.frame_time, Some(0.5));
+    assert_eq!(ws.live.frame_seq, 2);
+    assert!(ws.live.pending_frame.is_none());
+
+    // Toggling live off drops any staged frame.
+    state.live_request_seek(0.75);
+    let (tag, _method, _params) = next_request(&rx);
+    let seq = tag
+        .strip_prefix("live:seek:")
+        .and_then(|raw| raw.parse::<u64>().ok())
+        .expect("seek sequence");
+    state.handle_background_event(BackgroundEvent::MediaResponse {
+        tag: format!("live:seek:{seq}"),
+        result: Ok(ok_frame(&frame_path, 0.75)),
+    });
+    assert!(
+        state
+            .workspace
+            .as_ref()
+            .unwrap()
+            .live
+            .pending_frame
+            .is_some()
+    );
+    state.toggle_live_preview();
+    let ws = state.workspace.as_ref().unwrap();
+    assert_eq!(ws.live.phase, LivePhase::Off);
+    assert!(ws.live.frame.is_none());
+    assert!(ws.live.pending_frame.is_none());
+    let (_tag, method, _params) = next_request(&rx);
+    assert_eq!(method, "live.close");
+}
+
+#[test]
+fn p8b_live_decode_failure_falls_back_instead_of_blanking() {
+    let root = TempRoot::new("decode-failure");
+    let (mut state, _summary) = fixture_state(root.path());
+    install_fake_engine(&mut state);
+    let (client, rx) = MediaClient::test_channel();
+    prime_live(&mut state, Some(client));
+    let bad_path = root.path().join("broken-frame.jpg");
+    fs::write(&bad_path, b"not an image").expect("write broken frame");
+
+    state.live_request_seek(0.0);
+    let (tag, method, _params) = next_request(&rx);
+    assert_eq!(method, "live.seek");
+    let seq = tag
+        .strip_prefix("live:seek:")
+        .and_then(|raw| raw.parse::<u64>().ok())
+        .expect("seek sequence");
+    state.handle_background_event(BackgroundEvent::MediaResponse {
+        tag: format!("live:seek:{seq}"),
+        result: Ok(ok_frame(&bad_path.display().to_string(), 0.0)),
+    });
+    assert!(
+        state
+            .workspace
+            .as_ref()
+            .unwrap()
+            .live
+            .pending_frame
+            .is_some()
+    );
+    promote_live_frame(&mut state);
+    let ws = state.workspace.as_ref().unwrap();
+    assert_eq!(ws.live.phase, LivePhase::Fallback);
+    assert!(ws.live.frame.is_none());
+    assert!(ws.live.pending_frame.is_none());
+    assert!(
+        ws.live
+            .fallback_reason
+            .as_deref()
+            .is_some_and(|reason| reason.contains("could not be decoded"))
+    );
+    let (_tag, method, _params) = next_request(&rx);
+    assert_eq!(method, "live.close");
 }
 
 #[test]
@@ -401,6 +553,7 @@ fn p8b_live_fallback_shows_rendered_preview_and_retry_reopens() {
     let ws = state.workspace.as_ref().unwrap();
     assert_eq!(ws.live.phase, LivePhase::Fallback);
     assert!(ws.live.frame.is_none());
+    assert!(ws.live.pending_frame.is_none());
     assert!(
         ws.live
             .fallback_reason

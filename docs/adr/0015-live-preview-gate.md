@@ -74,7 +74,12 @@ the rendered-draft preview remains the fallback and live preview can be turned o
    When on and the engine is installed: workspace entry sends `live.open` with the project
    resolution scaled to max edge 960 (16:9 → 960×540); the stage renders the decoded frame via
    Rune `ImageCache` + `pixels_fit` with a top “Live preview · muted audio” strip showing time,
-   capture ms and updating state. Closing/leaving/panels use the rendered preview as before.
+   capture ms and updating state. Captured frames are staged in `LivePreviewUi.pending_frame`
+   (`warm()`ed for background upload) and promoted to `frame` only after Rune's off-thread decode
+   reports the image ready; an undecoded image paints nothing, so replacing the displayed frame
+   immediately caused black flashes between live frames. A staged frame keeps the fast live poll
+   active and is cleared on toggle, fallback, reload and media-host exit; repeated decode failures
+   fall back to the rendered preview. Closing/leaving/panels use the rendered preview as before.
 5. **Playback, scrubbing and coalescing.** While live is active the transport drives `ws.time`
    with its own clock (speed-aware, loop-aware, pauses at end), requests frames on every poll
    tick, and coalesces to at most one in-flight `live.seek` (latest requested time queued). Scrub

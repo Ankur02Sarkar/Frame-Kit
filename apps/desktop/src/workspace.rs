@@ -182,12 +182,25 @@ pub enum LivePhase {
     Fallback,
 }
 
+pub struct PendingLiveFrame {
+    pub image: rune::Image,
+    pub time: f64,
+    pub width: u32,
+    pub height: u32,
+    pub bytes: u64,
+    pub capture_ms: f64,
+}
+
 pub struct LivePreviewUi {
     pub enabled: bool,
     pub phase: LivePhase,
     pub fallback_reason: Option<String>,
     pub session_id: Option<String>,
     pub frame: Option<rune::Image>,
+    /// Latest captured frame waiting for Rune's background image decode to finish.
+    /// Keeping it separate from `frame` stops the stage from painting an undecoded
+    /// image (which renders blank until decoded).
+    pub pending_frame: Option<PendingLiveFrame>,
     pub frame_time: Option<f64>,
     pub frame_width: u32,
     pub frame_height: u32,
@@ -224,6 +237,7 @@ impl LivePreviewUi {
             fallback_reason: None,
             session_id: None,
             frame: None,
+            pending_frame: None,
             frame_time: None,
             frame_width: 0,
             frame_height: 0,
@@ -253,6 +267,29 @@ impl LivePreviewUi {
 
     pub fn ready(&self) -> bool {
         self.active() && self.phase == LivePhase::Ready
+    }
+
+    /// Atomically swaps in a staged live frame once Rune has decoded it.
+    /// Returns `Some(true)` when a frame was promoted, `Some(false)` when decoding failed,
+    /// and `None` while no staged frame is decoded yet.
+    pub fn promote_pending_frame(&mut self) -> Option<bool> {
+        if !self.pending_frame.as_ref()?.image.is_ready() {
+            return None;
+        }
+        let pending = self.pending_frame.take()?;
+        if pending.image.error().is_some() {
+            return Some(false);
+        }
+        self.frame = Some(pending.image);
+        self.frame_time = Some(pending.time);
+        self.last_applied_time = Some(pending.time);
+        self.frame_width = pending.width;
+        self.frame_height = pending.height;
+        self.frame_bytes = pending.bytes;
+        self.last_capture_ms = pending.capture_ms;
+        self.frame_seq += 1;
+        self.failures = 0;
+        Some(true)
     }
 }
 
@@ -331,7 +368,8 @@ impl WorkspaceState {
             && (self.live.phase == LivePhase::Opening
                 || self.live.playing
                 || self.live.inflight.is_some()
-                || self.live.queued_time.is_some())
+                || self.live.queued_time.is_some()
+                || self.live.pending_frame.is_some())
     }
 
     pub fn player_enabled(&self) -> bool {
@@ -1354,6 +1392,7 @@ impl AppState {
             ws.live.session_id = None;
             ws.live.inflight = None;
             ws.live.queued_time = None;
+            ws.live.pending_frame = None;
             ws.live.frame = None;
             ws.live.frame_time = None;
             ws.live.playing = false;
@@ -1390,6 +1429,31 @@ impl AppState {
         }
     }
 
+    /// Promotes a staged live frame once its image decode finishes; falls back when
+    /// decoding fails before any frame could be shown or keeps failing.
+    fn promote_live_pending_frame(&mut self) -> bool {
+        let mut changed = false;
+        let mut fallback_message = None;
+        if let Some(ws) = &mut self.workspace {
+            match ws.live.promote_pending_frame() {
+                Some(true) => changed = true,
+                Some(false) => {
+                    ws.live.failures = ws.live.failures.saturating_add(1);
+                    if ws.live.frame.is_none() || ws.live.failures >= 5 {
+                        fallback_message = Some("Live preview frames could not be decoded.".into());
+                    }
+                    changed = true;
+                }
+                None => {}
+            }
+        }
+        if let Some(message) = fallback_message {
+            self.live_fallback(message);
+            return true;
+        }
+        changed
+    }
+
     pub fn toggle_live_preview(&mut self) {
         self.settings.live_preview = !self.settings.live_preview;
         self.persist_settings();
@@ -1406,6 +1470,7 @@ impl AppState {
             ws.live.playing = false;
             ws.live.inflight = None;
             ws.live.queued_time = None;
+            ws.live.pending_frame = None;
             ws.live.reload_pending = false;
             if enabled {
                 ws.live.phase = LivePhase::Opening;
@@ -1450,6 +1515,7 @@ impl AppState {
             ws.live.fallback_reason = None;
             ws.live.failures = 0;
             ws.live.frame = None;
+            ws.live.pending_frame = None;
             ws.live.frame_time = None;
             ws.live.inflight = None;
             ws.live.queued_time = Some(ws.current_time());
@@ -1490,6 +1556,7 @@ impl AppState {
             ws.live.session_id = None;
             ws.live.inflight = None;
             ws.live.queued_time = Some(ws.current_time());
+            ws.live.pending_frame = None;
             ws.live.playing = false;
             ws.live.reload_pending = false;
             ws.live.fallback_reason = None;
@@ -1659,21 +1726,21 @@ impl AppState {
                     return;
                 };
                 let image = cache.load(bytes_data);
+                image.warm();
                 let mut next_time = None;
                 if let Some(ws) = &mut self.workspace {
                     if ws.live.inflight != Some(seq) {
                         return;
                     }
                     ws.live.inflight = None;
-                    ws.live.frame = Some(image);
-                    ws.live.frame_time = Some(time);
-                    ws.live.last_applied_time = Some(time);
-                    ws.live.frame_width = width;
-                    ws.live.frame_height = height;
-                    ws.live.frame_bytes = bytes;
-                    ws.live.last_capture_ms = capture_ms;
-                    ws.live.frame_seq += 1;
-                    ws.live.failures = 0;
+                    ws.live.pending_frame = Some(PendingLiveFrame {
+                        image,
+                        time,
+                        width,
+                        height,
+                        bytes,
+                        capture_ms,
+                    });
                     if let Some(queued) = ws.live.queued_time.take() {
                         if (queued - time).abs() > 0.0005 || ws.live.playing {
                             next_time = Some(queued);
@@ -1693,7 +1760,7 @@ impl AppState {
     }
 
     pub fn poll_live(&mut self, now: f64) -> bool {
-        let mut changed = false;
+        let mut changed = self.promote_live_pending_frame();
         let mut request = None;
         let mut timed_out = false;
         let mut stopped = false;
@@ -1703,7 +1770,7 @@ impl AppState {
                 || ws.live.phase == LivePhase::Fallback
                 || ws.live.phase == LivePhase::Off
             {
-                return false;
+                return changed;
             }
             if ws.live.playing {
                 let duration = ws.duration.max(ws.timeline_duration());
@@ -2073,6 +2140,7 @@ impl AppState {
                     ws.live.session_id = None;
                     ws.live.inflight = None;
                     ws.live.playing = false;
+                    ws.live.pending_frame = None;
                     ws.live.frame = None;
                 }
                 let active_preview = self
