@@ -16,7 +16,7 @@ use crate::state::{AppState, ToastKind};
 use crate::theme::Palette;
 use crate::timeline_state::ClipDragKind;
 use crate::views::widgets::{self, body_style, caption_style, label_style, style};
-use crate::workspace::{ExportUi, FitMode, LivePhase, WorkspaceState};
+use crate::workspace::{ExportUi, FitMode, LivePhase, WorkspaceState, live_fps_estimate};
 
 const TRACK_LABEL_H: f32 = 28.0;
 
@@ -896,17 +896,34 @@ fn progress_bar(fraction: f32, width: f32, height: f32, color: Color, track: Col
         )
 }
 
-fn live_stage(ws: &WorkspaceState, p: &Palette, _k: &Kit, _inner_width: f32) -> El {
+fn live_stage(ws: &WorkspaceState, p: &Palette, k: &Kit, _inner_width: f32) -> El {
     let Some(image) = ws.live.frame.as_ref() else {
         return el();
     };
-    let detail = if ws.live.phase == LivePhase::Opening || ws.live.inflight.is_some() {
+    let fps = live_fps_estimate(ws.live.last_capture_ms);
+    let project_fps = ws.project_fps.max(1);
+    let time_label = ws
+        .live
+        .frame_time
+        .map(|t| format!("{t:.2} s"))
+        .unwrap_or_else(|| "0.00 s".into());
+    let detail = if ws.live.phase == LivePhase::Opening {
+        "starting…".to_string()
+    } else if let Some(fps) = fps {
+        format!("{time_label} · ~{fps}/{project_fps} fps")
+    } else if ws.live.inflight.is_some() {
         "updating…".to_string()
-    } else if ws.live.last_capture_ms > 0.0 {
-        format!("{:.0} ms/frame", ws.live.last_capture_ms)
     } else {
         "muted".to_string()
     };
+    let info = widgets::icon_action(
+        &icons::INFO,
+        "About live preview frame rate",
+        rune_kit::IconButtonVariant::Ghost,
+        k,
+        |s: &mut AppState, _| s.toggle_live_info(),
+    )
+    .key("live-stage-info");
     let header = row()
         .key("live-stage-badge")
         .w_full()
@@ -923,39 +940,67 @@ fn live_stage(ws: &WorkspaceState, p: &Palette, _k: &Kit, _inner_width: f32) -> 
                 .font(style(font_size::CAPTION, weight::MEDIUM, 14.0))
                 .color(p.text),
         )
-        .child(el().grow(1.0))
+        .child(info)
+        .child(el().grow(1.0).min_w(0.0))
         .child(
-            text(format!(
-                "{} · {}",
-                ws.live
-                    .frame_time
-                    .map(|t| format!("{t:.2} s"))
-                    .unwrap_or_else(|| "0.00 s".into()),
-                detail
-            ))
-            .key("live-stage-detail")
-            .font(
-                TextStyle::new(font_size::CAPTION, weight::MEDIUM)
-                    .lh(14.0)
-                    .mono(),
-            )
-            .color(p.text_faint),
+            text(detail)
+                .key("live-stage-detail")
+                .shrink()
+                .min_w(0.0)
+                .truncate()
+                .font(
+                    TextStyle::new(font_size::CAPTION, weight::MEDIUM)
+                        .lh(14.0)
+                        .mono(),
+                )
+                .color(p.text_faint),
         );
-    col()
+    let mut card = col()
         .key("live-stage-card")
         .w_full()
         .h_full()
         .min_h(0.0)
         .gap(0.0)
         .fill(p.stage)
-        .child(header)
-        .child(
-            el().key("live-stage-frame")
+        .child(header);
+    if ws.live.info_open {
+        let info_text = match fps {
+            Some(fps) => format!(
+                "Live preview captures one frame at a time, so playback runs at about {fps} fps instead of the project's {project_fps} fps. Frames hold until the next capture is ready; use the rendered preview for smooth playback."
+            ),
+            None => format!(
+                "Live preview captures one frame at a time, so playback runs below the project's {project_fps} fps. Frames hold until the next capture is ready; use the rendered preview for smooth playback."
+            ),
+        };
+        card = card.child(
+            row()
+                .key("live-stage-info-banner")
                 .w_full()
-                .grow(1.0)
-                .min_h(0.0)
-                .pixels_fit(image.pixels(), ws.fit.to_surface()),
-        )
+                .shrink()
+                .px(10.0)
+                .py(6.0)
+                .items_center()
+                .gap(7.0)
+                .fill(p.surface_raised)
+                .child(icons::render(&icons::INFO, 13.0, p.accent))
+                .child(
+                    text(info_text)
+                        .key("live-stage-info-text")
+                        .grow(1.0)
+                        .min_w(0.0)
+                        .wrap()
+                        .font(caption_style())
+                        .color(p.text_muted),
+                ),
+        );
+    }
+    card.child(
+        el().key("live-stage-frame")
+            .w_full()
+            .grow(1.0)
+            .min_h(0.0)
+            .pixels_fit(image.pixels(), ws.fit.to_surface()),
+    )
 }
 
 fn live_loading_card(ws: &WorkspaceState, p: &Palette, k: &Kit, inner_width: f32) -> El {

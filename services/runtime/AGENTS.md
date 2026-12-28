@@ -51,7 +51,7 @@
 
 ## Live preview (Phase 8b)
 
-- `src/live/preview.ts` — `LivePreviewSession`/`LivePreviewEngine`: loopback token static server, runtime+text-rendering HTML injection, headless Chrome launch (deterministic SwiftShader, host resolver blocked, muted, forced scale/profile), CDP client, `window.__player.renderSeek`/`__timelines` seek + rAF/fonts settle, `Page.captureScreenshot` JPEG q82 (or PNG), frame files pruned to 4 and cleaned on close.
+- `src/live/preview.ts` — `LivePreviewSession`/`LivePreviewEngine`: loopback token static server, runtime+text-rendering HTML injection, headless Chrome launch (deterministic SwiftShader, host resolver blocked, muted, forced scale/profile), CDP client, `window.__player.renderSeek`/`__timelines` seek + one rAF and conditional `document.fonts.ready` settle, `Page.captureScreenshot` JPEG q82 (or PNG), frame files pruned to 4 and cleaned on close. Current gate: median 46.6 ms / p95 75.7 ms with PSNR 31.84 dB, SSIM 0.9787.
 - `src/media-host.ts` — queued `live.open`/`live.seek`/`live.close`; config `liveDir` (desktop passes `<dataDir>/runtime/live-preview`), runtime script resolved from configured/config/cli-sibling/node_modules; errors map missing Chrome `ComponentMissing`, bad project `InvalidProject`, rest `RenderFailed`; `shutdown()` closes live session.
 - `src/live/bench.ts` + `scripts/bench-live-preview.mjs` — `bun run live:bench` gate benchmark (render, tracks, launch-promo; thresholds in `docs/live-preview-gate.json`; ADR 0015). Chrome-dependent tests in `test/live-preview.test.ts` skip when Chrome is missing.
 

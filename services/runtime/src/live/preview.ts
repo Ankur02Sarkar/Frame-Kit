@@ -438,8 +438,8 @@ const SEEK_EXPRESSION = (time: number) => `(async () => {
       if (timeline && typeof timeline.time === 'function') timeline.time(time, false);
     }
   }
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch {} }
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) { try { await document.fonts.ready; } catch {} }
   const presented = player && typeof player.getTime === 'function' ? Number(player.getTime()) : time;
   const duration = player && typeof player.getDuration === 'function' ? Number(player.getDuration()) : null;
   return JSON.stringify({ time, presented, duration });

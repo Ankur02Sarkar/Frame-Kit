@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use crate::media::{BackgroundEvent, MediaClient, MediaCommand};
 use crate::state::{self, AppState};
 use crate::views;
-use crate::workspace::{LivePhase, scene_live};
+use crate::workspace::{LivePhase, live_fps_estimate, scene_live};
 
 struct TempRoot(PathBuf);
 
@@ -64,6 +64,21 @@ fn has_key(rt: &Runtime<AppState>, key: &str) -> bool {
     rt.elements()
         .into_iter()
         .any(|element| !element.exiting && element.key.as_deref() == Some(key))
+}
+
+fn text_of(rt: &Runtime<AppState>, key: &str) -> String {
+    rt.elements()
+        .into_iter()
+        .filter(|element| !element.exiting)
+        .find(|element| element.key.as_deref() == Some(key))
+        .and_then(|element| {
+            element
+                .text
+                .clone()
+                .or_else(|| element.label.clone())
+                .or_else(|| element.accessible_name.clone())
+        })
+        .unwrap_or_default()
 }
 
 fn next_request(rx: &Receiver<MediaCommand>) -> (String, String, Value) {
@@ -585,11 +600,56 @@ fn p8b_live_fallback_shows_rendered_preview_and_retry_reopens() {
 }
 
 #[test]
+fn p8b_live_frame_rate_badge_and_info_banner_explain_slower_playback() {
+    assert_eq!(live_fps_estimate(74.0), Some(13));
+    assert_eq!(live_fps_estimate(64.0), Some(15));
+    assert_eq!(live_fps_estimate(2500.0), Some(1));
+    assert_eq!(live_fps_estimate(0.0), None);
+    assert_eq!(live_fps_estimate(-4.0), None);
+
+    let root = TempRoot::new("fps-info");
+    let mut state = state::test_state(root.path());
+    scene_live(&mut state, "stage");
+    let mut rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "live-stage-badge"));
+    assert!(has_key(&rt, "live-stage-info"));
+    assert_eq!(text_of(&rt, "live-stage-detail"), "2.00 s · ~15/30 fps");
+    assert!(!has_key(&rt, "live-stage-info-banner"));
+
+    rt.click("live-stage-info");
+    pump(&mut rt);
+    assert!(has_key(&rt, "live-stage-info-banner"));
+    let info = text_of(&rt, "live-stage-info-text");
+    assert!(info.contains("about 15 fps"), "banner copy: {info}");
+    assert!(info.contains("30 fps"), "banner copy: {info}");
+    assert!(info.contains("Frames hold"), "banner copy: {info}");
+    assert!(rt.state.workspace.as_ref().unwrap().live.info_open);
+
+    rt.click("live-stage-info");
+    pump(&mut rt);
+    assert!(!has_key(&rt, "live-stage-info-banner"));
+    assert!(!rt.state.workspace.as_ref().unwrap().live.info_open);
+
+    // Turning live mode off resets the info panel state.
+    rt.click("live-stage-info");
+    pump(&mut rt);
+    assert!(has_key(&rt, "live-stage-info-banner"));
+    rt.state.toggle_live_preview();
+    pump(&mut rt);
+    let ws = rt.state.workspace.as_ref().unwrap();
+    assert_eq!(ws.live.phase, LivePhase::Off);
+    assert!(!ws.live.info_open);
+    assert!(!has_key(&rt, "live-stage-info-banner"));
+}
+
+#[test]
 fn p8b_live_scenes_render_stage_loading_fallback_and_docked() {
     let root = TempRoot::new("scenes");
     for (variant, size, dark, expected) in [
         ("stage", (1440.0, 900.0), true, "live-stage-frame"),
         ("stage", (1120.0, 720.0), false, "live-stage-badge"),
+        ("info", (1440.0, 900.0), true, "live-stage-info-banner"),
+        ("info", (1120.0, 720.0), false, "live-stage-info-banner"),
         ("loading", (1440.0, 900.0), true, "live-loading-card"),
         ("fallback", (1440.0, 900.0), true, "stage-live-fallback"),
     ] {

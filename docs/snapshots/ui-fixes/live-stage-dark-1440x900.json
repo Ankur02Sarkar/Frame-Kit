@@ -5,7 +5,7 @@
     1440.0,
     900.0
   ],
-  "scale": 2.0,
+  "scale": 1.0,
   "dark_system": true,
   "reduced_motion": false,
   "time_scale": 1.0,
@@ -111,10 +111,10 @@
       "path": "kit-root/root/titlebar/brand-mark/#0",
       "role": "text",
       "rect": [
-        86.37,
+        86.36,
         14.3,
-        7.27,
-        15.4
+        7.28,
+        15.41
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -139,15 +139,15 @@
         "family": "Outfit"
       },
       "textSize": [
-        7.27,
-        15.4
+        7.28,
+        15.41
       ],
       "baseline": 26.3,
       "inkBounds": [
-        86.37,
+        86.36,
         14.3,
         7.27,
-        15.4
+        15.41
       ]
     },
     {
@@ -156,7 +156,7 @@
       "rect": [
         110.0,
         12.0,
-        61.85,
+        61.86,
         20.0
       ],
       "opacity": 1.0,
@@ -183,10 +183,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        61.85,
+        61.86,
         20.0
       ],
-      "baseline": 27.5,
+      "baseline": 27.0,
       "inkBounds": [
         110.0,
         12.0,
@@ -198,7 +198,7 @@
       "path": "kit-root/root/titlebar/#2",
       "role": "group",
       "rect": [
-        180.85,
+        180.86,
         15.0,
         1.0,
         14.0
@@ -220,7 +220,7 @@
       "path": "kit-root/root/titlebar/titlebar-section",
       "role": "text",
       "rect": [
-        190.85,
+        190.86,
         14.0,
         43.36,
         16.0
@@ -252,9 +252,9 @@
         43.36,
         16.0
       ],
-      "baseline": 26.5,
+      "baseline": 26.0,
       "inkBounds": [
-        190.85,
+        190.86,
         14.0,
         43.36,
         16.0
@@ -1255,7 +1255,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        28.91,
+        28.92,
         14.0
       ],
       "baseline": 885.0,
@@ -1525,7 +1525,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 88.0
+      "baseline": 87.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#0",
@@ -1548,7 +1548,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 88.0
+      "baseline": 87.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#0/#0",
@@ -1585,7 +1585,7 @@
         78.56,
         15.0
       ],
-      "baseline": 88.0,
+      "baseline": 87.5,
       "inkBounds": [
         268.0,
         76.5,
@@ -1614,7 +1614,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 88.0
+      "baseline": 87.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#1/#0",
@@ -1651,7 +1651,7 @@
         30.7,
         15.0
       ],
-      "baseline": 88.0,
+      "baseline": 87.5,
       "inkBounds": [
         368.56,
         76.5,
@@ -1663,7 +1663,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#2",
       "role": "group",
       "rect": [
-        413.26,
+        413.27,
         72.0,
         32.84,
         24.0
@@ -1680,13 +1680,13 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 88.0
+      "baseline": 87.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#2/#0",
       "role": "text",
       "rect": [
-        421.26,
+        421.27,
         76.5,
         16.84,
         15.0
@@ -1717,9 +1717,9 @@
         16.84,
         15.0
       ],
-      "baseline": 88.0,
+      "baseline": 87.5,
       "inkBounds": [
-        421.26,
+        421.27,
         76.5,
         16.83,
         15.0
@@ -2139,7 +2139,7 @@
         31.3,
         16.0
       ],
-      "baseline": 76.5,
+      "baseline": 76.0,
       "inkBounds": [
         1025.95,
         64.0,
@@ -2232,7 +2232,7 @@
         76.25,
         16.0
       ],
-      "baseline": 76.5,
+      "baseline": 76.0,
       "inkBounds": [
         1101.25,
         64.0,
@@ -2669,12 +2669,63 @@
       ]
     },
     {
-      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-stage-wrap/workspace-stage/live-stage-card/live-stage-badge/#2",
-      "role": "group",
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-stage-wrap/workspace-stage/live-stage-card/live-stage-badge/live-stage-info",
+      "role": "button",
       "rect": [
         388.75,
+        116.0,
+        20.0,
+        20.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "live-stage-info",
+      "label": "About live preview frame rate",
+      "help": "About live preview frame rate",
+      "description": "About live preview frame rate",
+      "baseline": 134.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-stage-wrap/workspace-stage/live-stage-card/live-stage-badge/live-stage-info/icon",
+      "role": "icon",
+      "rect": [
+        390.75,
+        118.0,
+        16.0,
+        16.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "icon",
+      "color": "#f4f1eaff"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-stage-wrap/workspace-stage/live-stage-card/live-stage-badge/#3",
+      "role": "group",
+      "rect": [
+        415.75,
         126.0,
-        886.25,
+        865.84,
         0.0
       ],
       "opacity": 1.0,
@@ -2694,9 +2745,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-stage-wrap/workspace-stage/live-stage-card/live-stage-badge/live-stage-detail",
       "role": "text",
       "rect": [
-        1282.0,
+        1288.59,
         119.0,
-        132.0,
+        125.41,
         14.0
       ],
       "opacity": 1.0,
@@ -2712,7 +2763,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "live-stage-detail",
-      "text": "2.00 s · 64 ms/frame",
+      "text": "2.00 s · ~15/30 fps",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -2723,16 +2774,17 @@
         "family": "IBM Plex Mono"
       },
       "textSize": [
-        132.0,
+        125.41,
         14.0
       ],
       "baseline": 130.0,
       "inkBounds": [
-        1282.0,
+        1288.59,
         119.0,
-        132.0,
+        125.4,
         14.0
-      ]
+      ],
+      "truncate": true
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-stage-wrap/workspace-stage/live-stage-card/live-stage-frame",
@@ -3054,7 +3106,7 @@
       "rect": [
         434.0,
         624.0,
-        146.8,
+        146.81,
         24.0
       ],
       "opacity": 1.0,
@@ -3071,7 +3123,7 @@
       "fill": "#00000000",
       "key": "workspace-timecode",
       "label": "Attach playhead timecode to the agent context",
-      "baseline": 640.5
+      "baseline": 640.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-transport/workspace-timecode/#0",
@@ -3079,7 +3131,7 @@
       "rect": [
         439.0,
         627.0,
-        136.8,
+        136.81,
         18.0
       ],
       "opacity": 1.0,
@@ -3105,10 +3157,10 @@
         "family": "IBM Plex Mono"
       },
       "textSize": [
-        136.8,
+        136.81,
         18.0
       ],
-      "baseline": 640.5,
+      "baseline": 640.0,
       "inkBounds": [
         439.0,
         627.0,
@@ -3120,7 +3172,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-transport/workspace-fps-label",
       "role": "text",
       "rect": [
-        586.8,
+        586.81,
         629.0,
         30.7,
         14.0
@@ -3154,7 +3206,7 @@
       ],
       "baseline": 640.0,
       "inkBounds": [
-        586.8,
+        586.81,
         629.0,
         30.69,
         14.0
@@ -3164,9 +3216,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-transport/#8",
       "role": "group",
       "rect": [
-        623.5,
+        623.52,
         636.0,
-        516.98,
+        516.95,
         0.0
       ],
       "opacity": 1.0,
@@ -3186,9 +3238,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-transport/transport-speed",
       "role": "button",
       "rect": [
-        1146.48,
+        1146.47,
         623.0,
-        40.15,
+        40.16,
         26.0
       ],
       "opacity": 1.0,
@@ -3212,9 +3264,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-transport/transport-speed/#0",
       "role": "text",
       "rect": [
-        1154.48,
+        1154.47,
         629.0,
-        10.15,
+        10.16,
         14.0
       ],
       "opacity": 1.0,
@@ -3240,12 +3292,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        10.15,
+        10.16,
         14.0
       ],
       "baseline": 640.0,
       "inkBounds": [
-        1154.48,
+        1154.47,
         629.0,
         10.14,
         14.0
@@ -3280,7 +3332,7 @@
       "rect": [
         1192.63,
         623.0,
-        43.37,
+        43.38,
         26.0
       ],
       "opacity": 1.0,
@@ -3306,7 +3358,7 @@
       "rect": [
         1200.63,
         629.0,
-        13.37,
+        13.38,
         14.0
       ],
       "opacity": 1.0,
@@ -3332,7 +3384,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        13.37,
+        13.38,
         14.0
       ],
       "baseline": 640.0,
@@ -3777,7 +3829,7 @@
       "rect": [
         250.0,
         672.0,
-        46.6,
+        46.61,
         16.0
       ],
       "opacity": 1.0,
@@ -3803,10 +3855,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        46.6,
+        46.61,
         16.0
       ],
-      "baseline": 684.5,
+      "baseline": 684.0,
       "inkBounds": [
         250.0,
         672.0,
@@ -3818,7 +3870,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-summary",
       "role": "text",
       "rect": [
-        302.6,
+        302.61,
         672.5,
         75.44,
         15.0
@@ -3850,9 +3902,9 @@
         75.44,
         15.0
       ],
-      "baseline": 684.0,
+      "baseline": 683.5,
       "inkBounds": [
-        302.6,
+        302.61,
         672.5,
         75.44,
         15.0
@@ -3862,7 +3914,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-add-music",
       "role": "button",
       "rect": [
-        384.04,
+        384.05,
         668.0,
         90.36,
         24.0
@@ -3897,7 +3949,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-add-music/#0",
       "role": "icon",
       "rect": [
-        396.04,
+        396.05,
         673.0,
         14.0,
         14.0
@@ -3920,7 +3972,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-add-music/label",
       "role": "text",
       "rect": [
-        416.04,
+        416.05,
         670.0,
         46.36,
         20.0
@@ -3954,7 +4006,7 @@
       ],
       "baseline": 685.0,
       "inkBounds": [
-        416.04,
+        416.05,
         670.0,
         46.35,
         20.0
@@ -3964,7 +4016,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-music-library",
       "role": "button",
       "rect": [
-        480.4,
+        480.41,
         670.0,
         20.0,
         20.0
@@ -3991,7 +4043,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-music-library/icon",
       "role": "icon",
       "rect": [
-        482.4,
+        482.41,
         672.0,
         16.0,
         16.0
@@ -4015,7 +4067,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-undo",
       "role": "button",
       "rect": [
-        506.4,
+        506.41,
         670.0,
         20.0,
         20.0
@@ -4043,7 +4095,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-undo/icon",
       "role": "icon",
       "rect": [
-        508.4,
+        508.41,
         672.0,
         16.0,
         16.0
@@ -4068,7 +4120,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-redo",
       "role": "button",
       "rect": [
-        532.4,
+        532.41,
         670.0,
         20.0,
         20.0
@@ -4096,7 +4148,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-redo/icon",
       "role": "icon",
       "rect": [
-        534.4,
+        534.41,
         672.0,
         16.0,
         16.0
@@ -4121,9 +4173,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/#7",
       "role": "group",
       "rect": [
-        558.4,
+        558.41,
         680.0,
-        528.37,
+        528.34,
         0.0
       ],
       "opacity": 1.0,
@@ -4143,7 +4195,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-out",
       "role": "button",
       "rect": [
-        1092.77,
+        1092.75,
         670.0,
         20.0,
         20.0
@@ -4170,7 +4222,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-out/icon",
       "role": "icon",
       "rect": [
-        1094.77,
+        1094.75,
         672.0,
         16.0,
         16.0
@@ -4194,7 +4246,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-slider",
       "role": "slider",
       "rect": [
-        1118.77,
+        1118.75,
         670.0,
         84.0,
         20.0
@@ -4218,7 +4270,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-slider/#0",
       "role": "group",
       "rect": [
-        1118.77,
+        1118.75,
         678.0,
         84.0,
         4.0
@@ -4240,7 +4292,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-slider/#1",
       "role": "group",
       "rect": [
-        1118.77,
+        1118.75,
         678.0,
         0.0,
         4.0
@@ -4262,7 +4314,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-in",
       "role": "button",
       "rect": [
-        1208.77,
+        1208.75,
         670.0,
         20.0,
         20.0
@@ -4289,7 +4341,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-zoom-in/icon",
       "role": "icon",
       "rect": [
-        1210.77,
+        1210.75,
         672.0,
         16.0,
         16.0
@@ -4313,7 +4365,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-fit",
       "role": "button",
       "rect": [
-        1234.77,
+        1234.75,
         668.0,
         41.02,
         24.0
@@ -4338,7 +4390,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-fit/label",
       "role": "text",
       "rect": [
-        1246.77,
+        1246.75,
         670.0,
         17.02,
         20.0
@@ -4372,7 +4424,7 @@
       ],
       "baseline": 685.0,
       "inkBounds": [
-        1246.77,
+        1246.75,
         670.0,
         17.01,
         20.0
@@ -4382,7 +4434,7 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/#12",
       "role": "group",
       "rect": [
-        1281.78,
+        1281.77,
         680.0,
         4.0,
         0.0
@@ -4404,9 +4456,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-live",
       "role": "button",
       "rect": [
-        1291.78,
+        1291.77,
         668.0,
-        36.38,
+        36.39,
         24.0
       ],
       "opacity": 1.0,
@@ -4431,9 +4483,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-toolbar/timeline-live/#0",
       "role": "text",
       "rect": [
-        1299.78,
+        1299.77,
         673.0,
-        20.38,
+        20.39,
         14.0
       ],
       "opacity": 1.0,
@@ -4459,12 +4511,12 @@
         "family": "Outfit"
       },
       "textSize": [
-        20.38,
+        20.39,
         14.0
       ],
       "baseline": 684.0,
       "inkBounds": [
-        1299.78,
+        1299.77,
         673.0,
         20.38,
         14.0
@@ -4632,7 +4684,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "timeline-ruler-row",
-      "baseline": 707.5
+      "baseline": 708.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-ruler-row/#0",
@@ -4655,7 +4707,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 707.5
+      "baseline": 708.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-ruler-row/#0/#0",
@@ -4663,7 +4715,7 @@
       "rect": [
         238.0,
         698.0,
-        40.88,
+        40.89,
         12.0
       ],
       "opacity": 1.0,
@@ -4689,10 +4741,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        40.88,
+        40.89,
         12.0
       ],
-      "baseline": 707.5,
+      "baseline": 708.0,
       "inkBounds": [
         238.0,
         698.0,
@@ -4781,7 +4833,7 @@
         11.41,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         381.0,
         697.0,
@@ -4846,7 +4898,7 @@
         28.5,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         511.75,
         697.0,
@@ -4911,7 +4963,7 @@
         28.5,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         642.5,
         697.0,
@@ -4976,7 +5028,7 @@
         28.5,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         773.25,
         697.0,
@@ -5041,7 +5093,7 @@
         11.41,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         904.0,
         697.0,
@@ -5106,7 +5158,7 @@
         28.5,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         1034.75,
         697.0,
@@ -5171,7 +5223,7 @@
         28.5,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         1165.5,
         697.0,
@@ -5236,7 +5288,7 @@
         28.5,
         12.0
       ],
-      "baseline": 706.5,
+      "baseline": 706.0,
       "inkBounds": [
         1296.25,
         697.0,
@@ -5333,7 +5385,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "timeline-strip-row",
-      "baseline": 736.5
+      "baseline": 737.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-strip-row/#0",
@@ -5356,7 +5408,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 736.5
+      "baseline": 737.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-strip-row/#0/#0",
@@ -5393,7 +5445,7 @@
         41.78,
         12.0
       ],
-      "baseline": 736.5,
+      "baseline": 737.0,
       "inkBounds": [
         238.0,
         727.0,
@@ -5957,7 +6009,7 @@
       "rect": [
         244.0,
         761.5,
-        35.21,
+        35.22,
         15.0
       ],
       "opacity": 1.0,
@@ -5984,10 +6036,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        35.21,
+        35.22,
         15.0
       ],
-      "baseline": 773.0,
+      "baseline": 772.5,
       "inkBounds": [
         244.0,
         761.5,
@@ -6000,9 +6052,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-tracks-area/timeline-tracks/timeline-track-0/#0/#2",
       "role": "group",
       "rect": [
-        284.21,
+        284.22,
         769.0,
-        87.79,
+        87.78,
         0.0
       ],
       "opacity": 1.0,
@@ -6284,7 +6336,7 @@
       "rect": [
         244.0,
         789.5,
-        47.3,
+        47.31,
         15.0
       ],
       "opacity": 1.0,
@@ -6311,10 +6363,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        47.3,
+        47.31,
         15.0
       ],
-      "baseline": 801.0,
+      "baseline": 800.5,
       "inkBounds": [
         244.0,
         789.5,
@@ -6327,9 +6379,9 @@
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/workspace-main/workspace-timeline/timeline-tracks-area/timeline-tracks/timeline-track-1/#0/#2",
       "role": "group",
       "rect": [
-        296.3,
+        296.31,
         797.0,
-        59.7,
+        59.69,
         0.0
       ],
       "opacity": 1.0,
@@ -6688,7 +6740,7 @@
         34.55,
         15.0
       ],
-      "baseline": 829.0,
+      "baseline": 828.5,
       "inkBounds": [
         244.0,
         817.5,
@@ -6822,7 +6874,7 @@
       "rect": [
         448.38,
         815.5,
-        19.57,
+        19.58,
         10.0
       ],
       "opacity": 1.0,
@@ -6848,7 +6900,7 @@
         "family": "Outfit"
       },
       "textSize": [
-        19.57,
+        19.58,
         10.0
       ],
       "baseline": 823.5,
@@ -6888,9 +6940,9 @@
       "role": "group",
       "rect": [
         448.38,
-        828.37,
+        828.38,
         2.0,
-        3.26
+        3.27
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -6978,7 +7030,7 @@
         460.38,
         826.53,
         2.0,
-        6.95
+        6.94
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7020,7 +7072,7 @@
       "role": "group",
       "rect": [
         466.38,
-        826.52,
+        826.53,
         2.0,
         6.95
       ],
@@ -7044,7 +7096,7 @@
         469.38,
         826.77,
         2.0,
-        6.46
+        6.45
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7064,9 +7116,9 @@
       "role": "group",
       "rect": [
         472.38,
-        827.18,
+        827.19,
         2.0,
-        5.63
+        5.64
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7088,7 +7140,7 @@
         475.38,
         827.44,
         2.0,
-        5.12
+        5.13
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7110,7 +7162,7 @@
         478.38,
         828.02,
         2.0,
-        3.96
+        3.97
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7154,7 +7206,7 @@
         484.38,
         827.53,
         2.0,
-        4.95
+        4.94
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7174,7 +7226,7 @@
       "role": "group",
       "rect": [
         487.38,
-        827.04,
+        827.05,
         2.0,
         5.92
       ],
@@ -7198,7 +7250,7 @@
         490.38,
         826.84,
         2.0,
-        6.3
+        6.31
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7220,7 +7272,7 @@
         493.38,
         826.59,
         2.0,
-        6.82
+        6.83
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7264,7 +7316,7 @@
         499.38,
         826.66,
         2.0,
-        6.7
+        6.69
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7284,7 +7336,7 @@
       "role": "group",
       "rect": [
         502.38,
-        826.79,
+        826.78,
         2.0,
         6.42
       ],
@@ -7306,7 +7358,7 @@
       "role": "group",
       "rect": [
         505.38,
-        827.18,
+        827.19,
         2.0,
         5.64
       ],
@@ -7372,7 +7424,7 @@
       "role": "group",
       "rect": [
         514.38,
-        827.87,
+        827.88,
         2.0,
         4.27
       ],
@@ -7396,7 +7448,7 @@
         517.38,
         827.59,
         2.0,
-        4.82
+        4.81
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7418,7 +7470,7 @@
         520.38,
         827.11,
         2.0,
-        5.79
+        5.78
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7438,7 +7490,7 @@
       "role": "group",
       "rect": [
         523.38,
-        826.76,
+        826.77,
         2.0,
         6.48
       ],
@@ -7482,7 +7534,7 @@
       "role": "group",
       "rect": [
         529.38,
-        826.57,
+        826.58,
         2.0,
         6.86
       ],
@@ -7526,7 +7578,7 @@
       "role": "group",
       "rect": [
         535.38,
-        826.98,
+        826.97,
         2.0,
         6.05
       ],
@@ -7548,7 +7600,7 @@
       "role": "group",
       "rect": [
         538.38,
-        827.41,
+        827.42,
         2.0,
         5.17
       ],
@@ -7592,7 +7644,7 @@
       "role": "group",
       "rect": [
         544.38,
-        828.24,
+        828.23,
         2.0,
         3.52
       ],
@@ -7636,7 +7688,7 @@
       "role": "group",
       "rect": [
         550.38,
-        827.4,
+        827.41,
         2.0,
         5.2
       ],
@@ -7660,7 +7712,7 @@
         553.38,
         826.98,
         2.0,
-        6.04
+        6.05
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7682,7 +7734,7 @@
         556.38,
         826.83,
         2.0,
-        6.35
+        6.34
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7704,7 +7756,7 @@
         559.38,
         826.64,
         2.0,
-        6.71
+        6.72
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7724,9 +7776,9 @@
       "role": "group",
       "rect": [
         562.38,
-        826.65,
+        826.64,
         2.0,
-        6.71
+        6.7
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7746,9 +7798,9 @@
       "role": "group",
       "rect": [
         565.38,
-        826.84,
+        826.83,
         2.0,
-        6.34
+        6.33
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7768,9 +7820,9 @@
       "role": "group",
       "rect": [
         568.38,
-        827.18,
+        827.19,
         2.0,
-        5.63
+        5.64
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7834,9 +7886,9 @@
       "role": "group",
       "rect": [
         577.38,
-        828.26,
+        828.25,
         2.0,
-        3.49
+        3.48
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -7856,7 +7908,7 @@
       "role": "group",
       "rect": [
         580.38,
-        827.71,
+        827.7,
         2.0,
         4.58
       ],
@@ -7878,7 +7930,7 @@
       "role": "group",
       "rect": [
         583.38,
-        827.46,
+        827.47,
         2.0,
         5.08
       ],
@@ -7968,7 +8020,7 @@
         595.38,
         826.75,
         2.0,
-        6.49
+        6.5
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8054,9 +8106,9 @@
       "role": "group",
       "rect": [
         607.38,
-        828.16,
+        828.17,
         2.0,
-        3.66
+        3.67
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8078,7 +8130,7 @@
         610.38,
         828.3,
         2.0,
-        3.4
+        3.41
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8122,7 +8174,7 @@
         616.38,
         827.3,
         2.0,
-        5.4
+        5.39
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8164,7 +8216,7 @@
       "role": "group",
       "rect": [
         622.38,
-        826.76,
+        826.75,
         2.0,
         6.48
       ],
@@ -8186,7 +8238,7 @@
       "role": "group",
       "rect": [
         625.38,
-        826.73,
+        826.72,
         2.0,
         6.55
       ],
@@ -8208,7 +8260,7 @@
       "role": "group",
       "rect": [
         628.38,
-        826.79,
+        826.78,
         2.0,
         6.42
       ],
@@ -8252,7 +8304,7 @@
       "role": "group",
       "rect": [
         634.38,
-        827.4,
+        827.39,
         2.0,
         5.2
       ],
@@ -8296,7 +8348,7 @@
       "role": "group",
       "rect": [
         640.38,
-        828.13,
+        828.14,
         2.0,
         3.73
       ],
@@ -8340,9 +8392,9 @@
       "role": "group",
       "rect": [
         646.38,
-        827.59,
+        827.58,
         2.0,
-        4.84
+        4.83
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8364,7 +8416,7 @@
         649.38,
         827.17,
         2.0,
-        5.65
+        5.66
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8408,7 +8460,7 @@
         655.38,
         826.81,
         2.0,
-        6.37
+        6.38
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8450,7 +8502,7 @@
       "role": "group",
       "rect": [
         661.38,
-        826.91,
+        826.92,
         2.0,
         6.17
       ],
@@ -8645,7 +8697,7 @@
         36.41,
         15.0
       ],
-      "baseline": 857.0,
+      "baseline": 856.5,
       "inkBounds": [
         244.0,
         845.5,
@@ -8939,7 +8991,7 @@
       "role": "group",
       "rect": [
         383.0,
-        856.05,
+        856.06,
         2.0,
         3.89
       ],
@@ -8963,7 +9015,7 @@
         386.0,
         854.97,
         2.0,
-        6.05
+        6.06
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -8985,7 +9037,7 @@
         389.0,
         854.53,
         2.0,
-        6.95
+        6.94
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9029,7 +9081,7 @@
         395.0,
         855.44,
         2.0,
-        5.12
+        5.13
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9051,7 +9103,7 @@
         398.0,
         856.33,
         2.0,
-        3.35
+        3.34
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9073,7 +9125,7 @@
         401.0,
         855.27,
         2.0,
-        5.46
+        5.47
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9139,7 +9191,7 @@
         410.0,
         854.97,
         2.0,
-        6.07
+        6.06
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9181,7 +9233,7 @@
       "role": "group",
       "rect": [
         416.0,
-        855.87,
+        855.88,
         2.0,
         4.27
       ],
@@ -9225,7 +9277,7 @@
       "role": "group",
       "rect": [
         422.0,
-        854.57,
+        854.58,
         2.0,
         6.86
       ],
@@ -9271,7 +9323,7 @@
         428.0,
         855.67,
         2.0,
-        4.65
+        4.66
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9291,7 +9343,7 @@
       "role": "group",
       "rect": [
         431.0,
-        856.21,
+        856.2,
         2.0,
         3.58
       ],
@@ -9335,7 +9387,7 @@
       "role": "group",
       "rect": [
         437.0,
-        854.71,
+        854.72,
         2.0,
         6.58
       ],
@@ -9379,9 +9431,9 @@
       "role": "group",
       "rect": [
         443.0,
-        855.18,
+        855.19,
         2.0,
-        5.63
+        5.64
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9423,7 +9475,7 @@
       "role": "group",
       "rect": [
         449.0,
-        855.46,
+        855.47,
         2.0,
         5.08
       ],
@@ -9469,7 +9521,7 @@
         455.0,
         854.69,
         2.0,
-        6.62
+        6.63
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9489,9 +9541,9 @@
       "role": "group",
       "rect": [
         458.0,
-        855.01,
+        855.0,
         2.0,
-        5.99
+        5.98
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9511,7 +9563,7 @@
       "role": "group",
       "rect": [
         461.0,
-        855.9,
+        855.89,
         2.0,
         4.2
       ],
@@ -9535,7 +9587,7 @@
         464.0,
         856.03,
         2.0,
-        3.95
+        3.94
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9577,7 +9629,7 @@
       "role": "group",
       "rect": [
         470.0,
-        854.76,
+        854.75,
         2.0,
         6.48
       ],
@@ -9599,7 +9651,7 @@
       "role": "group",
       "rect": [
         473.0,
-        854.88,
+        854.89,
         2.0,
         6.23
       ],
@@ -9645,7 +9697,7 @@
         479.0,
         856.34,
         2.0,
-        3.32
+        3.31
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9665,7 +9717,7 @@
       "role": "group",
       "rect": [
         482.0,
-        855.37,
+        855.36,
         2.0,
         5.27
       ],
@@ -9687,9 +9739,9 @@
       "role": "group",
       "rect": [
         485.0,
-        854.9,
+        854.89,
         2.0,
-        6.21
+        6.2
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9753,7 +9805,7 @@
       "role": "group",
       "rect": [
         494.0,
-        856.1,
+        856.11,
         2.0,
         3.8
       ],
@@ -9863,9 +9915,9 @@
       "role": "group",
       "rect": [
         509.0,
-        855.84,
+        855.83,
         2.0,
-        4.34
+        4.33
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9909,7 +9961,7 @@
         515.0,
         855.3,
         2.0,
-        5.4
+        5.41
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9929,7 +9981,7 @@
       "role": "group",
       "rect": [
         518.0,
-        854.93,
+        854.94,
         2.0,
         6.14
       ],
@@ -9973,7 +10025,7 @@
       "role": "group",
       "rect": [
         524.0,
-        855.4,
+        855.41,
         2.0,
         5.2
       ],
@@ -9995,7 +10047,7 @@
       "role": "group",
       "rect": [
         527.0,
-        856.29,
+        856.28,
         2.0,
         3.42
       ],
@@ -10063,7 +10115,7 @@
         536.0,
         854.95,
         2.0,
-        6.1
+        6.09
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10083,9 +10135,9 @@
       "role": "group",
       "rect": [
         539.0,
-        855.24,
+        855.25,
         2.0,
-        5.51
+        5.52
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10105,7 +10157,7 @@
       "role": "group",
       "rect": [
         542.0,
-        856.02,
+        856.03,
         2.0,
         3.95
       ],
@@ -10171,7 +10223,7 @@
       "role": "group",
       "rect": [
         551.0,
-        854.99,
+        855.0,
         2.0,
         6.02
       ],
@@ -10215,9 +10267,9 @@
       "role": "group",
       "rect": [
         557.0,
-        855.79,
+        855.8,
         2.0,
-        4.41
+        4.42
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10237,7 +10289,7 @@
       "role": "group",
       "rect": [
         560.0,
-        856.29,
+        856.28,
         2.0,
         3.42
       ],
@@ -10283,7 +10335,7 @@
         566.0,
         855.11,
         2.0,
-        5.79
+        5.78
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10325,7 +10377,7 @@
       "role": "group",
       "rect": [
         572.0,
-        855.43,
+        855.42,
         2.0,
         5.14
       ],
@@ -10349,7 +10401,7 @@
         575.0,
         856.2,
         2.0,
-        3.6
+        3.59
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10371,7 +10423,7 @@
         578.0,
         855.91,
         2.0,
-        4.2
+        4.19
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10391,7 +10443,7 @@
       "role": "group",
       "rect": [
         581.0,
-        855.26,
+        855.27,
         2.0,
         5.48
       ],
@@ -10413,9 +10465,9 @@
       "role": "group",
       "rect": [
         584.0,
-        855.09,
+        855.08,
         2.0,
-        5.84
+        5.83
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10435,9 +10487,9 @@
       "role": "group",
       "rect": [
         587.0,
-        855.3,
+        855.31,
         2.0,
-        5.38
+        5.39
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10459,7 +10511,7 @@
         590.0,
         855.97,
         2.0,
-        4.05
+        4.06
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10479,7 +10531,7 @@
       "role": "group",
       "rect": [
         593.0,
-        856.15,
+        856.16,
         2.0,
         3.7
       ],
@@ -10501,9 +10553,9 @@
       "role": "group",
       "rect": [
         596.0,
-        855.45,
+        855.44,
         2.0,
-        5.12
+        5.11
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10594,7 +10646,7 @@
       "rect": [
         252.0,
         882.5,
-        430.85,
+        430.86,
         15.0
       ],
       "opacity": 1.0,
@@ -10620,10 +10672,10 @@
         "family": "Outfit"
       },
       "textSize": [
-        430.85,
+        430.86,
         15.0
       ],
-      "baseline": 894.0,
+      "baseline": 893.5,
       "inkBounds": [
         252.0,
         882.5,
@@ -10696,7 +10748,7 @@
                     "bounds": [
                       110.0,
                       12.0,
-                      61.8,
+                      61.9,
                       20.0
                     ],
                     "key": "brand-title",
@@ -10705,7 +10757,7 @@
                   },
                   {
                     "bounds": [
-                      190.8,
+                      190.9,
                       14.0,
                       43.4,
                       16.0
@@ -11207,14 +11259,30 @@
                                                     "role": "label"
                                                   },
                                                   {
+                                                    "actions": [
+                                                      "click",
+                                                      "focus"
+                                                    ],
                                                     "bounds": [
-                                                      1282.0,
+                                                      388.8,
+                                                      116.0,
+                                                      20.0,
+                                                      20.0
+                                                    ],
+                                                    "description": "About live preview frame rate",
+                                                    "key": "live-stage-info",
+                                                    "name": "About live preview frame rate",
+                                                    "role": "button"
+                                                  },
+                                                  {
+                                                    "bounds": [
+                                                      1288.6,
                                                       119.0,
-                                                      132.0,
+                                                      125.4,
                                                       14.0
                                                     ],
                                                     "key": "live-stage-detail",
-                                                    "name": "2.00 s · 64 ms/frame",
+                                                    "name": "2.00 s · ~15/30 fps",
                                                     "role": "label"
                                                   }
                                                 ],
@@ -11528,7 +11596,7 @@
                                               "focus"
                                             ],
                                             "bounds": [
-                                              384.0,
+                                              384.1,
                                               668.0,
                                               90.4,
                                               24.0
@@ -12370,7 +12438,7 @@
                                                 "bounds": [
                                                   252.0,
                                                   882.5,
-                                                  430.8,
+                                                  430.9,
                                                   15.0
                                                 ],
                                                 "name": "1 timeline expression could not be resolved — click a clip for details; preview is unaffected.",

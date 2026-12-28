@@ -782,6 +782,7 @@ pub fn scenes() -> &'static [Scene] {
             s.music_scene_fixture("voice-inspector")
         }),
         ("live-stage", |s| crate::workspace::scene_live(s, "stage")),
+        ("live-info", |s| crate::workspace::scene_live(s, "info")),
         ("live-loading", |s| {
             crate::workspace::scene_live(s, "loading")
         }),

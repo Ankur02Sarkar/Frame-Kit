@@ -191,6 +191,15 @@ pub struct PendingLiveFrame {
     pub capture_ms: f64,
 }
 
+/// Estimated live preview frame rate from the last capture duration (floor, minimum 1 fps).
+pub fn live_fps_estimate(last_capture_ms: f64) -> Option<u32> {
+    if last_capture_ms > 0.0 {
+        Some((1000.0 / last_capture_ms).floor().max(1.0) as u32)
+    } else {
+        None
+    }
+}
+
 pub struct LivePreviewUi {
     pub enabled: bool,
     pub phase: LivePhase,
@@ -221,6 +230,7 @@ pub struct LivePreviewUi {
     pub output_height: u32,
     pub reload_pending: bool,
     pub failures: u32,
+    pub info_open: bool,
 }
 
 impl LivePreviewUi {
@@ -258,6 +268,7 @@ impl LivePreviewUi {
             output_height: oh,
             reload_pending: false,
             failures: 0,
+            info_open: false,
         }
     }
 
@@ -1397,6 +1408,7 @@ impl AppState {
             ws.live.frame_time = None;
             ws.live.playing = false;
             ws.live.reload_pending = false;
+            ws.live.info_open = false;
             ws.live.opening_since = clock;
             ws.live.failures += 1;
             ws.playing = false;
@@ -1426,6 +1438,12 @@ impl AppState {
     fn live_send_close(&self) {
         if let Some(client) = &self.media {
             client.send("live-close", "live.close", json!({}));
+        }
+    }
+
+    pub fn toggle_live_info(&mut self) {
+        if let Some(ws) = &mut self.workspace {
+            ws.live.info_open = !ws.live.info_open;
         }
     }
 
@@ -1486,6 +1504,7 @@ impl AppState {
                 ws.live.frame = None;
                 ws.live.frame_time = None;
                 ws.live.fallback_reason = None;
+                ws.live.info_open = false;
             }
         }
         if enabled {
@@ -3221,6 +3240,7 @@ pub fn scene_live(state: &mut AppState, variant: &str) {
                 ws.live.frame_bytes = 48_200;
                 ws.live.frame_seq = 1;
                 ws.live.last_capture_ms = 64.0;
+                ws.live.info_open = variant == "info";
                 ws.time = 2.0;
                 ws.scrub_time = None;
                 ws.rendering = false;

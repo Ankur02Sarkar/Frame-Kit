@@ -928,7 +928,7 @@ fn about_card(state: &AppState, p: &Palette, k: &Kit) -> El {
                                         .color(p.text_muted),
                                 )
                                 .child(
-                                    text("Scrub and play headless Chrome frames (muted audio); falls back to the rendered draft.")
+                                    text("Scrub and play live frames with muted audio. Live preview runs below the project frame rate; it falls back to the rendered draft when unavailable.")
                                         .font(caption_style())
                                         .color(p.text_faint)
                                         .wrap(),
