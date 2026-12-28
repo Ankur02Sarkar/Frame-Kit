@@ -62,7 +62,7 @@ impl AppState {
                 }
                 self.projects = projects;
                 self.broken = broken;
-                // Keep the selected summary fresh when it still exists.
+                // Keep the selected summary and tab labels fresh.
                 if let Some(selected_id) = self.selected.as_ref().map(|p| p.meta.id.clone()) {
                     self.selected = self
                         .projects
@@ -70,6 +70,7 @@ impl AppState {
                         .find(|summary| summary.id() == selected_id)
                         .cloned();
                 }
+                self.refresh_tabs_from_projects();
             }
             Err(error) => {
                 let message = self.project_error(&error);
@@ -79,8 +80,9 @@ impl AppState {
     }
 
     pub fn navigate(&mut self, screen: Screen) {
-        if screen != Screen::Project && self.workspace.is_some() {
-            self.leave_workspace();
+        if screen != Screen::Project {
+            // Keep the project open in its background tab; only the visible screen changes.
+            self.pack_active_tab();
         }
         if screen != Screen::Templates {
             self.leave_templates_preview();
@@ -88,6 +90,7 @@ impl AppState {
         if screen == Screen::Project && self.selected.is_none() {
             self.screen = Screen::Home;
             self.settings.last_screen = Screen::Home;
+            self.sync_tab_settings();
             self.persist_settings();
             return;
         }
@@ -114,6 +117,7 @@ impl AppState {
             // Leaving Voices stops preview/result audio playback but keeps generated results.
             self.voices_stop_audio();
         }
+        self.sync_tab_settings();
         self.persist_settings();
         if screen == Screen::Project && self.workspace.is_none() {
             self.enter_workspace();
@@ -124,13 +128,8 @@ impl AppState {
         match self.store.open(id) {
             Ok(Some(summary)) => {
                 self.reload_projects();
-                self.selected = self.find_project(id).cloned().or(Some(summary));
-                self.screen = Screen::Project;
-                self.settings.last_screen = Screen::Project;
-                self.settings.last_project_id = Some(id.to_string());
-                self.dialog = ActiveDialog::None;
-                self.persist_settings();
-                self.enter_workspace();
+                let summary = self.find_project(id).cloned().unwrap_or(summary);
+                self.open_project_in_tab(summary);
             }
             Ok(None) => {
                 self.push_toast(
@@ -191,14 +190,10 @@ impl AppState {
                 let name = summary.meta.name.clone();
                 let id = summary.meta.id.clone();
                 self.reload_projects();
-                self.selected = self.find_project(&id).cloned().or(Some(summary));
-                self.screen = Screen::Project;
-                self.settings.last_screen = Screen::Project;
-                self.settings.last_project_id = Some(id);
+                let summary = self.find_project(&id).cloned().unwrap_or(summary);
                 self.dialog = ActiveDialog::None;
-                self.persist_settings();
+                self.open_project_in_tab(summary);
                 self.push_toast(ToastKind::Success, "Project created", Some(name));
-                self.enter_workspace();
             }
             Err(error) => {
                 self.new_project.error = Some(self.project_error(&error));
@@ -277,21 +272,20 @@ impl AppState {
                     .unwrap_or_else(|| "Project".into());
                 match self.store.delete(&id) {
                     Ok(_) => {
-                        let was_selected = self
-                            .selected
-                            .as_ref()
-                            .is_some_and(|project| project.id() == id);
-                        let was_last =
-                            self.settings.last_project_id.as_deref() == Some(id.as_str());
+                        let was_active_tab = self.active_tab_id.as_deref() == Some(id.as_str());
                         self.dialog = ActiveDialog::None;
-                        if was_selected || was_last {
-                            self.leave_workspace();
-                            self.selected = None;
-                            self.screen = Screen::Home;
-                            self.settings.last_screen = Screen::Home;
+                        if self.tabs.iter().any(|tab| tab.id == id) {
+                            self.close_tab_inner(&id, false);
+                            if was_active_tab {
+                                self.screen = Screen::Home;
+                                self.settings.last_screen = Screen::Home;
+                                self.settings.last_project_id = None;
+                            }
+                        } else if self.settings.last_project_id.as_deref() == Some(id.as_str()) {
                             self.settings.last_project_id = None;
                         }
                         self.reload_projects();
+                        self.sync_tab_settings();
                         self.persist_settings();
                         self.push_toast(
                             ToastKind::Success,
@@ -309,6 +303,10 @@ impl AppState {
                         );
                     }
                 }
+            }
+            ActiveDialog::ConfirmCloseTab(id) => {
+                self.dialog = ActiveDialog::None;
+                self.close_tab(&id);
             }
             ActiveDialog::ConfirmDeleteBroken(dir) => {
                 let broken = self.broken.iter().find(|item| item.dir == dir).cloned();

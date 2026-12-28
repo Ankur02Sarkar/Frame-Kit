@@ -158,6 +158,7 @@ impl AppState {
             return;
         };
         let project_dir = ws.project_dir.clone();
+        let project_id = ws.project_id.clone();
         let mut wanted: Vec<String> = Vec::new();
         if let Some(doc) = &ws.timeline {
             for clip in doc.tracks.iter().flat_map(|track| track.clips.iter()) {
@@ -182,7 +183,7 @@ impl AppState {
                 continue;
             };
             if !client.send(
-                format!("media-probe:{src}"),
+                crate::workspace::scoped_media_tag(&project_id, format!("media-probe:{src}")),
                 "audio.probe",
                 serde_json::json!({ "file": path }),
             ) {

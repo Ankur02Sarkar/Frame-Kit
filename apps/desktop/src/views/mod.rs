@@ -17,6 +17,7 @@ pub mod music;
 pub mod onboarding;
 pub mod settings;
 pub mod skills;
+pub mod tabs;
 pub mod templates;
 pub mod voices;
 pub mod widgets;
@@ -83,16 +84,23 @@ fn shell(state: &AppState, cx: &mut Cx<AppState>, p: &Palette, k: &Kit, content:
     if let Some(handle) = handle {
         body_row = body_row.child(handle);
     }
-    body_row = body_row.child(
-        col()
-            .key("content-host")
-            .grow(1.0)
-            .shrink()
-            .min_w(0.0)
-            .min_h(0.0)
-            .fill(p.bg)
-            .child(content),
-    );
+    let mut content_col = col()
+        .key("content-host")
+        .grow(1.0)
+        .shrink()
+        .min_w(0.0)
+        .min_h(0.0)
+        .fill(p.bg);
+    if let Some(strip) = tabs::strip(state, p) {
+        content_col = content_col.child(strip).child(
+            el().key("tab-strip-divider")
+                .w_full()
+                .h(1.0)
+                .shrink()
+                .fill(p.border),
+        );
+    }
+    body_row = body_row.child(content_col.child(content));
 
     col()
         .key("root")

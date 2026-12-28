@@ -755,7 +755,7 @@ fn p3_opencode_mode_defaults_plan_and_applies_before_send() {
         method,
         params,
     } = sent;
-    assert_eq!(tag, "open");
+    assert!(tag.ends_with(":open"), "tab-scoped open tag: {tag}");
     assert_eq!(method, "session.open");
     assert_eq!(params["configOptions"]["mode"], json!("plan"));
 
@@ -825,14 +825,15 @@ fn p3_opencode_mode_live_switch_reverts_on_error_and_tracks_mode_update() {
         method,
         params,
     } = rx.try_recv().expect("mode request");
-    assert_eq!(tag, "mode");
+    assert!(tag.ends_with(":mode"), "tab-scoped mode tag: {tag}");
     assert_eq!(method, "session.set_config_option");
     assert_eq!(params["sessionId"], "sess_live");
     assert_eq!(params["configId"], "mode");
     assert_eq!(params["value"], "build");
 
+    let project_id = state.active_tab_id.clone().expect("active tab");
     state.handle_agent_background_event(AgentBackgroundEvent::Response {
-        tag: "mode".into(),
+        tag: format!("tab:{project_id}:mode"),
         result: Err(RpcError {
             code: -32033,
             message: "mode rejected".into(),
@@ -858,7 +859,7 @@ fn p3_opencode_mode_live_switch_reverts_on_error_and_tracks_mode_update() {
         }
     }
     state.handle_agent_background_event(AgentBackgroundEvent::Response {
-        tag: "mode".into(),
+        tag: format!("tab:{project_id}:mode"),
         result: Ok(json!({ "configOptions": options })),
     });
     let dock = state.agent_ui.dock.as_ref().unwrap();
@@ -989,7 +990,7 @@ fn p3_opencode_mode_tabs_hydrate_restored_project_from_cached_catalog() {
         method,
         params,
     } = rx.try_recv().expect("session.open request");
-    assert_eq!(tag, "open");
+    assert!(tag.ends_with(":open"), "tab-scoped open tag: {tag}");
     assert_eq!(method, "session.open");
     assert_eq!(params["resumeSessionId"], json!("sess_mode_restore"));
     assert_eq!(params["configOptions"]["mode"], json!("build"));
@@ -1782,11 +1783,19 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
     assert!(!dock.running);
     assert_eq!(dock.selected_open_code_mode(), "plan");
     assert!(has_key(&rt, "dock-empty"));
-    // Reopen project through the UI: transcript restores; sending resumes the persisted session.
+    // Going back keeps the project tab open; closing that tab and reopening
+    // from the library restores the transcript and resumes the persisted session.
     rt.click("workspace-back");
     frames(&mut rt, 4);
     assert_eq!(rt.state.screen, Screen::Home);
     assert!(rt.state.agent_ui.dock.is_none());
+    assert!(
+        rt.state.tabs.iter().any(|tab| tab.id == summary.id()),
+        "back keeps the project tab open"
+    );
+    rt.click(&format!("tab-close-{}", summary.id()));
+    frames(&mut rt, 4);
+    assert!(rt.state.tabs.is_empty());
     let open_key = format!("project-open-{}", summary.id());
     rt.click(&open_key);
     frames(&mut rt, 4);

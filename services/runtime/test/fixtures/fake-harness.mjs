@@ -165,6 +165,14 @@ const pendingPermissions = new Map();
 let activePrompt = null;
 let nextSession = 1;
 
+function nextSessionId() {
+  if (process.env.FAKE_SESSION_ID) return process.env.FAKE_SESSION_ID;
+  if (process.env.FAKE_UNIQUE_SESSIONS === "1") {
+    return `sess_${process.pid}_${nextSession++}`;
+  }
+  return `sess_${nextSession++}`;
+}
+
 function requestPermission(sessionId, _session, signal) {
   const id = nextPermissionId++;
   const params = {
@@ -565,7 +573,7 @@ rl.on("line", (line) => {
         fail(id, -32000, process.env.FAKE_NEW_ERROR);
         break;
       }
-      const sessionId = process.env.FAKE_SESSION_ID ?? `sess_${nextSession++}`;
+      const sessionId = nextSessionId();
       const session = defaultSession();
       session.systemPrompt = params.systemPrompt ?? null;
       session.cwd = typeof params.cwd === "string" ? params.cwd : "";
@@ -612,7 +620,7 @@ rl.on("line", (line) => {
         fail(id, -32601, "Loading sessions is not supported");
         break;
       }
-      const sessionId = params.sessionId ?? `sess_${nextSession++}`;
+      const sessionId = params.sessionId ?? nextSessionId();
       const session = defaultSession();
       session.systemPrompt = params.systemPrompt ?? null;
       session.cwd = typeof params.cwd === "string" ? params.cwd : "";

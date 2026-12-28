@@ -17,6 +17,7 @@ pub fn build(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
         ActiveDialog::RenameProject(_) => rename_dialog(state, k, p, layer),
         ActiveDialog::ConfirmDeleteProject(id) => delete_project_dialog(state, id, k, p, layer),
         ActiveDialog::ConfirmDeleteBroken(dir) => delete_broken_dialog(state, dir, k, p, layer),
+        ActiveDialog::ConfirmCloseTab(id) => close_tab_dialog(state, id, k, p, layer),
         ActiveDialog::AddReference => add_reference_dialog(state, k, p, layer),
         ActiveDialog::UseTemplate(_) => {
             crate::views::templates::build_use_dialog(state, k, p, layer)
@@ -398,6 +399,59 @@ fn rename_dialog(state: &AppState, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
                 false
             }
         })
+        .child(body)
+        .build(k, layer);
+}
+
+fn close_tab_dialog(state: &AppState, id: &str, k: &Kit, p: &Palette, layer: &mut Vec<El>) {
+    let name = state
+        .tabs
+        .iter()
+        .find(|tab| tab.id == id)
+        .map(|tab| tab.name.clone())
+        .unwrap_or_else(|| "this tab".into());
+    let body = col()
+        .key("confirm-close-tab-body")
+        .w_full()
+        .gap(12.0)
+        .child(
+            text(name)
+                .font(style(15.0, weight::SEMIBOLD, 20.0))
+                .color(p.text),
+        )
+        .child(
+            text("Closing this tab stops the work running in it and closes its project view. Other tabs keep working.")
+                .font(caption_style())
+                .color(p.text_muted)
+                .wrap(),
+        );
+    let footer = row()
+        .w_full()
+        .px(18.0)
+        .py(12.0)
+        .items_center()
+        .justify_end()
+        .gap(8.0)
+        .child(
+            widgets::ghost_button("Cancel", None, k, *p, |s: &mut AppState, _| {
+                s.close_dialog()
+            })
+            .key("confirm-close-tab-cancel"),
+        )
+        .child(
+            widgets::ember_button("Close tab", None, k, *p, |s: &mut AppState, _| {
+                s.confirm_dialog()
+            })
+            .key("confirm-close-tab-confirm"),
+        );
+    Dialog::alert("confirm-close-tab-dialog", "Close tab?")
+        .description("Work is still running in this tab.")
+        .open(true)
+        .fit()
+        .width(450.0)
+        .body_padded(true)
+        .footer(footer)
+        .on_close(|s: &mut AppState| s.close_dialog())
         .child(body)
         .build(k, layer);
 }

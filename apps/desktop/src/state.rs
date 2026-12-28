@@ -108,6 +108,7 @@ pub enum ActiveDialog {
     RenameProject(String),
     ConfirmDeleteProject(String),
     ConfirmDeleteBroken(PathBuf),
+    ConfirmCloseTab(String),
     AddReference,
     UseTemplate(String),
     ConfirmRemoveKokoro,
@@ -192,6 +193,8 @@ pub struct AppState {
     pub projects: Vec<ProjectSummary>,
     pub broken: Vec<BrokenProject>,
     pub screen: Screen,
+    pub tabs: Vec<crate::tabs::ProjectTab>,
+    pub active_tab_id: Option<String>,
     pub selected: Option<ProjectSummary>,
     pub onboarding: Option<OnboardingState>,
     pub dialog: ActiveDialog,
@@ -328,6 +331,8 @@ impl AppState {
             projects: Vec::new(),
             broken: Vec::new(),
             screen: Screen::Home,
+            tabs: Vec::new(),
+            active_tab_id: None,
             selected: None,
             onboarding: None,
             dialog: ActiveDialog::None,
@@ -419,31 +424,51 @@ impl AppState {
             warnings.push(saved_warning);
         }
 
-        // Restore last screen / project.
+        // Restore open project tabs and the last screen / active tab.
+        state.restore_tabs_from_settings();
         let last_screen = state.settings.last_screen;
-        let last_project = state.settings.last_project_id.clone();
         if last_screen == Screen::Project {
-            match last_project
-                .as_deref()
-                .and_then(|id| state.projects.iter().find(|summary| summary.id() == id))
-                .cloned()
-            {
-                Some(summary) => {
+            let candidate = state
+                .active_tab_id
+                .clone()
+                .or_else(|| state.settings.last_project_id.clone())
+                .filter(|id| state.find_project(id).is_some())
+                .or_else(|| state.tabs.first().map(|tab| tab.id.clone()));
+            match candidate.and_then(|id| {
+                let summary = state.find_project(&id).cloned()?;
+                Some((id, summary))
+            }) {
+                Some((id, summary)) => {
+                    if !state.tabs.iter().any(|tab| tab.id == id) {
+                        state.tabs.push(crate::tabs::ProjectTab {
+                            id: id.clone(),
+                            name: summary.meta.name.clone(),
+                            state: None,
+                        });
+                    }
+                    state.active_tab_id = Some(id.clone());
+                    state.settings.active_tab_id = Some(id.clone());
+                    state.settings.last_project_id = Some(id);
                     state.selected = Some(summary);
                     state.screen = Screen::Project;
                 }
                 None => {
-                    if last_project.is_some() {
+                    if state.settings.last_project_id.is_some() {
                         warnings.push("The last opened project is no longer available.".into());
                     }
                     state.screen = Screen::Home;
+                    state.active_tab_id = None;
+                    state.settings.active_tab_id = None;
                     state.settings.last_screen = Screen::Home;
                     state.settings.last_project_id = None;
                 }
             }
         } else {
             state.screen = last_screen;
+            state.active_tab_id = None;
+            state.settings.active_tab_id = None;
         }
+        state.sync_tab_settings();
 
         if !state.settings.onboarding_complete {
             state.onboarding = Some(OnboardingState::new());
@@ -459,6 +484,72 @@ impl AppState {
             crate::workspace::enter_workspace_public(&mut state);
         }
         state
+    }
+
+    /// Drains project watcher events for the active tab and every background tab.
+    /// Background file changes update that tab's timeline/preview state in place.
+    pub fn poll_project_watchers(&mut self) -> bool {
+        let mut changed = false;
+        let mut watch_batches: Vec<(
+            Option<String>,
+            Vec<framekit_core::watcher::ProjectWatchEvent>,
+        )> = Vec::new();
+        if let Some(watcher) = self.workspace.as_ref().and_then(|ws| ws.watcher.as_ref()) {
+            let mut events = Vec::new();
+            while let Some(event) = watcher.try_recv() {
+                events.push(event);
+            }
+            if !events.is_empty() {
+                watch_batches.push((None, events));
+            }
+        }
+        for tab in &self.tabs {
+            if let Some(watcher) = tab
+                .state
+                .as_ref()
+                .and_then(|state| state.workspace.as_ref())
+                .and_then(|ws| ws.watcher.as_ref())
+            {
+                let mut events = Vec::new();
+                while let Some(event) = watcher.try_recv() {
+                    events.push(event);
+                }
+                if !events.is_empty() {
+                    watch_batches.push((Some(tab.id.clone()), events));
+                }
+            }
+        }
+        for (tab_id, events) in watch_batches {
+            if let Some(tab_id) = tab_id {
+                for event in events {
+                    let handled = self.with_tab_context(&tab_id, move |state| match event {
+                        framekit_core::watcher::ProjectWatchEvent::Changed(paths) => {
+                            state.handle_project_changed_paths(paths);
+                        }
+                        framekit_core::watcher::ProjectWatchEvent::Error(error) => {
+                            state.push_toast(ToastKind::Error, "Project watcher", Some(error));
+                        }
+                    });
+                    if handled.is_some() {
+                        changed = true;
+                    }
+                }
+            } else {
+                for event in events {
+                    match event {
+                        framekit_core::watcher::ProjectWatchEvent::Changed(paths) => {
+                            self.handle_project_changed_paths(paths);
+                            changed = true;
+                        }
+                        framekit_core::watcher::ProjectWatchEvent::Error(error) => {
+                            self.push_toast(ToastKind::Error, "Project watcher", Some(error));
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        }
+        changed
     }
 
     pub fn find_project(&self, id: &str) -> Option<&ProjectSummary> {
@@ -552,6 +643,10 @@ impl AppState {
         self.onboarding = None;
         self.dialog = ActiveDialog::None;
         self.toasts.clear();
+        self.tabs.clear();
+        self.active_tab_id = None;
+        self.settings.open_tabs.clear();
+        self.settings.active_tab_id = None;
     }
 
     pub fn seed_demo_project_selected(&mut self) {
@@ -560,6 +655,16 @@ impl AppState {
         self.screen = Screen::Project;
         self.settings.last_screen = Screen::Project;
         self.settings.last_project_id = self.projects.first().map(|p| p.meta.id.clone());
+        if let Some(summary) = self.selected.clone() {
+            let id = summary.id().to_string();
+            self.tabs.push(crate::tabs::ProjectTab {
+                id: id.clone(),
+                name: summary.meta.name.clone(),
+                state: None,
+            });
+            self.active_tab_id = Some(id);
+            self.sync_tab_settings();
+        }
         self.rename = RenameForm {
             project_id: self
                 .selected
@@ -657,30 +762,8 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         changed = true;
     }
 
-    // Project watcher events.
-    let watch_events: Vec<_> = state
-        .workspace
-        .as_ref()
-        .and_then(|ws| ws.watcher.as_ref())
-        .map(|watcher| {
-            let mut events = Vec::new();
-            while let Some(event) = watcher.try_recv() {
-                events.push(event);
-            }
-            events
-        })
-        .unwrap_or_default();
-    for event in watch_events {
-        match event {
-            framekit_core::watcher::ProjectWatchEvent::Changed(paths) => {
-                state.handle_project_changed_paths(paths);
-                changed = true;
-            }
-            framekit_core::watcher::ProjectWatchEvent::Error(error) => {
-                state.push_toast(ToastKind::Error, "Project watcher", Some(error));
-                changed = true;
-            }
-        }
+    if state.poll_project_watchers() {
+        changed = true;
     }
 
     if let Some(ws) = &mut state.workspace
@@ -702,14 +785,45 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         Fast,
         Slow,
     }
+    let background_agent_active = state.tabs.iter().any(|tab| {
+        tab.state
+            .as_ref()
+            .and_then(|state| state.dock.as_ref())
+            .is_some_and(|dock| {
+                dock.running
+                    || dock.loading
+                    || dock.stopping
+                    || dock.responding_permission.is_some()
+            })
+    });
+    let background_workspace_busy = state.tabs.iter().any(|tab| {
+        tab.state
+            .as_ref()
+            .and_then(|state| state.workspace.as_ref())
+            .is_some_and(|ws| {
+                ws.rendering
+                    || ws.export.running
+                    || ws.active_preview.is_some()
+                    || ws.active_export.is_some()
+                    || ws.live_busy()
+            })
+    });
+    let background_watchers = state.tabs.iter().any(|tab| {
+        tab.state
+            .as_ref()
+            .and_then(|state| state.workspace.as_ref())
+            .is_some_and(|ws| ws.watcher.is_some())
+    });
     let agent_fast = state.agent_ui.scanning
         || state.agent_ui.catalog_loading
         || state.agent_ui.dock.as_ref().is_some_and(|dock| {
             dock.running || dock.loading || dock.stopping || dock.responding_permission.is_some()
-        });
+        })
+        || background_agent_active;
     let agent_slow = state.agent_ui.pending_requests > 0
         || state.agent_ui.cards.iter().any(|card| card.sign_in_active)
-        || (state.agent_ui.catalog_loading && state.agent_ui.catalog_harness.is_some());
+        || (state.agent_ui.catalog_loading && state.agent_ui.catalog_harness.is_some())
+        || background_agent_active;
     let template_preview = state.screen == Screen::Templates && state.templates.preview_active();
     let tts_fast = state.tts_busy() || state.tts.preview_loading;
     let audio_fast = state
@@ -719,8 +833,10 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
         .is_some_and(|preview| preview.playing);
     let background_busy = state.component_audit_in_flight
         || state.diagnostics_loading
-        || state.component_verify_in_flight.is_some();
-    let pace = if template_preview || tts_fast || audio_fast {
+        || state.component_verify_in_flight.is_some()
+        || background_workspace_busy
+        || background_watchers;
+    let pace = if template_preview || tts_fast || audio_fast || background_agent_active {
         PollPace::Fast
     } else if let Some(ws) = &state.workspace {
         if ws.playing
@@ -912,6 +1028,50 @@ pub fn scenes() -> &'static [Scene] {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "empty");
             s.timeline.selection_timecode = true;
+        }),
+        ("tabs-many", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            let names = [
+                "Launch Film — Final Cut",
+                "Product Teaser — Vertical",
+                "Studio Reel 01",
+                "Client Review — Cut B",
+                "Holiday Promo Short",
+                "Founder Story (Draft)",
+                "Music Video Loop",
+                "Feature Walkthrough",
+                "Year in Review",
+            ];
+            for (index, name) in names.iter().enumerate() {
+                s.tabs.push(crate::tabs::ProjectTab {
+                    id: format!("demo-tab-{index}"),
+                    name: (*name).into(),
+                    state: None,
+                });
+            }
+        }),
+        ("confirm-close-tab", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "empty");
+            if let Some(id) = s.active_tab_id.clone() {
+                s.dialog = ActiveDialog::ConfirmCloseTab(id);
+            }
+        }),
+        ("tabs-home", |s| {
+            s.seed_demo_projects();
+            s.screen = Screen::Home;
+            s.settings.last_screen = Screen::Home;
+            s.settings.last_project_id = None;
+            s.selected = None;
+            for summary in s.projects.clone() {
+                s.tabs.push(crate::tabs::ProjectTab {
+                    id: summary.meta.id.clone(),
+                    name: summary.meta.name.clone(),
+                    state: None,
+                });
+            }
+            s.sync_tab_settings();
         }),
         ("skills", scene_skills),
         ("agents", |s| crate::agent_state::scene_agents(s, "mix")),

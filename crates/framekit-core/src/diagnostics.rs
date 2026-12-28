@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn diagnostics_contains_versions_paths_and_no_secrets() {
         let text = diagnostics_text(Path::new("/tmp/framekit-home"), 3);
-        assert!(text.contains("Framekit 0.2.0"));
+        assert!(text.contains("Framekit 0.3.0"));
         assert!(text.contains("Rune rev: 080b6271e3f0d3e15b2d7c0a718265217a6a8084"));
         assert!(text.contains("Projects: 3 (private library)"));
         assert!(!text.contains("Data dir"));

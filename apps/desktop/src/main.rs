@@ -41,6 +41,9 @@ mod phase9_tests;
 mod release_state;
 mod runtime_paths;
 mod state;
+mod tabs;
+#[cfg(test)]
+mod tabs_tests;
 #[cfg(test)]
 mod tests;
 mod theme;

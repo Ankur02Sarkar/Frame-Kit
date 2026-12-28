@@ -580,7 +580,37 @@ impl AppState {
         Ok(client)
     }
 
+    fn agent_request_project_id(&self) -> Option<String> {
+        self.active_tab_id
+            .clone()
+            .or_else(|| self.selected.as_ref().map(|p| p.id().to_string()))
+            .or_else(|| {
+                self.agent_ui
+                    .dock
+                    .as_ref()
+                    .map(|dock| dock.project_id.clone())
+            })
+    }
+
+    fn agent_scoped_tag(&self, tag: &str, method: &str) -> String {
+        let tab_scoped = matches!(
+            method,
+            "session.open"
+                | "session.prompt"
+                | "session.cancel"
+                | "session.set_model"
+                | "session.set_config_option"
+                | "permission.respond"
+                | "session.close"
+        );
+        if tab_scoped && let Some(project_id) = self.agent_request_project_id() {
+            return format!("tab:{project_id}:{tag}");
+        }
+        tag.to_string()
+    }
+
     fn agent_send_request(&mut self, tag: &str, method: &str, params: Value) -> bool {
+        let tag = self.agent_scoped_tag(tag, method);
         match self.ensure_agent() {
             Ok(client) => {
                 if client.send(tag, method, params) {
@@ -1523,7 +1553,17 @@ impl AppState {
                     self.agent_ui.pending_requests =
                         self.agent_ui.pending_requests.saturating_sub(1);
                 }
-                self.handle_agent_response(tag, result);
+                if let Some(rest) = tag.strip_prefix("tab:")
+                    && let Some((project_id, inner_tag)) = rest.split_once(':')
+                {
+                    let project_id = project_id.to_string();
+                    let inner_tag = inner_tag.to_string();
+                    let _ = self.with_agent_tab(&project_id, move |state| {
+                        state.handle_agent_response(inner_tag, result);
+                    });
+                } else {
+                    self.handle_agent_response(tag, result);
+                }
                 true
             }
             AgentBackgroundEvent::Notification { method, params } => {
@@ -1535,14 +1575,23 @@ impl AppState {
                 self.agent_ui.pending_requests = 0;
                 self.agent_ui.scanning = false;
                 self.agent_ui.catalog_loading = false;
-                if let Some(dock) = &mut self.agent_ui.dock {
+                let error = format!("The agent host stopped: {message}");
+                let mark_dock = |dock: &mut AgentDock| {
                     if dock.running || dock.loading {
-                        dock.error = Some(format!("The agent host stopped: {message}"));
+                        dock.error = Some(error.clone());
                     }
                     dock.running = false;
                     dock.stopping = false;
                     dock.loading = false;
                     dock.responding_permission = None;
+                };
+                if let Some(dock) = &mut self.agent_ui.dock {
+                    mark_dock(dock);
+                }
+                for tab in &mut self.tabs {
+                    if let Some(dock) = tab.state.as_mut().and_then(|state| state.dock.as_mut()) {
+                        mark_dock(dock);
+                    }
                 }
                 true
             }
@@ -1571,14 +1620,30 @@ impl AppState {
                     return;
                 };
                 if let Ok(event) = serde_json::from_value::<AgentEvent>(event_value.clone()) {
-                    let matches = self
+                    let matches_active = self
                         .agent_ui
                         .dock
                         .as_ref()
                         .and_then(|dock| dock.session_id.as_deref())
                         == Some(session_id);
-                    if matches && let Some(dock) = &mut self.agent_ui.dock {
-                        dock.apply_event(event, false);
+                    if matches_active {
+                        if let Some(dock) = &mut self.agent_ui.dock {
+                            dock.apply_event(event, false);
+                        }
+                    } else {
+                        // Route background-session events to the owning tab's dock.
+                        for tab in &mut self.tabs {
+                            let Some(state) = tab.state.as_mut() else {
+                                continue;
+                            };
+                            let Some(dock) = state.dock.as_mut() else {
+                                continue;
+                            };
+                            if dock.session_id.as_deref() == Some(session_id) {
+                                dock.apply_event(event, false);
+                                break;
+                            }
+                        }
                     }
                 }
             }

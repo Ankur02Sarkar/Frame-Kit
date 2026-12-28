@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.2.0",
+      "text": "v0.3.0",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        31.83,
+        31.53,
         14.0
       ],
       "baseline": 885.0,
       "inkBounds": [
         22.0,
         874.0,
-        31.82,
+        31.53,
         14.0
       ]
     },
@@ -1335,14 +1335,275 @@
       "loopPhase": null,
       "fill": "#0b0d10ff",
       "key": "content-host",
-      "baseline": 476.5
+      "baseline": 62.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        1226.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#14171cff",
+      "key": "tab-strip",
+      "baseline": 62.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        1226.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-strip-scroll",
+      "baseline": 62.5,
+      "clips": true
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111",
+      "role": "group",
+      "rect": [
+        222.0,
+        44.0,
+        164.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#1c2128ff",
+      "key": "tab-item-11111111-1111-4111-8111-111111111111",
+      "borderColor": "#3a424dff",
+      "baseline": 62.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-11111111-1111-4111-8111-111111111111",
+      "role": "tab",
+      "rect": [
+        222.0,
+        44.0,
+        136.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-11111111-1111-4111-8111-111111111111",
+      "label": "Summer Launch Film, current tab",
+      "help": "Summer Launch Film",
+      "baseline": 62.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-11111111-1111-4111-8111-111111111111/tab-dot-11111111-1111-4111-8111-111111111111",
+      "role": "group",
+      "rect": [
+        232.0,
+        55.5,
+        7.0,
+        7.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 3.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#3a424dff",
+      "key": "tab-dot-11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-11111111-1111-4111-8111-111111111111/tab-title-11111111-1111-4111-8111-111111111111",
+      "role": "text",
+      "rect": [
+        246.0,
+        50.0,
+        110.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-title-11111111-1111-4111-8111-111111111111",
+      "text": "Summer Launch Film",
+      "color": "#f4f1eaff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 18.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        105.25,
+        18.0
+      ],
+      "baseline": 64.0,
+      "inkBounds": [
+        246.0,
+        50.0,
+        105.24,
+        18.0
+      ],
+      "truncate": true,
+      "textCut": true
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-close-11111111-1111-4111-8111-111111111111",
+      "role": "button",
+      "rect": [
+        358.0,
+        47.0,
+        24.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-close-11111111-1111-4111-8111-111111111111",
+      "label": "Close Summer Launch Film",
+      "help": "Close tab",
+      "baseline": 65.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-close-11111111-1111-4111-8111-111111111111/#0",
+      "role": "text",
+      "rect": [
+        365.08,
+        50.0,
+        9.86,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "×",
+      "color": "#6b7480ff",
+      "textStyle": {
+        "size": 18.0,
+        "weight": 500.0,
+        "lineHeight": 18.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        9.86,
+        18.0
+      ],
+      "baseline": 65.0,
+      "inkBounds": [
+        365.08,
+        50.0,
+        9.85,
+        18.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip-divider",
+      "role": "group",
+      "rect": [
+        214.0,
+        74.0,
+        1226.0,
+        0.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": true,
+      "loopPhase": null,
+      "fill": "#2a3038ff",
+      "key": "tab-strip-divider"
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace-empty",
       "role": "group",
       "rect": [
         214.0,
-        44.0,
+        74.0,
         1226.0,
         856.0
       ],
@@ -1359,14 +1620,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "workspace-empty",
-      "baseline": 476.5
+      "baseline": 506.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace-empty/#0",
       "role": "text",
       "rect": [
         727.44,
-        461.5,
+        491.5,
         199.14,
         21.0
       ],
@@ -1396,10 +1657,10 @@
         199.14,
         21.0
       ],
-      "baseline": 476.5,
+      "baseline": 506.5,
       "inkBounds": [
         727.44,
-        461.5,
+        491.5,
         199.14,
         21.0
       ]

@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{CoreError, CoreResult};
 use crate::tokens::layout;
 
-pub const SETTINGS_SCHEMA_VERSION: u32 = 8;
+pub const SETTINGS_SCHEMA_VERSION: u32 = 9;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -64,6 +64,10 @@ pub struct AppSettings {
     pub onboarding_complete: bool,
     pub last_screen: Screen,
     pub last_project_id: Option<String>,
+    /// Project ids with an open tab, in tab-strip order.
+    pub open_tabs: Vec<String>,
+    /// Active project tab id (only while a project tab is active on the Project screen).
+    pub active_tab_id: Option<String>,
     /// When true, auto-renders a draft preview on project open and after edits.
     pub auto_preview: bool,
     pub home_layout: HomeLayout,
@@ -102,6 +106,8 @@ impl Default for AppSettings {
             onboarding_complete: false,
             last_screen: Screen::Home,
             last_project_id: None,
+            open_tabs: Vec::new(),
+            active_tab_id: None,
             auto_preview: true,
             home_layout: HomeLayout::Grid,
             preview_debounce_ms: 800,
@@ -149,6 +155,17 @@ impl AppSettings {
             .export_dir
             .take()
             .filter(|path| !path.as_os_str().is_empty());
+        let mut seen_tabs = std::collections::BTreeSet::new();
+        self.open_tabs = std::mem::take(&mut self.open_tabs)
+            .into_iter()
+            .map(|id| id.trim().to_string())
+            .filter(|id| !id.is_empty() && seen_tabs.insert(id.clone()))
+            .collect();
+        self.active_tab_id = self
+            .active_tab_id
+            .take()
+            .map(|id| id.trim().to_string())
+            .filter(|id| !id.is_empty() && self.open_tabs.contains(id));
         self.agent_harness = self
             .agent_harness
             .take()
@@ -682,11 +699,41 @@ mod tests {
         );
         let loaded = store.load();
         assert!(loaded.warning.is_none());
-        assert_eq!(loaded.settings.schema_version, 8);
+        assert_eq!(loaded.settings.schema_version, 9);
         store.save(&loaded.settings).expect("save");
         let saved = fs::read_to_string(&path).expect("saved settings");
         assert!(!saved.contains("projectsDir"));
         assert_eq!(store.legacy_projects_dir(), None);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn open_tabs_and_active_tab_normalize_and_persist() {
+        let root = temp_root("open-tabs");
+        let path = root.join("settings.json");
+        let store = SettingsStore::new(&path);
+        store
+            .save(&AppSettings {
+                open_tabs: vec![" a ".into(), "".into(), "b".into(), "a".into()],
+                active_tab_id: Some(" b ".into()),
+                ..AppSettings::default()
+            })
+            .expect("save");
+        let loaded = store.load();
+        assert!(loaded.warning.is_none());
+        assert_eq!(loaded.settings.open_tabs, vec!["a", "b"]);
+        assert_eq!(loaded.settings.active_tab_id.as_deref(), Some("b"));
+        assert_eq!(loaded.settings.schema_version, SETTINGS_SCHEMA_VERSION);
+
+        // An active tab that is not in the open list is dropped.
+        let loaded = SettingsStore::new(&path).load();
+        let mut settings = loaded.settings;
+        settings.active_tab_id = Some("missing".into());
+        settings.open_tabs = vec!["a".into()];
+        store.save(&settings).expect("save again");
+        let reloaded = store.load().settings;
+        assert_eq!(reloaded.open_tabs, vec!["a"]);
+        assert_eq!(reloaded.active_tab_id, None);
         fs::remove_dir_all(root).ok();
     }
 

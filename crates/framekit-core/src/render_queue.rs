@@ -38,7 +38,7 @@ pub struct RenderQueue {
     next_id: u64,
     active: Option<QueueJob>,
     cancel_requested: bool,
-    pending_preview: Option<RenderJobSpec>,
+    pending_previews: Vec<RenderJobSpec>,
     queued_exports: VecDeque<QueueJob>,
 }
 
@@ -56,7 +56,17 @@ impl RenderQueue {
     }
 
     pub fn pending_preview(&self) -> Option<&RenderJobSpec> {
-        self.pending_preview.as_ref()
+        self.pending_previews.first()
+    }
+
+    pub fn pending_preview_for(&self, project_id: &str) -> Option<&RenderJobSpec> {
+        self.pending_previews
+            .iter()
+            .find(|spec| spec.project_id == project_id)
+    }
+
+    pub fn pending_preview_count(&self) -> usize {
+        self.pending_previews.len()
     }
 
     pub fn queued_export_count(&self) -> usize {
@@ -64,10 +74,28 @@ impl RenderQueue {
     }
 
     pub fn has_work(&self) -> bool {
-        self.active.is_some() || self.pending_preview.is_some() || !self.queued_exports.is_empty()
+        self.active.is_some()
+            || !self.pending_previews.is_empty()
+            || !self.queued_exports.is_empty()
+    }
+
+    fn upsert_preview(&mut self, spec: RenderJobSpec) {
+        if let Some(existing) = self
+            .pending_previews
+            .iter_mut()
+            .find(|pending| pending.project_id == spec.project_id)
+        {
+            *existing = spec;
+        } else {
+            self.pending_previews.push(spec);
+        }
     }
 
     /// Requests a preview for `project_id` at `cache_key`.
+    ///
+    /// Previews coalesce per project: a newer edit replaces that project's pending
+    /// preview and cancels its own in-flight preview, while another project's
+    /// in-flight preview keeps running.
     pub fn request_preview(&mut self, project_id: &str, cache_key: &str) -> Vec<QueueAction> {
         // Already running the exact preview.
         if let Some(active) = &self.active
@@ -76,7 +104,8 @@ impl RenderQueue {
             && active.spec.project_id == project_id
             && active.spec.cache_key == cache_key
         {
-            self.pending_preview = None;
+            self.pending_previews
+                .retain(|pending| pending.project_id != project_id);
             return Vec::new();
         }
         let spec = RenderJobSpec {
@@ -84,22 +113,25 @@ impl RenderQueue {
             cache_key: cache_key.to_string(),
             payload: String::new(),
         };
-        if let Some(active) = &self.active {
-            if active.kind == RenderKind::Preview {
+        let active_info = self
+            .active
+            .as_ref()
+            .map(|active| (active.id, active.kind, active.spec.project_id.clone()));
+        if let Some((active_id, kind, active_project)) = active_info {
+            if kind == RenderKind::Preview && active_project == project_id {
+                self.upsert_preview(spec);
                 if self.cancel_requested {
                     // Already cancelling: just replace the pending preview so the latest wins.
-                    self.pending_preview = Some(spec);
                     return Vec::new();
                 }
-                self.pending_preview = Some(spec);
                 self.cancel_requested = true;
-                return vec![QueueAction::Cancel { job_id: active.id }];
+                return vec![QueueAction::Cancel { job_id: active_id }];
             }
-            // Export is active; queue the preview behind it (edits keep replacing it).
-            self.pending_preview = Some(spec);
+            // An export or another project's preview is active; queue this project's preview.
+            self.upsert_preview(spec);
             return Vec::new();
         }
-        self.pending_preview = Some(spec);
+        self.upsert_preview(spec);
         self.advance()
     }
 
@@ -154,13 +186,8 @@ impl RenderQueue {
 
     /// Drops any pending preview for a project and cancels an in-flight preview for it.
     pub fn cancel_preview(&mut self, project_id: &str) -> Vec<QueueAction> {
-        if self
-            .pending_preview
-            .as_ref()
-            .is_some_and(|spec| spec.project_id == project_id)
-        {
-            self.pending_preview = None;
-        }
+        self.pending_previews
+            .retain(|spec| spec.project_id != project_id);
         if let Some(active) = &self.active
             && active.kind == RenderKind::Preview
             && active.spec.project_id == project_id
@@ -172,9 +199,26 @@ impl RenderQueue {
         Vec::new()
     }
 
-    /// Drops queued and pending work (used when closing a project).
+    /// Removes queued exports and pending previews for one project, and requests
+    /// cancellation of its active preview/export without touching other projects.
+    pub fn cancel_project(&mut self, project_id: &str) -> Vec<QueueAction> {
+        self.pending_previews
+            .retain(|spec| spec.project_id != project_id);
+        self.queued_exports
+            .retain(|job| job.spec.project_id != project_id);
+        if let Some(active) = &self.active
+            && active.spec.project_id == project_id
+            && !self.cancel_requested
+        {
+            self.cancel_requested = true;
+            return vec![QueueAction::Cancel { job_id: active.id }];
+        }
+        Vec::new()
+    }
+
+    /// Drops queued and pending work (used when clearing every project).
     pub fn clear(&mut self) -> Vec<QueueAction> {
-        self.pending_preview = None;
+        self.pending_previews.clear();
         self.queued_exports.clear();
         if let Some(active) = &self.active
             && !self.cancel_requested
@@ -194,7 +238,8 @@ impl RenderQueue {
             self.cancel_requested = false;
             return vec![QueueAction::Start(job)];
         }
-        if let Some(spec) = self.pending_preview.take() {
+        if !self.pending_previews.is_empty() {
+            let spec = self.pending_previews.remove(0);
             self.next_id += 1;
             let job = QueueJob {
                 id: self.next_id,
@@ -326,5 +371,82 @@ mod tests {
         assert!(queue.pending_preview().is_none());
         assert!(queue.is_cancelling());
         assert!(queue.on_cancelled(active.id).is_empty());
+    }
+    #[test]
+    fn per_project_previews_queue_without_cancelling_another_project() {
+        let mut queue = RenderQueue::new();
+        let QueueAction::Start(first) = queue.request_preview("p1", "k1")[0].clone() else {
+            panic!("expected p1 preview start");
+        };
+        // Editing p2 queues its preview without cancelling p1's active preview.
+        assert!(queue.request_preview("p2", "a1").is_empty());
+        assert_eq!(queue.pending_preview_count(), 1);
+        assert_eq!(
+            queue
+                .pending_preview_for("p2")
+                .map(|s| s.cache_key.as_str()),
+            Some("a1")
+        );
+        // Editing p2 again replaces only p2's pending preview.
+        assert!(queue.request_preview("p2", "a2").is_empty());
+        assert_eq!(queue.pending_preview_count(), 1);
+        assert_eq!(
+            queue
+                .pending_preview_for("p2")
+                .map(|s| s.cache_key.as_str()),
+            Some("a2")
+        );
+        // A new edit for p1 cancels p1's own active preview and keeps p2 queued.
+        assert_eq!(
+            queue.request_preview("p1", "k2"),
+            vec![QueueAction::Cancel { job_id: first.id }]
+        );
+        assert_eq!(queue.pending_preview_count(), 2);
+        // Queue order is FIFO across projects: p2's queued preview starts first.
+        let actions = queue.on_cancelled(first.id);
+        let QueueAction::Start(next) = &actions[0] else {
+            panic!("expected next preview start");
+        };
+        assert_eq!(next.spec.project_id, "p2");
+        assert_eq!(next.spec.cache_key, "a2");
+        let QueueAction::Start(after) = &queue.on_finished(next.id)[0] else {
+            panic!("expected p1 preview start");
+        };
+        assert_eq!(after.spec.project_id, "p1");
+        assert_eq!(after.spec.cache_key, "k2");
+    }
+
+    #[test]
+    fn cancel_project_drops_only_that_projects_queued_work() {
+        let mut queue = RenderQueue::new();
+        let mut p1_export = export_spec("p1");
+        p1_export.project_id = "p1".into();
+        let QueueAction::Start(active) = queue.request_export(p1_export)[0].clone() else {
+            panic!("expected p1 export start");
+        };
+        let mut p2_export = export_spec("p2");
+        p2_export.project_id = "p2".into();
+        assert!(queue.request_export(p2_export).is_empty());
+        assert!(queue.request_preview("p2", "k2").is_empty());
+        assert!(queue.request_preview("p1", "k1").is_empty());
+        // p1's active export is cancelled and p1's pending preview is dropped.
+        assert_eq!(
+            queue.cancel_project("p1"),
+            vec![QueueAction::Cancel { job_id: active.id }]
+        );
+        assert_eq!(
+            queue
+                .pending_preview_for("p2")
+                .map(|s| s.cache_key.as_str()),
+            Some("k2")
+        );
+        assert!(queue.pending_preview_for("p1").is_none());
+        assert_eq!(queue.queued_export_count(), 1);
+        // After p1's cancel finishes, p2's export runs before p2's preview.
+        let QueueAction::Start(next) = queue.on_cancelled(active.id)[0].clone() else {
+            panic!("expected p2 export start");
+        };
+        assert_eq!(next.kind, RenderKind::Export);
+        assert_eq!(next.spec.project_id, "p2");
     }
 }

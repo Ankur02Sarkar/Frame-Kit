@@ -408,7 +408,11 @@ impl AppState {
     }
 
     pub fn request_audio_probe(&mut self, file: &str) {
-        let Some(project_dir) = self.workspace.as_ref().map(|ws| ws.project_dir.clone()) else {
+        let Some((project_dir, project_id)) = self
+            .workspace
+            .as_ref()
+            .map(|ws| (ws.project_dir.clone(), ws.project_id.clone()))
+        else {
             return;
         };
         if !self.audio.probe_pending.insert(file.to_string()) {
@@ -426,7 +430,7 @@ impl AppState {
         };
         let path = project_dir.join(file);
         if !client.send(
-            format!("audio-probe:{file}"),
+            crate::workspace::scoped_media_tag(&project_id, format!("audio-probe:{file}")),
             "audio.probe",
             serde_json::json!({ "file": path }),
         ) {

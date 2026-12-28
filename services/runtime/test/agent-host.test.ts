@@ -1348,6 +1348,105 @@ test("session streams events in order, handles permission outcomes, cancel and t
   }
 });
 
+test("two sessions stream concurrent turns independently", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-concurrent-"));
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_UNIQUE_SESSIONS: "1" },
+  });
+  const projectA = makeProject(root, "project-a");
+  const projectB = makeProject(root, "project-b");
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(join(root, "data"), { searchDirs: [harness.binDir] }),
+    );
+    const first = await openOpencode(client, projectA);
+    const second = await openOpencode(client, projectB);
+    assert.notEqual(first.sessionId, second.sessionId);
+
+    const promptA = client.request("session.prompt", {
+      sessionId: first.sessionId,
+      text: "Concurrent A",
+    });
+    const permA = await client.waitForEvent(
+      first.sessionId,
+      "permission_request",
+    );
+    const promptB = client.request("session.prompt", {
+      sessionId: second.sessionId,
+      text: "Concurrent B",
+    });
+    const permB = await client.waitForEvent(
+      second.sessionId,
+      "permission_request",
+    );
+
+    // Both sessions have their own streaming events while both turns are open.
+    const eventsA = client.sessionEvents(first.sessionId);
+    const eventsB = client.sessionEvents(second.sessionId);
+    assert.ok(
+      eventsA.some(
+        (event) =>
+          event.type === "message_chunk" &&
+          String(event.text).includes("Working on: Concurrent A"),
+      ),
+    );
+    assert.ok(
+      eventsB.some(
+        (event) =>
+          event.type === "message_chunk" &&
+          String(event.text).includes("Working on: Concurrent B"),
+      ),
+    );
+    assert.ok(
+      !eventsA.some((event) => String(event.text).includes("Concurrent B")),
+    );
+    assert.ok(
+      !eventsB.some((event) => String(event.text).includes("Concurrent A")),
+    );
+
+    // Answering one permission does not resolve the other session's turn.
+    await client.request("permission.respond", {
+      permissionId: String(permA.permissionId),
+      optionId: "allow-once",
+    });
+    const resultA = (await promptA) as Record<string, unknown>;
+    assert.equal(resultA.stopReason, "end_turn");
+    const settledB = (await Promise.race([
+      promptB.then(() => true),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 20)),
+    ])) as boolean;
+    assert.equal(settledB, false, "session B stays waiting for its permission");
+
+    await client.request("permission.respond", {
+      permissionId: String(permB.permissionId),
+      optionId: "allow-once",
+    });
+    const resultB = (await promptB) as Record<string, unknown>;
+    assert.equal(resultB.stopReason, "end_turn");
+    const finalA = client
+      .sessionEvents(first.sessionId)
+      .filter((event) => event.type === "message_chunk")
+      .map((event) => String(event.text))
+      .join("");
+    const finalB = client
+      .sessionEvents(second.sessionId)
+      .filter((event) => event.type === "message_chunk")
+      .map((event) => String(event.text))
+      .join("");
+    assert.match(finalA, /Updated the headline/);
+    assert.match(finalB, /Updated the headline/);
+    assert.ok(
+      !finalB.includes("Concurrent A") && !finalA.includes("Concurrent B"),
+    );
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("process crash reports redacted stderr, unblocks and can restart; auth/logout states work", async () => {
   const root = mkdtempSync(join(tmpdir(), "fk-agent-crash-"));
   const harness = makeFakeHarness(root, { name: "opencode" });

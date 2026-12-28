@@ -647,13 +647,9 @@ impl AppState {
                 self.templates.form = None;
                 self.dialog = ActiveDialog::None;
                 self.reload_projects();
-                self.selected = self.find_project(&id).cloned().or(Some(created.summary));
-                self.screen = Screen::Project;
-                self.settings.last_screen = Screen::Project;
-                self.settings.last_project_id = Some(id);
+                let summary = self.find_project(&id).cloned().unwrap_or(created.summary);
                 self.settings.agent_dock_collapsed = false;
-                self.persist_settings();
-                self.enter_workspace();
+                self.open_project_in_tab(summary);
                 if let Some(dock) = &mut self.agent_ui.dock {
                     dock.composer = TextEdit::new(prompt);
                     dock.notice = Some(

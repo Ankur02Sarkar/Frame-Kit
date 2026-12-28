@@ -81,6 +81,23 @@ fn text_of(rt: &Runtime<AppState>, key: &str) -> String {
         .unwrap_or_default()
 }
 
+fn live_open_tag(state: &AppState) -> String {
+    let ws = state.workspace.as_ref().expect("workspace");
+    format!("live:open:{}:{}", ws.project_id, ws.live.open_nonce)
+}
+
+fn live_seek_tag(state: &AppState, seq: u64) -> String {
+    let ws = state.workspace.as_ref().expect("workspace");
+    format!("live:seek:{}:{}:{}", ws.project_id, ws.live.open_nonce, seq)
+}
+
+fn seek_seq(tag: &str) -> u64 {
+    tag.rsplit(':')
+        .next()
+        .and_then(|raw| raw.parse::<u64>().ok())
+        .expect("seek sequence")
+}
+
 fn next_request(rx: &Receiver<MediaCommand>) -> (String, String, Value) {
     match rx.try_recv().expect("expected a media-host request") {
         MediaCommand::Request {
@@ -234,7 +251,10 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
     assert!(state.settings.live_preview);
     let (tag, method, params) = next_request(&rx);
     assert_eq!(method, "live.open");
-    assert_eq!(tag, "live:open");
+    assert!(
+        tag.starts_with(&format!("live:open:{}:", summary.id())),
+        "scoped live.open tag: {tag}"
+    );
     assert_eq!(
         params.get("projectDir").and_then(Value::as_str),
         Some(summary.dir.display().to_string().as_str())
@@ -253,7 +273,7 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
     assert!(state.workspace.as_ref().unwrap().live.phase == LivePhase::Opening);
 
     let opened = state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: "live:open".into(),
+        tag: live_open_tag(&state),
         result: Ok(json!({
             "ok": true,
             "sessionId": "sess-1",
@@ -274,10 +294,7 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
     let (tag, method, params) = next_request(&rx);
     assert_eq!(method, "live.seek");
     assert_eq!(params.get("time").and_then(Value::as_f64), Some(0.0));
-    let first_seq = tag
-        .strip_prefix("live:seek:")
-        .and_then(|raw| raw.parse::<u64>().ok())
-        .expect("seek sequence");
+    let first_seq = seek_seq(&tag);
 
     // While a seek is in flight newer scrub positions overwrite the queued target.
     state.live_request_seek(0.4);
@@ -290,7 +307,7 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
 
     let frame_path = frame_fixture();
     state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: format!("live:seek:{first_seq}"),
+        tag: live_seek_tag(&state, first_seq),
         result: Ok(ok_frame(&frame_path, 0.0)),
     });
     let ws = state.workspace.as_ref().unwrap();
@@ -311,10 +328,7 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
     let (tag, method, params) = next_request(&rx);
     assert_eq!(method, "live.seek");
     assert_eq!(params.get("time").and_then(Value::as_f64), Some(0.75));
-    let second_seq = tag
-        .strip_prefix("live:seek:")
-        .and_then(|raw| raw.parse::<u64>().ok())
-        .expect("seek sequence");
+    let second_seq = seek_seq(&tag);
     promote_live_frame(&mut state);
     let ws = state.workspace.as_ref().unwrap();
     assert!(ws.live.frame.is_some(), "frame image should be promoted");
@@ -323,7 +337,7 @@ fn p8b_live_open_and_seek_decode_frames_and_coalesce_latest_time() {
     assert_eq!(ws.live.frame_seq, 1);
     assert_eq!(ws.live.last_capture_ms, 64.0);
     state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: format!("live:seek:{second_seq}"),
+        tag: live_seek_tag(&state, second_seq),
         result: Ok(ok_frame(&frame_path, 0.75)),
     });
     let ws = state.workspace.as_ref().unwrap();
@@ -363,12 +377,9 @@ fn p8b_live_prevents_blank_frames_and_clears_stale_pending_frames() {
     state.live_request_seek(0.5);
     let (tag, method, _params) = next_request(&rx);
     assert_eq!(method, "live.seek");
-    let seq = tag
-        .strip_prefix("live:seek:")
-        .and_then(|raw| raw.parse::<u64>().ok())
-        .expect("seek sequence");
+    let seq = seek_seq(&tag);
     state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: format!("live:seek:{seq}"),
+        tag: live_seek_tag(&state, seq),
         result: Ok(ok_frame(&frame_path, 0.5)),
     });
     let ws = state.workspace.as_ref().unwrap();
@@ -385,12 +396,9 @@ fn p8b_live_prevents_blank_frames_and_clears_stale_pending_frames() {
     // Toggling live off drops any staged frame.
     state.live_request_seek(0.75);
     let (tag, _method, _params) = next_request(&rx);
-    let seq = tag
-        .strip_prefix("live:seek:")
-        .and_then(|raw| raw.parse::<u64>().ok())
-        .expect("seek sequence");
+    let seq = seek_seq(&tag);
     state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: format!("live:seek:{seq}"),
+        tag: live_seek_tag(&state, seq),
         result: Ok(ok_frame(&frame_path, 0.75)),
     });
     assert!(
@@ -424,12 +432,9 @@ fn p8b_live_decode_failure_falls_back_instead_of_blanking() {
     state.live_request_seek(0.0);
     let (tag, method, _params) = next_request(&rx);
     assert_eq!(method, "live.seek");
-    let seq = tag
-        .strip_prefix("live:seek:")
-        .and_then(|raw| raw.parse::<u64>().ok())
-        .expect("seek sequence");
+    let seq = seek_seq(&tag);
     state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: format!("live:seek:{seq}"),
+        tag: live_seek_tag(&state, seq),
         result: Ok(ok_frame(&bad_path.display().to_string(), 0.0)),
     });
     assert!(
@@ -560,7 +565,7 @@ fn p8b_live_fallback_shows_rendered_preview_and_retry_reopens() {
     }
     assert!(
         state.handle_background_event(BackgroundEvent::MediaResponse {
-            tag: "live:seek:1".into(),
+            tag: live_seek_tag(&state, 1),
             result: Err(RpcError {
                 code: -32020,
                 message: "frame capture failed".into(),

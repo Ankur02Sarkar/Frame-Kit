@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.2.0",
+      "text": "v0.3.0",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        31.83,
+        31.53,
         14.0
       ],
       "baseline": 705.0,
       "inkBounds": [
         22.0,
         694.0,
-        31.82,
+        31.53,
         14.0
       ]
     },
@@ -1335,16 +1335,277 @@
       "loopPhase": null,
       "fill": "#0b0d10ff",
       "key": "content-host",
-      "baseline": 80.0
+      "baseline": 66.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        906.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#14171cff",
+      "key": "tab-strip",
+      "baseline": 66.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll",
+      "role": "group",
+      "rect": [
+        214.0,
+        44.0,
+        906.0,
+        38.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-strip-scroll",
+      "baseline": 66.5,
+      "clips": true
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111",
+      "role": "group",
+      "rect": [
+        222.0,
+        48.0,
+        164.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 10.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#1c2128ff",
+      "key": "tab-item-11111111-1111-4111-8111-111111111111",
+      "borderColor": "#3a424dff",
+      "baseline": 66.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-11111111-1111-4111-8111-111111111111",
+      "role": "tab",
+      "rect": [
+        222.0,
+        48.0,
+        136.0,
+        30.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-11111111-1111-4111-8111-111111111111",
+      "label": "Summer Launch Film, current tab, working",
+      "help": "Summer Launch Film",
+      "baseline": 66.5
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-11111111-1111-4111-8111-111111111111/tab-dot-11111111-1111-4111-8111-111111111111",
+      "role": "group",
+      "rect": [
+        232.0,
+        59.5,
+        7.0,
+        7.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 3.5,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#f2633aff",
+      "key": "tab-dot-11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-11111111-1111-4111-8111-111111111111/tab-title-11111111-1111-4111-8111-111111111111",
+      "role": "text",
+      "rect": [
+        246.0,
+        54.0,
+        110.0,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-title-11111111-1111-4111-8111-111111111111",
+      "text": "Summer Launch Film",
+      "color": "#f4f1eaff",
+      "textStyle": {
+        "size": 14.0,
+        "weight": 600.0,
+        "lineHeight": 18.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        105.25,
+        18.0
+      ],
+      "baseline": 68.0,
+      "inkBounds": [
+        246.0,
+        54.0,
+        105.24,
+        18.0
+      ],
+      "truncate": true,
+      "textCut": true
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-close-11111111-1111-4111-8111-111111111111",
+      "role": "button",
+      "rect": [
+        358.0,
+        51.0,
+        24.0,
+        24.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 6.0,
+      "focusable": true,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "key": "tab-close-11111111-1111-4111-8111-111111111111",
+      "label": "Close Summer Launch Film",
+      "help": "Close tab",
+      "baseline": 69.0
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip/tab-strip-scroll/tab-item-11111111-1111-4111-8111-111111111111/tab-close-11111111-1111-4111-8111-111111111111/#0",
+      "role": "text",
+      "rect": [
+        365.08,
+        54.0,
+        9.86,
+        18.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#00000000",
+      "text": "×",
+      "color": "#6b7480ff",
+      "textStyle": {
+        "size": 18.0,
+        "weight": 500.0,
+        "lineHeight": 18.0,
+        "tracking": 0.0,
+        "italic": false,
+        "family": "Outfit"
+      },
+      "textSize": [
+        9.86,
+        18.0
+      ],
+      "baseline": 69.0,
+      "inkBounds": [
+        365.08,
+        54.0,
+        9.85,
+        18.0
+      ]
+    },
+    {
+      "path": "kit-root/root/shell-body/content-host/tab-strip-divider",
+      "role": "group",
+      "rect": [
+        214.0,
+        82.0,
+        906.0,
+        1.0
+      ],
+      "opacity": 1.0,
+      "layerOpacity": 1.0,
+      "scale": 1.0,
+      "blur": 0.0,
+      "backdropBlur": 0.0,
+      "radius": 0.0,
+      "focusable": false,
+      "focused": false,
+      "focusVisible": false,
+      "inert": false,
+      "loopPhase": null,
+      "fill": "#2a3038ff",
+      "key": "tab-strip-divider"
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace",
       "role": "group",
       "rect": [
         214.0,
-        44.0,
+        83.0,
         906.0,
-        676.0
+        637.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -1359,14 +1620,14 @@
       "loopPhase": null,
       "fill": "#0b0d10ff",
       "key": "workspace",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar",
       "role": "group",
       "rect": [
         214.0,
-        44.0,
+        83.0,
         906.0,
         56.0
       ],
@@ -1383,14 +1644,14 @@
       "loopPhase": null,
       "fill": "#0b0d10ff",
       "key": "workspace-topbar",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/workspace-back",
       "role": "button",
       "rect": [
         230.0,
-        62.0,
+        101.0,
         20.0,
         20.0
       ],
@@ -1410,14 +1671,14 @@
       "label": "Back to projects",
       "help": "Back to projects",
       "description": "Back to projects",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/workspace-back/icon",
       "role": "icon",
       "rect": [
         232.0,
-        64.0,
+        103.0,
         16.0,
         16.0
       ],
@@ -1441,7 +1702,7 @@
       "role": "group",
       "rect": [
         260.0,
-        48.0,
+        87.0,
         245.39,
         48.0
       ],
@@ -1457,14 +1718,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 65.0
+      "baseline": 104.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/workspace-title",
       "role": "text",
       "rect": [
         260.0,
-        48.0,
+        87.0,
         245.39,
         22.0
       ],
@@ -1495,10 +1756,10 @@
         159.95,
         22.0
       ],
-      "baseline": 65.0,
+      "baseline": 104.0,
       "inkBounds": [
         260.0,
-        48.0,
+        87.0,
         159.95,
         22.0
       ],
@@ -1509,7 +1770,7 @@
       "role": "group",
       "rect": [
         260.0,
-        72.0,
+        111.0,
         245.39,
         24.0
       ],
@@ -1525,14 +1786,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 87.5
+      "baseline": 126.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#0",
       "role": "group",
       "rect": [
         260.0,
-        72.0,
+        111.0,
         94.56,
         24.0
       ],
@@ -1548,14 +1809,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 87.5
+      "baseline": 126.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#0/#0",
       "role": "text",
       "rect": [
         268.0,
-        76.5,
+        115.5,
         78.56,
         15.0
       ],
@@ -1585,10 +1846,10 @@
         78.56,
         15.0
       ],
-      "baseline": 87.5,
+      "baseline": 126.5,
       "inkBounds": [
         268.0,
-        76.5,
+        115.5,
         78.56,
         15.0
       ]
@@ -1598,7 +1859,7 @@
       "role": "group",
       "rect": [
         360.56,
-        72.0,
+        111.0,
         46.7,
         24.0
       ],
@@ -1614,14 +1875,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 87.5
+      "baseline": 126.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#1/#0",
       "role": "text",
       "rect": [
         368.56,
-        76.5,
+        115.5,
         30.7,
         15.0
       ],
@@ -1651,10 +1912,10 @@
         30.7,
         15.0
       ],
-      "baseline": 87.5,
+      "baseline": 126.5,
       "inkBounds": [
         368.56,
-        76.5,
+        115.5,
         30.69,
         15.0
       ]
@@ -1664,7 +1925,7 @@
       "role": "group",
       "rect": [
         413.27,
-        72.0,
+        111.0,
         32.84,
         24.0
       ],
@@ -1680,14 +1941,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#1c2128ff",
-      "baseline": 87.5
+      "baseline": 126.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#1/#1/#2/#0",
       "role": "text",
       "rect": [
         421.27,
-        76.5,
+        115.5,
         16.84,
         15.0
       ],
@@ -1717,10 +1978,10 @@
         16.84,
         15.0
       ],
-      "baseline": 87.5,
+      "baseline": 126.5,
       "inkBounds": [
         421.27,
-        76.5,
+        115.5,
         16.83,
         15.0
       ]
@@ -1730,7 +1991,7 @@
       "role": "group",
       "rect": [
         515.39,
-        62.0,
+        101.0,
         64.0,
         20.0
       ],
@@ -1746,14 +2007,14 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-rename",
       "role": "button",
       "rect": [
         515.39,
-        62.0,
+        101.0,
         20.0,
         20.0
       ],
@@ -1773,14 +2034,14 @@
       "label": "Rename project",
       "help": "Rename project",
       "description": "Rename project",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-rename/icon",
       "role": "icon",
       "rect": [
         517.39,
-        64.0,
+        103.0,
         16.0,
         16.0
       ],
@@ -1804,7 +2065,7 @@
       "role": "button",
       "rect": [
         537.39,
-        62.0,
+        101.0,
         20.0,
         20.0
       ],
@@ -1824,14 +2085,14 @@
       "label": "Duplicate project",
       "help": "Duplicate project",
       "description": "Duplicate project",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-duplicate/icon",
       "role": "icon",
       "rect": [
         539.39,
-        64.0,
+        103.0,
         16.0,
         16.0
       ],
@@ -1855,7 +2116,7 @@
       "role": "button",
       "rect": [
         559.39,
-        62.0,
+        101.0,
         20.0,
         20.0
       ],
@@ -1875,14 +2136,14 @@
       "label": "Delete project",
       "help": "Delete project",
       "description": "Delete project",
-      "baseline": 80.0
+      "baseline": 119.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/#2/project-delete/icon",
       "role": "icon",
       "rect": [
         561.39,
-        64.0,
+        103.0,
         16.0,
         16.0
       ],
@@ -1906,7 +2167,7 @@
       "role": "button",
       "rect": [
         589.39,
-        60.0,
+        99.0,
         82.56,
         24.0
       ],
@@ -1924,7 +2185,7 @@
       "fill": "#14171cff",
       "key": "workspace-agent-toggle",
       "label": "Agent",
-      "baseline": 79.0,
+      "baseline": 118.0,
       "shadows": [
         {
           "x": 0.0,
@@ -1941,7 +2202,7 @@
       "role": "icon",
       "rect": [
         601.39,
-        65.0,
+        104.0,
         14.0,
         14.0
       ],
@@ -1964,7 +2225,7 @@
       "role": "text",
       "rect": [
         621.39,
-        62.0,
+        101.0,
         38.56,
         20.0
       ],
@@ -1995,10 +2256,10 @@
         38.56,
         20.0
       ],
-      "baseline": 77.0,
+      "baseline": 116.0,
       "inkBounds": [
         621.39,
-        62.0,
+        101.0,
         38.56,
         20.0
       ]
@@ -2008,7 +2269,7 @@
       "role": "button",
       "rect": [
         681.95,
-        58.0,
+        97.0,
         65.3,
         28.0
       ],
@@ -2028,14 +2289,14 @@
       "label": "Project issues: Issues",
       "borderColor": "#2a3038ff",
       "help": "Issues",
-      "baseline": 75.5
+      "baseline": 114.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/workspace-issues/#0",
       "role": "group",
       "rect": [
         691.95,
-        68.5,
+        107.5,
         7.0,
         7.0
       ],
@@ -2057,7 +2318,7 @@
       "role": "text",
       "rect": [
         705.95,
-        64.0,
+        103.0,
         31.3,
         16.0
       ],
@@ -2088,10 +2349,10 @@
         31.3,
         16.0
       ],
-      "baseline": 76.0,
+      "baseline": 115.0,
       "inkBounds": [
         705.95,
-        64.0,
+        103.0,
         31.3,
         16.0
       ]
@@ -2101,7 +2362,7 @@
       "role": "button",
       "rect": [
         757.25,
-        58.0,
+        97.0,
         110.25,
         28.0
       ],
@@ -2121,14 +2382,14 @@
       "label": "Preview status: Preview ready",
       "borderColor": "#2a3038ff",
       "help": "Preview ready",
-      "baseline": 75.5
+      "baseline": 114.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/workspace-status/#0",
       "role": "group",
       "rect": [
         767.25,
-        68.5,
+        107.5,
         7.0,
         7.0
       ],
@@ -2150,7 +2411,7 @@
       "role": "text",
       "rect": [
         781.25,
-        64.0,
+        103.0,
         76.25,
         16.0
       ],
@@ -2181,10 +2442,10 @@
         76.25,
         16.0
       ],
-      "baseline": 76.0,
+      "baseline": 115.0,
       "inkBounds": [
         781.25,
-        64.0,
+        103.0,
         76.25,
         16.0
       ]
@@ -2194,7 +2455,7 @@
       "role": "button",
       "rect": [
         877.5,
-        60.0,
+        99.0,
         117.97,
         24.0
       ],
@@ -2212,7 +2473,7 @@
       "fill": "#14171cff",
       "key": "workspace-voiceover",
       "label": "Voiceover…",
-      "baseline": 79.0,
+      "baseline": 118.0,
       "shadows": [
         {
           "x": 0.0,
@@ -2229,7 +2490,7 @@
       "role": "icon",
       "rect": [
         889.5,
-        65.0,
+        104.0,
         14.0,
         14.0
       ],
@@ -2252,7 +2513,7 @@
       "role": "text",
       "rect": [
         909.5,
-        62.0,
+        101.0,
         73.97,
         20.0
       ],
@@ -2283,10 +2544,10 @@
         73.97,
         20.0
       ],
-      "baseline": 77.0,
+      "baseline": 116.0,
       "inkBounds": [
         909.5,
-        62.0,
+        101.0,
         73.96,
         20.0
       ]
@@ -2296,7 +2557,7 @@
       "role": "button",
       "rect": [
         1005.47,
-        60.0,
+        99.0,
         98.53,
         24.0
       ],
@@ -2314,14 +2575,14 @@
       "fill": "#f2633aff",
       "key": "workspace-export",
       "label": "Export…",
-      "baseline": 79.0
+      "baseline": 118.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-topbar/workspace-export/#0",
       "role": "icon",
       "rect": [
         1017.47,
-        65.0,
+        104.0,
         14.0,
         14.0
       ],
@@ -2344,7 +2605,7 @@
       "role": "text",
       "rect": [
         1037.47,
-        62.0,
+        101.0,
         54.53,
         20.0
       ],
@@ -2375,10 +2636,10 @@
         54.53,
         20.0
       ],
-      "baseline": 77.0,
+      "baseline": 116.0,
       "inkBounds": [
         1037.47,
-        62.0,
+        101.0,
         54.53,
         20.0
       ]
@@ -2388,7 +2649,7 @@
       "role": "group",
       "rect": [
         214.0,
-        100.0,
+        139.0,
         906.0,
         1.0
       ],
@@ -2411,9 +2672,9 @@
       "role": "group",
       "rect": [
         214.0,
-        101.0,
+        140.0,
         906.0,
-        619.0
+        580.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2435,9 +2696,9 @@
       "role": "group",
       "rect": [
         214.0,
-        101.0,
+        140.0,
         540.0,
-        619.0
+        580.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2459,9 +2720,9 @@
       "role": "group",
       "rect": [
         214.0,
-        101.0,
+        140.0,
         540.0,
-        331.0
+        292.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2483,9 +2744,9 @@
       "role": "group",
       "rect": [
         230.0,
-        113.0,
+        152.0,
         508.0,
-        311.0
+        272.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2508,9 +2769,9 @@
       "role": "group",
       "rect": [
         230.0,
-        113.0,
+        152.0,
         508.0,
-        311.0
+        272.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -2531,9 +2792,9 @@
       "role": "group",
       "rect": [
         230.0,
-        113.0,
+        152.0,
         508.0,
-        311.0
+        272.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9715,9 +9976,9 @@
       "role": "separator",
       "rect": [
         754.0,
-        101.0,
+        140.0,
         6.0,
-        619.0
+        580.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9740,9 +10001,9 @@
       "role": "group",
       "rect": [
         754.0,
-        101.0,
+        140.0,
         1.0,
-        619.0
+        580.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9763,9 +10024,9 @@
       "role": "group",
       "rect": [
         755.0,
-        101.0,
+        140.0,
         5.0,
-        619.0
+        580.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9785,9 +10046,9 @@
       "role": "group",
       "rect": [
         760.0,
-        101.0,
+        140.0,
         360.0,
-        619.0
+        580.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -9802,14 +10063,14 @@
       "loopPhase": null,
       "fill": "#14171cff",
       "key": "agent-dock",
-      "baseline": 128.5
+      "baseline": 167.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header",
       "role": "group",
       "rect": [
         760.0,
-        101.0,
+        140.0,
         360.0,
         48.0
       ],
@@ -9826,14 +10087,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-header",
-      "baseline": 128.5
+      "baseline": 167.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-harness-menu-trigger",
       "role": "group",
       "rect": [
         770.0,
-        110.0,
+        149.0,
         108.34,
         30.0
       ],
@@ -9850,14 +10111,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-harness-menu-trigger",
-      "baseline": 128.5
+      "baseline": 167.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-harness-menu-trigger/dock-harness-trigger",
       "role": "button",
       "rect": [
         770.0,
-        110.0,
+        149.0,
         108.34,
         30.0
       ],
@@ -9877,14 +10138,14 @@
       "label": "Change harness · OpenCode · Ready",
       "borderColor": "#2a3038ff",
       "expanded": false,
-      "baseline": 128.5
+      "baseline": 167.5
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-harness-menu-trigger/dock-harness-trigger/#0",
       "role": "group",
       "rect": [
         778.0,
-        121.5,
+        160.5,
         7.0,
         7.0
       ],
@@ -9906,7 +10167,7 @@
       "role": "text",
       "rect": [
         792.0,
-        116.5,
+        155.5,
         58.34,
         17.0
       ],
@@ -9937,10 +10198,10 @@
         58.34,
         17.0
       ],
-      "baseline": 129.5,
+      "baseline": 168.5,
       "inkBounds": [
         792.0,
-        116.5,
+        155.5,
         58.33,
         17.0
       ],
@@ -9951,7 +10212,7 @@
       "role": "icon",
       "rect": [
         857.34,
-        118.5,
+        157.5,
         13.0,
         13.0
       ],
@@ -9974,7 +10235,7 @@
       "role": "button",
       "rect": [
         880.34,
-        115.0,
+        154.0,
         20.0,
         20.0
       ],
@@ -9994,14 +10255,14 @@
       "label": "Refresh models",
       "help": "Refresh models",
       "description": "Refresh models",
-      "baseline": 133.0
+      "baseline": 172.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-refresh-models/icon",
       "role": "icon",
       "rect": [
         882.34,
-        117.0,
+        156.0,
         16.0,
         16.0
       ],
@@ -10025,7 +10286,7 @@
       "role": "button",
       "rect": [
         902.34,
-        115.0,
+        154.0,
         20.0,
         20.0
       ],
@@ -10045,14 +10306,14 @@
       "label": "New session",
       "help": "New session",
       "description": "New session",
-      "baseline": 133.0
+      "baseline": 172.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-new-session/icon",
       "role": "icon",
       "rect": [
         904.34,
-        117.0,
+        156.0,
         16.0,
         16.0
       ],
@@ -10076,7 +10337,7 @@
       "role": "button",
       "rect": [
         924.34,
-        115.0,
+        154.0,
         20.0,
         20.0
       ],
@@ -10096,14 +10357,14 @@
       "label": "Collapse agent dock (Cmd+J)",
       "help": "Collapse agent dock (Cmd+J)",
       "description": "Collapse agent dock (Cmd+J)",
-      "baseline": 133.0
+      "baseline": 172.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-header/dock-collapse/icon",
       "role": "icon",
       "rect": [
         926.34,
-        117.0,
+        156.0,
         16.0,
         16.0
       ],
@@ -10127,7 +10388,7 @@
       "role": "group",
       "rect": [
         760.0,
-        149.0,
+        188.0,
         360.0,
         1.0
       ],
@@ -10149,7 +10410,7 @@
       "role": "group",
       "rect": [
         760.0,
-        150.0,
+        189.0,
         360.0,
         62.0
       ],
@@ -10166,14 +10427,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-options",
-      "baseline": 169.0
+      "baseline": 208.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-options/dock-model-picker",
       "role": "button",
       "rect": [
         770.0,
-        150.0,
+        189.0,
         205.17,
         24.0
       ],
@@ -10191,7 +10452,7 @@
       "fill": "#14171cff",
       "key": "dock-model-picker",
       "label": "Model · Claude Sonnet 4.5",
-      "baseline": 169.0,
+      "baseline": 208.0,
       "shadows": [
         {
           "x": 0.0,
@@ -10208,7 +10469,7 @@
       "role": "icon",
       "rect": [
         782.0,
-        155.0,
+        194.0,
         14.0,
         14.0
       ],
@@ -10231,7 +10492,7 @@
       "role": "text",
       "rect": [
         802.0,
-        152.0,
+        191.0,
         161.17,
         20.0
       ],
@@ -10262,10 +10523,10 @@
         161.17,
         20.0
       ],
-      "baseline": 167.0,
+      "baseline": 206.0,
       "inkBounds": [
         802.0,
-        152.0,
+        191.0,
         161.17,
         20.0
       ]
@@ -10275,7 +10536,7 @@
       "role": "group",
       "rect": [
         770.0,
-        180.0,
+        219.0,
         145.27,
         24.0
       ],
@@ -10292,14 +10553,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-option-menu-thought_level-trigger",
-      "baseline": 197.0
+      "baseline": 236.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-options/dock-option-menu-thought_level-trigger/dock-option-trigger-thought_level",
       "role": "button",
       "rect": [
         770.0,
-        180.0,
+        219.0,
         145.27,
         24.0
       ],
@@ -10318,7 +10579,7 @@
       "key": "dock-option-trigger-thought_level",
       "label": "Thinking: Medium ▾",
       "expanded": false,
-      "baseline": 197.0,
+      "baseline": 236.0,
       "shadows": [
         {
           "x": 0.0,
@@ -10335,7 +10596,7 @@
       "role": "text",
       "rect": [
         782.0,
-        182.0,
+        221.0,
         121.27,
         20.0
       ],
@@ -10366,10 +10627,10 @@
         121.27,
         20.0
       ],
-      "baseline": 197.0,
+      "baseline": 236.0,
       "inkBounds": [
         782.0,
-        182.0,
+        221.0,
         121.26,
         20.0
       ]
@@ -10379,7 +10640,7 @@
       "role": "button",
       "rect": [
         921.27,
-        180.0,
+        219.0,
         118.3,
         24.0
       ],
@@ -10397,14 +10658,14 @@
       "fill": "#00000000",
       "key": "dock-option-fast_mode",
       "label": "Fast mode: Off",
-      "baseline": 197.0
+      "baseline": 236.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-options/dock-option-fast_mode/label",
       "role": "text",
       "rect": [
         933.27,
-        182.0,
+        221.0,
         94.3,
         20.0
       ],
@@ -10435,10 +10696,10 @@
         94.3,
         20.0
       ],
-      "baseline": 197.0,
+      "baseline": 236.0,
       "inkBounds": [
         933.27,
-        182.0,
+        221.0,
         94.29,
         20.0
       ]
@@ -10448,9 +10709,9 @@
       "role": "group",
       "rect": [
         760.0,
-        212.0,
+        251.0,
         360.0,
-        359.0
+        320.0
       ],
       "opacity": 1.0,
       "layerOpacity": 1.0,
@@ -10465,7 +10726,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-chat",
-      "baseline": 249.0,
+      "baseline": 288.0,
       "clips": true
     },
     {
@@ -10473,7 +10734,7 @@
       "role": "group",
       "rect": [
         772.0,
-        224.0,
+        263.0,
         336.0,
         62.0
       ],
@@ -10490,14 +10751,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-user-row-0",
-      "baseline": 249.0
+      "baseline": 288.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-user-row-0/chat-user-0",
       "role": "group",
       "rect": [
         820.0,
-        224.0,
+        263.0,
         288.0,
         62.0
       ],
@@ -10515,14 +10776,14 @@
       "fill": "#3a2118ff",
       "key": "chat-user-0",
       "borderColor": "#f2633a47",
-      "baseline": 249.0
+      "baseline": 288.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-user-row-0/chat-user-0/chat-user-text-0",
       "role": "text",
       "rect": [
         830.0,
-        234.0,
+        273.0,
         268.0,
         42.0
       ],
@@ -10553,10 +10814,10 @@
         233.0,
         42.0
       ],
-      "baseline": 249.0,
+      "baseline": 288.0,
       "inkBounds": [
         830.0,
-        234.0,
+        273.0,
         235.79,
         42.0
       ]
@@ -10566,7 +10827,7 @@
       "role": "group",
       "rect": [
         772.0,
-        298.0,
+        337.0,
         336.0,
         35.0
       ],
@@ -10583,14 +10844,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-thought-1",
-      "baseline": 312.0
+      "baseline": 351.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-thought-1/chat-thought-toggle-1",
       "role": "button",
       "rect": [
         772.0,
-        298.0,
+        337.0,
         336.0,
         16.0
       ],
@@ -10608,14 +10869,14 @@
       "fill": "#00000000",
       "key": "chat-thought-toggle-1",
       "label": "Show thinking",
-      "baseline": 312.0
+      "baseline": 351.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-thought-1/chat-thought-toggle-1/#0",
       "role": "icon",
       "rect": [
         772.0,
-        300.0,
+        339.0,
         12.0,
         12.0
       ],
@@ -10638,7 +10899,7 @@
       "role": "text",
       "rect": [
         790.0,
-        298.0,
+        337.0,
         45.7,
         16.0
       ],
@@ -10668,10 +10929,10 @@
         45.7,
         16.0
       ],
-      "baseline": 310.0,
+      "baseline": 349.0,
       "inkBounds": [
         790.0,
-        298.0,
+        337.0,
         45.7,
         16.0
       ]
@@ -10681,7 +10942,7 @@
       "role": "text",
       "rect": [
         772.0,
-        318.0,
+        357.0,
         336.0,
         15.0
       ],
@@ -10712,10 +10973,10 @@
         213.53,
         15.0
       ],
-      "baseline": 329.0,
+      "baseline": 368.0,
       "inkBounds": [
         772.0,
-        318.0,
+        357.0,
         213.53,
         15.0
       ]
@@ -10725,7 +10986,7 @@
       "role": "group",
       "rect": [
         772.0,
-        345.0,
+        384.0,
         336.0,
         61.8
       ],
@@ -10742,14 +11003,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-2",
-      "baseline": 356.0
+      "baseline": 395.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-assistant-2/#0",
       "role": "text",
       "rect": [
         772.0,
-        345.0,
+        384.0,
         336.0,
         14.0
       ],
@@ -10779,10 +11040,10 @@
         42.94,
         14.0
       ],
-      "baseline": 356.0,
+      "baseline": 395.0,
       "inkBounds": [
         772.0,
-        345.0,
+        384.0,
         42.93,
         14.0
       ]
@@ -10792,7 +11053,7 @@
       "role": "group",
       "rect": [
         772.0,
-        362.0,
+        401.0,
         336.0,
         44.8
       ],
@@ -10809,14 +11070,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-body-2",
-      "baseline": 378.0
+      "baseline": 417.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-assistant-2/chat-assistant-body-2/chat-assistant-md-2",
       "role": "group",
       "rect": [
         772.0,
-        362.0,
+        401.0,
         336.0,
         44.8
       ],
@@ -10833,14 +11094,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "chat-assistant-md-2",
-      "baseline": 378.0
+      "baseline": 417.0
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/chat-assistant-2/chat-assistant-body-2/chat-assistant-md-2/b0",
       "role": "text",
       "rect": [
         772.0,
-        362.0,
+        401.0,
         336.0,
         44.8
       ],
@@ -10871,10 +11132,10 @@
         327.61,
         44.8
       ],
-      "baseline": 378.0,
+      "baseline": 417.0,
       "inkBounds": [
         772.0,
-        362.0,
+        401.0,
         330.5,
         44.8
       ]
@@ -10884,7 +11145,7 @@
       "role": "group",
       "rect": [
         772.0,
-        418.8,
+        457.8,
         336.0,
         15.0
       ],
@@ -10901,14 +11162,14 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "dock-working",
-      "baseline": 429.3
+      "baseline": 468.3
     },
     {
       "path": "kit-root/root/shell-body/content-host/workspace/workspace-body/agent-dock/dock-chat/dock-working/#0",
       "role": "group",
       "rect": [
         772.0,
-        423.3,
+        462.3,
         6.0,
         6.0
       ],
@@ -10930,7 +11191,7 @@
       "role": "text",
       "rect": [
         785.0,
-        418.8,
+        457.8,
         89.16,
         15.0
       ],
@@ -10960,10 +11221,10 @@
         89.16,
         15.0
       ],
-      "baseline": 429.8,
+      "baseline": 468.8,
       "inkBounds": [
         785.0,
-        418.8,
+        457.8,
         89.15,
         15.0
       ]
@@ -11862,7 +12123,7 @@
                               14.0
                             ],
                             "key": "rail-version",
-                            "name": "v0.2.0",
+                            "name": "v0.3.0",
                             "role": "label"
                           }
                         ],
@@ -11910,13 +12171,108 @@
                           214.0,
                           44.0,
                           906.0,
-                          676.0
+                          38.0
+                        ],
+                        "children": [
+                          {
+                            "actions": [
+                              "scroll-up",
+                              "scroll-down",
+                              "set-scroll-offset"
+                            ],
+                            "bounds": [
+                              214.0,
+                              44.0,
+                              906.0,
+                              38.0
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  222.0,
+                                  48.0,
+                                  164.0,
+                                  30.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus",
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      222.0,
+                                      48.0,
+                                      136.0,
+                                      30.0
+                                    ],
+                                    "key": "tab-11111111-1111-4111-8111-111111111111",
+                                    "name": "Summer Launch Film, current tab, working",
+                                    "role": "tab"
+                                  },
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus",
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      358.0,
+                                      51.0,
+                                      24.0,
+                                      24.0
+                                    ],
+                                    "description": "Close tab",
+                                    "key": "tab-close-11111111-1111-4111-8111-111111111111",
+                                    "name": "Close Summer Launch Film",
+                                    "role": "button"
+                                  }
+                                ],
+                                "key": "tab-item-11111111-1111-4111-8111-111111111111",
+                                "role": "group"
+                              }
+                            ],
+                            "key": "tab-strip-scroll",
+                            "role": "scroll-view",
+                            "scroll": [
+                              0.0,
+                              0.0,
+                              0.0
+                            ],
+                            "states": [
+                              "clips"
+                            ]
+                          }
+                        ],
+                        "key": "tab-strip",
+                        "role": "group"
+                      },
+                      {
+                        "bounds": [
+                          214.0,
+                          82.0,
+                          906.0,
+                          1.0
+                        ],
+                        "key": "tab-strip-divider",
+                        "role": "group"
+                      },
+                      {
+                        "bounds": [
+                          214.0,
+                          83.0,
+                          906.0,
+                          637.0
                         ],
                         "children": [
                           {
                             "bounds": [
                               214.0,
-                              44.0,
+                              83.0,
                               906.0,
                               56.0
                             ],
@@ -11928,7 +12284,7 @@
                                 ],
                                 "bounds": [
                                   230.0,
-                                  62.0,
+                                  101.0,
                                   20.0,
                                   20.0
                                 ],
@@ -11940,7 +12296,7 @@
                               {
                                 "bounds": [
                                   260.0,
-                                  48.0,
+                                  87.0,
                                   245.4,
                                   22.0
                                 ],
@@ -11951,7 +12307,7 @@
                               {
                                 "bounds": [
                                   268.0,
-                                  76.5,
+                                  115.5,
                                   78.6,
                                   15.0
                                 ],
@@ -11961,7 +12317,7 @@
                               {
                                 "bounds": [
                                   368.6,
-                                  76.5,
+                                  115.5,
                                   30.7,
                                   15.0
                                 ],
@@ -11971,7 +12327,7 @@
                               {
                                 "bounds": [
                                   421.3,
-                                  76.5,
+                                  115.5,
                                   16.8,
                                   15.0
                                 ],
@@ -11985,7 +12341,7 @@
                                 ],
                                 "bounds": [
                                   515.4,
-                                  62.0,
+                                  101.0,
                                   20.0,
                                   20.0
                                 ],
@@ -12001,7 +12357,7 @@
                                 ],
                                 "bounds": [
                                   537.4,
-                                  62.0,
+                                  101.0,
                                   20.0,
                                   20.0
                                 ],
@@ -12017,7 +12373,7 @@
                                 ],
                                 "bounds": [
                                   559.4,
-                                  62.0,
+                                  101.0,
                                   20.0,
                                   20.0
                                 ],
@@ -12033,7 +12389,7 @@
                                 ],
                                 "bounds": [
                                   589.4,
-                                  60.0,
+                                  99.0,
                                   82.6,
                                   24.0
                                 ],
@@ -12048,7 +12404,7 @@
                                 ],
                                 "bounds": [
                                   682.0,
-                                  58.0,
+                                  97.0,
                                   65.3,
                                   28.0
                                 ],
@@ -12063,7 +12419,7 @@
                                 ],
                                 "bounds": [
                                   757.3,
-                                  58.0,
+                                  97.0,
                                   110.3,
                                   28.0
                                 ],
@@ -12078,7 +12434,7 @@
                                 ],
                                 "bounds": [
                                   877.5,
-                                  60.0,
+                                  99.0,
                                   118.0,
                                   24.0
                                 ],
@@ -12093,7 +12449,7 @@
                                 ],
                                 "bounds": [
                                   1005.5,
-                                  60.0,
+                                  99.0,
                                   98.5,
                                   24.0
                                 ],
@@ -12108,7 +12464,7 @@
                           {
                             "bounds": [
                               214.0,
-                              100.0,
+                              139.0,
                               906.0,
                               1.0
                             ],
@@ -12118,41 +12474,41 @@
                           {
                             "bounds": [
                               214.0,
-                              101.0,
+                              140.0,
                               906.0,
-                              619.0
+                              580.0
                             ],
                             "children": [
                               {
                                 "bounds": [
                                   214.0,
-                                  101.0,
+                                  140.0,
                                   540.0,
-                                  619.0
+                                  580.0
                                 ],
                                 "children": [
                                   {
                                     "bounds": [
                                       214.0,
-                                      101.0,
+                                      140.0,
                                       540.0,
-                                      331.0
+                                      292.0
                                     ],
                                     "children": [
                                       {
                                         "bounds": [
                                           230.0,
-                                          113.0,
+                                          152.0,
                                           508.0,
-                                          311.0
+                                          272.0
                                         ],
                                         "children": [
                                           {
                                             "bounds": [
                                               230.0,
-                                              113.0,
+                                              152.0,
                                               508.0,
-                                              311.0
+                                              272.0
                                             ],
                                             "key": "workspace-video",
                                             "role": "image"
@@ -13216,17 +13572,17 @@
                                 ],
                                 "bounds": [
                                   754.0,
-                                  101.0,
+                                  140.0,
                                   6.0,
-                                  619.0
+                                  580.0
                                 ],
                                 "children": [
                                   {
                                     "bounds": [
                                       754.0,
-                                      101.0,
+                                      140.0,
                                       1.0,
-                                      619.0
+                                      580.0
                                     ],
                                     "key": "agent-dock-divider",
                                     "role": "group"
@@ -13239,15 +13595,15 @@
                               {
                                 "bounds": [
                                   760.0,
-                                  101.0,
+                                  140.0,
                                   360.0,
-                                  619.0
+                                  580.0
                                 ],
                                 "children": [
                                   {
                                     "bounds": [
                                       760.0,
-                                      101.0,
+                                      140.0,
                                       360.0,
                                       48.0
                                     ],
@@ -13255,7 +13611,7 @@
                                       {
                                         "bounds": [
                                           770.0,
-                                          110.0,
+                                          149.0,
                                           108.3,
                                           30.0
                                         ],
@@ -13268,7 +13624,7 @@
                                             ],
                                             "bounds": [
                                               770.0,
-                                              110.0,
+                                              149.0,
                                               108.3,
                                               30.0
                                             ],
@@ -13291,7 +13647,7 @@
                                         ],
                                         "bounds": [
                                           880.3,
-                                          115.0,
+                                          154.0,
                                           20.0,
                                           20.0
                                         ],
@@ -13307,7 +13663,7 @@
                                         ],
                                         "bounds": [
                                           902.3,
-                                          115.0,
+                                          154.0,
                                           20.0,
                                           20.0
                                         ],
@@ -13323,7 +13679,7 @@
                                         ],
                                         "bounds": [
                                           924.3,
-                                          115.0,
+                                          154.0,
                                           20.0,
                                           20.0
                                         ],
@@ -13339,7 +13695,7 @@
                                   {
                                     "bounds": [
                                       760.0,
-                                      150.0,
+                                      189.0,
                                       360.0,
                                       62.0
                                     ],
@@ -13351,7 +13707,7 @@
                                         ],
                                         "bounds": [
                                           770.0,
-                                          150.0,
+                                          189.0,
                                           205.2,
                                           24.0
                                         ],
@@ -13362,7 +13718,7 @@
                                       {
                                         "bounds": [
                                           770.0,
-                                          180.0,
+                                          219.0,
                                           145.3,
                                           24.0
                                         ],
@@ -13375,7 +13731,7 @@
                                             ],
                                             "bounds": [
                                               770.0,
-                                              180.0,
+                                              219.0,
                                               145.3,
                                               24.0
                                             ],
@@ -13398,7 +13754,7 @@
                                         ],
                                         "bounds": [
                                           921.3,
-                                          180.0,
+                                          219.0,
                                           118.3,
                                           24.0
                                         ],
@@ -13418,9 +13774,9 @@
                                     ],
                                     "bounds": [
                                       760.0,
-                                      212.0,
+                                      251.0,
                                       360.0,
-                                      359.0
+                                      320.0
                                     ],
                                     "children": [
                                       {
@@ -13429,7 +13785,7 @@
                                         ],
                                         "bounds": [
                                           772.0,
-                                          224.0,
+                                          263.0,
                                           336.0,
                                           62.0
                                         ],
@@ -13440,7 +13796,7 @@
                                             ],
                                             "bounds": [
                                               820.0,
-                                              224.0,
+                                              263.0,
                                               288.0,
                                               62.0
                                             ],
@@ -13451,7 +13807,7 @@
                                                 ],
                                                 "bounds": [
                                                   830.0,
-                                                  234.0,
+                                                  273.0,
                                                   268.0,
                                                   42.0
                                                 ],
@@ -13473,7 +13829,7 @@
                                         ],
                                         "bounds": [
                                           772.0,
-                                          298.0,
+                                          337.0,
                                           336.0,
                                           35.0
                                         ],
@@ -13486,7 +13842,7 @@
                                             ],
                                             "bounds": [
                                               772.0,
-                                              298.0,
+                                              337.0,
                                               336.0,
                                               16.0
                                             ],
@@ -13500,7 +13856,7 @@
                                             ],
                                             "bounds": [
                                               772.0,
-                                              318.0,
+                                              357.0,
                                               336.0,
                                               15.0
                                             ],
@@ -13518,7 +13874,7 @@
                                         ],
                                         "bounds": [
                                           772.0,
-                                          345.0,
+                                          384.0,
                                           336.0,
                                           61.8
                                         ],
@@ -13529,7 +13885,7 @@
                                             ],
                                             "bounds": [
                                               772.0,
-                                              345.0,
+                                              384.0,
                                               336.0,
                                               14.0
                                             ],
@@ -13542,7 +13898,7 @@
                                             ],
                                             "bounds": [
                                               772.0,
-                                              362.0,
+                                              401.0,
                                               336.0,
                                               44.8
                                             ],
@@ -13553,7 +13909,7 @@
                                                 ],
                                                 "bounds": [
                                                   772.0,
-                                                  362.0,
+                                                  401.0,
                                                   336.0,
                                                   44.8
                                                 ],
@@ -13564,7 +13920,7 @@
                                                     ],
                                                     "bounds": [
                                                       772.0,
-                                                      362.0,
+                                                      401.0,
                                                       336.0,
                                                       44.8
                                                     ],
@@ -13590,7 +13946,7 @@
                                         ],
                                         "bounds": [
                                           772.0,
-                                          418.8,
+                                          457.8,
                                           336.0,
                                           15.0
                                         ],
@@ -13601,7 +13957,7 @@
                                             ],
                                             "bounds": [
                                               785.0,
-                                              418.8,
+                                              457.8,
                                               89.2,
                                               15.0
                                             ],

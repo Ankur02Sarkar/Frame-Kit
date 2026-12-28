@@ -215,6 +215,9 @@ pub struct LivePreviewUi {
     pub frame_seq: u64,
     pub inflight: Option<u64>,
     pub next_seq: u64,
+    /// Incremented on every live.open so stale open/seek responses from an earlier
+    /// session (e.g. after a tab switch) are ignored.
+    pub open_nonce: u64,
     pub queued_time: Option<f64>,
     pub last_applied_time: Option<f64>,
     pub last_capture_ms: f64,
@@ -253,6 +256,7 @@ impl LivePreviewUi {
             frame_seq: 0,
             inflight: None,
             next_seq: 1,
+            open_nonce: 0,
             queued_time: None,
             last_applied_time: None,
             last_capture_ms: 0.0,
@@ -300,6 +304,12 @@ impl LivePreviewUi {
         self.failures = 0;
         Some(true)
     }
+}
+
+/// Prefixes a project-scoped media-host request tag so responses route back to the
+/// originating tab even when another tab is visible.
+pub fn scoped_media_tag(project_id: &str, inner: impl AsRef<str>) -> String {
+    format!("tab:{project_id}:{}", inner.as_ref())
 }
 
 /// Largest live frame edge captured over loopback (JPEG). Keeps CDP capture/decode quick.
@@ -921,6 +931,7 @@ impl AppState {
 
     pub fn enter_workspace(&mut self) {
         self.leave_workspace();
+        self.ensure_tab_for_active_project();
         let Some(summary) = self.selected.clone() else {
             return;
         };
@@ -1046,7 +1057,67 @@ impl AppState {
         }
     }
 
+    /// Pauses active playback and closes the live preview session when a tab goes
+    /// to the background. The watcher, player and agent session stay alive.
+    pub fn suspend_for_tab_switch(&mut self) {
+        self.pause_playback();
+        self.audio_stop_preview();
+        if self.workspace.as_ref().is_some_and(|ws| ws.live.enabled) {
+            self.live_send_close();
+            if let Some(ws) = &mut self.workspace {
+                ws.live.enabled = false;
+                ws.live.phase = LivePhase::Off;
+                ws.live.session_id = None;
+                ws.live.inflight = None;
+                ws.live.queued_time = None;
+                ws.live.pending_frame = None;
+                ws.live.playing = false;
+                ws.live.reload_pending = false;
+                ws.live.frame = None;
+                ws.live.frame_time = None;
+                ws.live.frame_seq = 0;
+            }
+        }
+    }
+
+    /// Resumes the active tab after it was packed: refreshes live preview from the
+    /// global setting and reopens the single media-host live session for this project.
+    pub fn resume_after_tab_switch(&mut self) {
+        self.pause_playback();
+        let enabled = self.settings.live_preview;
+        let engine_ready = self.engine_ready();
+        let mut start = false;
+        if let Some(ws) = &mut self.workspace {
+            ws.live.enabled = enabled;
+            if enabled && engine_ready {
+                ws.live.phase = LivePhase::Opening;
+                ws.live.fallback_reason = None;
+                ws.live.failures = 0;
+                ws.live.frame = None;
+                ws.live.frame_time = None;
+                ws.live.frame_seq = 0;
+                ws.live.pending_frame = None;
+                ws.live.inflight = None;
+                ws.live.queued_time = Some(ws.current_time());
+                ws.live.reload_pending = false;
+                start = true;
+            } else if !enabled {
+                ws.live.phase = LivePhase::Off;
+                ws.live.fallback_reason = None;
+                ws.live.info_open = false;
+            }
+        }
+        if start {
+            self.live_start_open(true);
+        }
+    }
+
     pub fn leave_workspace(&mut self) {
+        let leaving_project = self
+            .workspace
+            .as_ref()
+            .map(|ws| ws.project_id.clone())
+            .or_else(|| self.selected.as_ref().map(|p| p.id().to_string()));
         self.agent_leave_project();
         self.timeline_reset_project_state();
         self.audio_stop_preview();
@@ -1080,7 +1151,19 @@ impl AppState {
             }
             ws.player.take();
         }
-        self.queue = framekit_core::render_queue::RenderQueue::new();
+        // Drop only this project's queue work; background tabs keep their jobs.
+        let mut next_actions = Vec::new();
+        if let Some(project_id) = leaving_project {
+            for action in self.queue.cancel_project(&project_id) {
+                match action {
+                    QueueAction::Cancel { job_id } => {
+                        next_actions.extend(self.queue.on_cancelled(job_id));
+                    }
+                    other => next_actions.push(other),
+                }
+            }
+        }
+        self.dispatch_queue_actions(next_actions);
     }
 
     pub fn handle_project_changed_paths(&mut self, paths: Vec<PathBuf>) {
@@ -1090,9 +1173,16 @@ impl AppState {
         let Some(mut ws) = self.workspace.take() else {
             return;
         };
+        let canonical_project = std::fs::canonicalize(&ws.project_dir).ok();
         let mut changed: Vec<String> = paths
             .iter()
-            .filter_map(|path| path.strip_prefix(&ws.project_dir).ok())
+            .filter_map(|path| {
+                path.strip_prefix(&ws.project_dir).ok().or_else(|| {
+                    canonical_project
+                        .as_ref()
+                        .and_then(|dir| path.strip_prefix(dir).ok())
+                })
+            })
             .map(|relative| relative.to_string_lossy().replace('\\', "/"))
             .filter(|relative| !relative.is_empty())
             .collect();
@@ -1165,10 +1255,11 @@ impl AppState {
             return;
         };
         let params = json!({ "projectDir": ws.project_dir });
+        let tag = scoped_media_tag(&ws.project_id, "lint");
         ws.issues.status = IssueStatus::Checking;
         ws.issues.error = None;
         let sent = match self.ensure_media() {
-            Ok(client) => client.send("lint", "project.lint", params),
+            Ok(client) => client.send(tag, "project.lint", params),
             Err(error) => {
                 if let Some(ws) = &mut self.workspace {
                     ws.issues.status = IssueStatus::Error;
@@ -1199,10 +1290,11 @@ impl AppState {
             return;
         }
         let params = json!({ "projectDir": ws.project_dir });
+        let tag = scoped_media_tag(&ws.project_id, "check");
         ws.issues.check.running = true;
         ws.issues.check.error = None;
         let sent = match self.ensure_media() {
-            Ok(client) => client.send("check", "project.check", params),
+            Ok(client) => client.send(tag, "project.check", params),
             Err(error) => {
                 if let Some(ws) = &mut self.workspace {
                     ws.issues.check.running = false;
@@ -1247,22 +1339,42 @@ impl AppState {
     // Queue dispatch and background events
     // -----------------------------------------------------------------------
 
+    fn queue_host_job(&self, job_id: u64) -> Option<String> {
+        let lookup = |ws: &WorkspaceState| -> Option<String> {
+            ws.active_preview
+                .as_ref()
+                .filter(|job| job.queue_job_id == job_id)
+                .map(|job| job.host_job_id.clone())
+                .or_else(|| {
+                    ws.active_export
+                        .as_ref()
+                        .filter(|job| job.queue_job_id == job_id)
+                        .map(|job| job.host_job_id.clone())
+                })
+        };
+        if let Some(ws) = &self.workspace
+            && let Some(host) = lookup(ws)
+        {
+            return Some(host);
+        }
+        for tab in &self.tabs {
+            if let Some(ws) = tab
+                .state
+                .as_ref()
+                .and_then(|state| state.workspace.as_ref())
+                && let Some(host) = lookup(ws)
+            {
+                return Some(host);
+            }
+        }
+        None
+    }
+
     pub fn dispatch_queue_actions(&mut self, actions: Vec<QueueAction>) {
         for action in actions {
             match action {
                 QueueAction::Cancel { job_id } => {
-                    let host_job = self.workspace.as_ref().and_then(|ws| {
-                        ws.active_preview
-                            .as_ref()
-                            .filter(|job| job.queue_job_id == job_id)
-                            .map(|job| job.host_job_id.clone())
-                            .or_else(|| {
-                                ws.active_export
-                                    .as_ref()
-                                    .filter(|job| job.queue_job_id == job_id)
-                                    .map(|job| job.host_job_id.clone())
-                            })
-                    });
+                    let host_job = self.queue_host_job(job_id);
                     let sent = if let (Some(host_job), Ok(client)) = (host_job, self.ensure_media())
                     {
                         client.send(
@@ -1284,6 +1396,20 @@ impl AppState {
     }
 
     fn start_queue_job(&mut self, job: QueueJob) {
+        let project_id = job.spec.project_id.clone();
+        let job_for_context = job.clone();
+        let handled = self
+            .with_tab_context(&project_id, move |state| {
+                state.start_queue_job_in_context(job_for_context);
+            })
+            .is_some();
+        if !handled {
+            let next = self.queue.on_finished(job.id);
+            self.dispatch_queue_actions(next);
+        }
+    }
+
+    fn start_queue_job_in_context(&mut self, job: QueueJob) {
         match job.kind {
             RenderKind::Preview => {
                 let Some(mut ws) = self.workspace.take() else {
@@ -1316,11 +1442,14 @@ impl AppState {
                 });
                 let project_dir = ws.project_dir.clone();
                 let fps = ws.project_fps;
+                let project_id = ws.project_id.clone();
                 self.workspace = Some(ws);
                 let sent = match self.ensure_media() {
-                    Ok(client) => {
-                        client.send(format!("preview:{}", job.id), "preview.render", params)
-                    }
+                    Ok(client) => client.send(
+                        scoped_media_tag(&project_id, format!("preview:{}", job.id)),
+                        "preview.render",
+                        params,
+                    ),
                     Err(_) => false,
                 };
                 if !sent {
@@ -1339,12 +1468,16 @@ impl AppState {
                     return;
                 };
                 let host_job_id = format!("export-{}", job.id);
-                let project_dir = self
+                let Some(project_dir) = self
                     .workspace
                     .as_ref()
                     .map(|ws| ws.project_dir.clone())
                     .or_else(|| self.selected.as_ref().map(|summary| summary.dir.clone()))
-                    .unwrap_or_default();
+                else {
+                    let next = self.queue.on_finished(job.id);
+                    self.dispatch_queue_actions(next);
+                    return;
+                };
                 let params = json!({
                     "jobId": host_job_id,
                     "projectDir": project_dir,
@@ -1366,9 +1499,11 @@ impl AppState {
                     ws.export.last_output = None;
                 }
                 let sent = match self.ensure_media() {
-                    Ok(client) => {
-                        client.send(format!("export:{}", job.id), "export.render", params)
-                    }
+                    Ok(client) => client.send(
+                        scoped_media_tag(&job.spec.project_id, format!("export:{}", job.id)),
+                        "export.render",
+                        params,
+                    ),
                     Err(error) => {
                         self.finish_export_error(job.id, error);
                         return;
@@ -1549,8 +1684,14 @@ impl AppState {
             return;
         }
         let clock = self.clock;
-        let params = match self.workspace.as_ref() {
-            Some(ws) if ws.live.enabled => {
+        let Some((params, project_id, nonce)) = self.workspace.as_mut().and_then(|ws| {
+            if !ws.live.enabled {
+                return None;
+            }
+            ws.live.open_nonce = ws.live.open_nonce.wrapping_add(1);
+            let nonce = ws.live.open_nonce;
+            let project_id = ws.project_id.clone();
+            Some((
                 json!({
                     "projectDir": ws.project_dir,
                     "width": ws.live.output_width,
@@ -1559,9 +1700,12 @@ impl AppState {
                     "compositionHeight": ws.live.composition_height,
                     "fps": ws.project_fps,
                     "duration": ws.duration.max(ws.timeline_duration()),
-                })
-            }
-            _ => return,
+                }),
+                project_id,
+                nonce,
+            ))
+        }) else {
+            return;
         };
         if let Some(ws) = &mut self.workspace {
             if !ws.live.enabled {
@@ -1584,7 +1728,8 @@ impl AppState {
         }
         match self.ensure_media() {
             Ok(client) => {
-                if !client.send("live:open", "live.open", params) {
+                let tag = format!("live:open:{project_id}:{nonce}");
+                if !client.send(tag, "live.open", params) {
                     self.live_fallback("The media engine is not available.".into());
                 }
             }
@@ -1643,12 +1788,12 @@ impl AppState {
             ws.live.next_seq += 1;
             ws.live.inflight = Some(seq);
             ws.live.queued_time = None;
-            (seq, time)
+            (ws.project_id.clone(), ws.live.open_nonce, seq, time)
         };
-        let (seq, time) = send;
+        let (project_id, nonce, seq, time) = send;
         match self.ensure_media() {
             Ok(client) => {
-                let tag = format!("live:seek:{seq}");
+                let tag = format!("live:seek:{project_id}:{nonce}:{seq}");
                 if !client.send(tag, "live.seek", json!({ "time": time })) {
                     self.live_fallback("The media engine is not available.".into());
                 }
@@ -1840,121 +1985,33 @@ impl AppState {
     pub fn handle_background_event(&mut self, event: BackgroundEvent) -> bool {
         match event {
             BackgroundEvent::MediaResponse { tag, result } => {
-                if tag == "lint" {
-                    if let Some(ws) = &mut self.workspace {
-                        match result {
-                            Ok(value) => {
-                                ws.issues.findings = parse_issue_findings(&value, &ws.project_dir);
-                                ws.issues.status = IssueStatus::Ready;
-                                ws.issues.error = None;
-                            }
-                            Err(error) => {
-                                ws.issues.status = IssueStatus::Error;
-                                ws.issues.error = Some(issue_error_message(&error));
-                            }
-                        }
-                    }
-                } else if tag == "check" {
-                    if let Some(ws) = &mut self.workspace {
-                        ws.issues.check.running = false;
-                        match result {
-                            Ok(value) => {
-                                let findings = parse_issue_findings(&value, &ws.project_dir);
-                                let errors = findings
-                                    .iter()
-                                    .filter(|finding| finding.severity == "error")
-                                    .count();
-                                let warnings = findings
-                                    .iter()
-                                    .filter(|finding| finding.severity == "warning")
-                                    .count();
-                                ws.issues.check.ok = Some(
-                                    errors == 0
-                                        && value.get("ok").and_then(Value::as_bool).unwrap_or(true),
-                                );
-                                ws.issues.check.findings = findings;
-                                ws.issues.check.summary =
-                                    Some(format!("{errors} errors · {warnings} warnings"));
-                                ws.issues.check.error = None;
-                            }
-                            Err(error) => {
-                                ws.issues.check.error = Some(issue_error_message(&error));
-                            }
-                        }
-                    }
-                } else if tag.starts_with("preview:") {
-                    let job_id = tag
-                        .trim_start_matches("preview:")
-                        .parse::<u64>()
-                        .unwrap_or(0);
-                    self.handle_preview_result(job_id, result);
-                } else if tag.starts_with("export:") {
-                    let job_id = tag
-                        .trim_start_matches("export:")
-                        .parse::<u64>()
-                        .unwrap_or(0);
-                    self.handle_export_result(job_id, result);
-                } else if let Some(src) = tag.strip_prefix("waveform:") {
-                    match result {
-                        Ok(value) => {
-                            if let Some(bins) = value.get("bins").and_then(Value::as_array) {
-                                let values: Vec<f32> = bins
-                                    .iter()
-                                    .filter_map(Value::as_f64)
-                                    .map(|value| value as f32)
-                                    .collect();
-                                let duration =
-                                    value.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
-                                if let Some(ws) = &mut self.workspace {
-                                    ws.waveforms.insert(
-                                        src.to_string(),
-                                        crate::workspace::WaveformData {
-                                            bins: values,
-                                            duration,
-                                        },
-                                    );
-                                }
-                                self.audio.waveform_errors.remove(src);
-                            }
-                        }
-                        Err(error) => {
-                            self.audio.waveform_errors.insert(
-                                src.to_string(),
-                                crate::desktop_integration::user_facing_error(&error.message),
-                            );
-                        }
-                    }
-                } else if let Some(src) = tag.strip_prefix("media-probe:") {
-                    let mapped = match result {
-                        Ok(value) => Ok(value),
-                        Err(error) => Err(crate::desktop_integration::user_facing_error(
-                            &error.message,
-                        )),
-                    };
-                    self.handle_media_probe_result(src, mapped);
-                } else if let Some(file) = tag.strip_prefix("audio-probe:") {
-                    let mapped = match result {
-                        Ok(value) => Ok(value),
-                        Err(error) => Err(crate::desktop_integration::user_facing_error(
-                            &error.message,
-                        )),
-                    };
-                    self.handle_audio_probe_result(file, mapped);
-                } else if tag == "live:open" {
-                    self.live_handle_open(result);
-                } else if let Some(seq) = tag
-                    .strip_prefix("live:seek:")
-                    .and_then(|raw| raw.parse::<u64>().ok())
+                if let Some(rest) = tag.strip_prefix("tab:")
+                    && let Some((project_id, inner)) = rest.split_once(':')
                 {
-                    self.live_handle_seek(seq, result);
+                    let project_id = project_id.to_string();
+                    let inner = inner.to_string();
+                    let orphan_job = inner
+                        .strip_prefix("preview:")
+                        .or_else(|| inner.strip_prefix("export:"))
+                        .and_then(|raw| raw.parse::<u64>().ok());
+                    let routed = self.with_tab_context(&project_id, move |state| {
+                        state.handle_media_response(inner, result);
+                    });
+                    if routed.is_none()
+                        && let Some(job_id) = orphan_job
+                    {
+                        let next = self.queue.on_finished(job_id);
+                        self.dispatch_queue_actions(next);
+                    }
+                    return true;
                 }
+                self.handle_media_response(tag, result);
                 true
             }
             BackgroundEvent::RenderProgress {
                 host_job_id,
                 phase,
                 pct,
-                ..
             } => {
                 let mut matched = false;
                 if let Some(ws) = &mut self.workspace {
@@ -1978,6 +2035,40 @@ impl AppState {
                             ws.export.pct = pct;
                         }
                         matched = true;
+                    }
+                }
+                if !matched {
+                    for tab in &mut self.tabs {
+                        let Some(ws) = tab
+                            .state
+                            .as_mut()
+                            .and_then(|state| state.workspace.as_mut())
+                        else {
+                            continue;
+                        };
+                        if ws
+                            .active_preview
+                            .as_ref()
+                            .is_some_and(|job| job.host_job_id == host_job_id)
+                        {
+                            ws.render_phase = phase_label(&phase);
+                            if let Some(pct) = pct {
+                                ws.render_pct = pct;
+                            }
+                            matched = true;
+                            break;
+                        } else if ws
+                            .active_export
+                            .as_ref()
+                            .is_some_and(|job| job.host_job_id == host_job_id)
+                        {
+                            ws.export.phase = phase_label(&phase);
+                            if let Some(pct) = pct {
+                                ws.export.pct = pct;
+                            }
+                            matched = true;
+                            break;
+                        }
                     }
                 }
                 matched
@@ -2159,40 +2250,178 @@ impl AppState {
                     ws.live.pending_frame = None;
                     ws.live.frame = None;
                 }
-                let active_preview = self
-                    .workspace
-                    .as_ref()
-                    .and_then(|ws| ws.active_preview.as_ref().map(|job| job.queue_job_id));
-                if let Some(job_id) = active_preview {
-                    self.finish_preview_error(
-                        job_id,
-                        format!("The media engine stopped: {message}"),
-                        self.workspace
-                            .as_ref()
-                            .map(|ws| ws.project_dir.clone())
-                            .unwrap_or_default(),
-                        self.workspace
-                            .as_ref()
-                            .map(|ws| ws.project_fps)
-                            .unwrap_or(30),
-                    );
-                    true
-                } else {
-                    let active_export = self
-                        .workspace
+                let mut jobs: Vec<(String, Option<u64>, Option<u64>)> = Vec::new();
+                let mut collect = |project_id: String, ws: &WorkspaceState| {
+                    let preview = ws.active_preview.as_ref().map(|job| job.queue_job_id);
+                    let export = ws.active_export.as_ref().map(|job| job.queue_job_id);
+                    if preview.is_some() || export.is_some() {
+                        jobs.push((project_id, preview, export));
+                    }
+                };
+                if let Some(ws) = &self.workspace {
+                    collect(ws.project_id.clone(), ws);
+                }
+                for tab in &self.tabs {
+                    if let Some(ws) = tab
+                        .state
                         .as_ref()
-                        .and_then(|ws| ws.active_export.as_ref().map(|job| job.queue_job_id));
-                    if let Some(job_id) = active_export {
-                        self.finish_export_error(job_id, message);
-                        true
-                    } else {
-                        false
+                        .and_then(|state| state.workspace.as_ref())
+                    {
+                        collect(ws.project_id.clone(), ws);
                     }
                 }
+                let error = format!("The media engine stopped: {message}");
+                let mut handled = false;
+                for (project_id, preview, export) in jobs {
+                    if let Some(job_id) = preview {
+                        let error = error.clone();
+                        let _ = self.with_tab_context(&project_id, move |state| {
+                            state.finish_preview_error(job_id, error, PathBuf::new(), 30);
+                        });
+                        handled = true;
+                    } else if let Some(job_id) = export {
+                        let error = error.clone();
+                        let _ = self.with_tab_context(&project_id, move |state| {
+                            state.finish_export_error(job_id, error);
+                        });
+                        handled = true;
+                    }
+                }
+                handled
             }
             BackgroundEvent::MediaHostUnavailable { message } => {
                 self.push_toast(ToastKind::Error, "Media engine unavailable", Some(message));
                 true
+            }
+        }
+    }
+
+    fn handle_media_response(
+        &mut self,
+        tag: String,
+        result: Result<Value, framekit_core::bridge::RpcError>,
+    ) {
+        if tag == "lint" {
+            if let Some(ws) = &mut self.workspace {
+                match result {
+                    Ok(value) => {
+                        ws.issues.findings = parse_issue_findings(&value, &ws.project_dir);
+                        ws.issues.status = IssueStatus::Ready;
+                        ws.issues.error = None;
+                    }
+                    Err(error) => {
+                        ws.issues.status = IssueStatus::Error;
+                        ws.issues.error = Some(issue_error_message(&error));
+                    }
+                }
+            }
+        } else if tag == "check" {
+            if let Some(ws) = &mut self.workspace {
+                ws.issues.check.running = false;
+                match result {
+                    Ok(value) => {
+                        let findings = parse_issue_findings(&value, &ws.project_dir);
+                        let errors = findings
+                            .iter()
+                            .filter(|finding| finding.severity == "error")
+                            .count();
+                        let warnings = findings
+                            .iter()
+                            .filter(|finding| finding.severity == "warning")
+                            .count();
+                        ws.issues.check.ok = Some(
+                            errors == 0 && value.get("ok").and_then(Value::as_bool).unwrap_or(true),
+                        );
+                        ws.issues.check.findings = findings;
+                        ws.issues.check.summary =
+                            Some(format!("{errors} errors · {warnings} warnings"));
+                        ws.issues.check.error = None;
+                    }
+                    Err(error) => {
+                        ws.issues.check.error = Some(issue_error_message(&error));
+                    }
+                }
+            }
+        } else if tag.starts_with("preview:") {
+            let job_id = tag
+                .trim_start_matches("preview:")
+                .parse::<u64>()
+                .unwrap_or(0);
+            self.handle_preview_result(job_id, result);
+        } else if tag.starts_with("export:") {
+            let job_id = tag
+                .trim_start_matches("export:")
+                .parse::<u64>()
+                .unwrap_or(0);
+            self.handle_export_result(job_id, result);
+        } else if let Some(src) = tag.strip_prefix("waveform:") {
+            match result {
+                Ok(value) => {
+                    if let Some(bins) = value.get("bins").and_then(Value::as_array) {
+                        let values: Vec<f32> = bins
+                            .iter()
+                            .filter_map(Value::as_f64)
+                            .map(|value| value as f32)
+                            .collect();
+                        let duration = value.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
+                        if let Some(ws) = &mut self.workspace {
+                            ws.waveforms.insert(
+                                src.to_string(),
+                                crate::workspace::WaveformData {
+                                    bins: values,
+                                    duration,
+                                },
+                            );
+                        }
+                        self.audio.waveform_errors.remove(src);
+                    }
+                }
+                Err(error) => {
+                    self.audio.waveform_errors.insert(
+                        src.to_string(),
+                        crate::desktop_integration::user_facing_error(&error.message),
+                    );
+                }
+            }
+        } else if let Some(src) = tag.strip_prefix("media-probe:") {
+            let mapped = match result {
+                Ok(value) => Ok(value),
+                Err(error) => Err(crate::desktop_integration::user_facing_error(
+                    &error.message,
+                )),
+            };
+            self.handle_media_probe_result(src, mapped);
+        } else if let Some(file) = tag.strip_prefix("audio-probe:") {
+            let mapped = match result {
+                Ok(value) => Ok(value),
+                Err(error) => Err(crate::desktop_integration::user_facing_error(
+                    &error.message,
+                )),
+            };
+            self.handle_audio_probe_result(file, mapped);
+        } else if let Some(rest) = tag.strip_prefix("live:open:") {
+            if let Some((project_id, nonce)) = rest.split_once(':')
+                && let Ok(nonce) = nonce.parse::<u64>()
+            {
+                let current = self.workspace.as_ref().is_some_and(|ws| {
+                    ws.project_id == project_id && ws.live.enabled && ws.live.open_nonce == nonce
+                });
+                if current {
+                    self.live_handle_open(result);
+                }
+            }
+        } else if let Some(rest) = tag.strip_prefix("live:seek:") {
+            let mut parts = rest.splitn(3, ':');
+            if let (Some(project_id), Some(nonce), Some(seq)) =
+                (parts.next(), parts.next(), parts.next())
+                && let (Ok(nonce), Ok(seq)) = (nonce.parse::<u64>(), seq.parse::<u64>())
+            {
+                let current = self.workspace.as_ref().is_some_and(|ws| {
+                    ws.project_id == project_id && ws.live.enabled && ws.live.open_nonce == nonce
+                });
+                if current {
+                    self.live_handle_seek(seq, result);
+                }
             }
         }
     }
@@ -2856,6 +3085,7 @@ impl AppState {
             return;
         }
         let project_dir = ws.project_dir.clone();
+        let project_id = ws.project_id.clone();
         let Ok(client) = self.ensure_media() else {
             return;
         };
@@ -2865,7 +3095,7 @@ impl AppState {
                 ws.waveform_requested.insert(src.clone());
                 let file = ws.project_dir.join(&src);
                 client.send(
-                    format!("waveform:{src}"),
+                    scoped_media_tag(&project_id, format!("waveform:{src}")),
                     "audio.waveform",
                     json!({ "file": file, "bins": 256, "cacheDir": cache_dir }),
                 );

@@ -1244,7 +1244,7 @@
       "loopPhase": null,
       "fill": "#00000000",
       "key": "rail-version",
-      "text": "v0.2.0",
+      "text": "v0.3.0",
       "color": "#6b7480ff",
       "textStyle": {
         "size": 11.0,
@@ -1255,14 +1255,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        31.83,
+        31.53,
         14.0
       ],
       "baseline": 885.0,
       "inkBounds": [
         22.0,
         874.0,
-        31.82,
+        31.53,
         14.0
       ]
     },
@@ -2092,7 +2092,7 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.2.0",
+      "text": "Framekit 0.3.0",
       "color": "#f4f1eaff",
       "textStyle": {
         "size": 12.0,
@@ -2103,14 +2103,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        79.47,
+        79.14,
         16.0
       ],
       "baseline": 329.0,
       "inkBounds": [
         339.0,
         317.0,
-        79.46,
+        79.14,
         16.0
       ]
     },
@@ -5434,7 +5434,7 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.2.0",
+      "text": "Framekit 0.3.0",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 12.0,
@@ -6014,9 +6014,9 @@
       "path": "kit-root/root/shell-body/content-host/page-scroll/#0/settings-about/#1/#0/#1",
       "role": "text",
       "rect": [
-        1235.53,
+        1235.86,
         1594.0,
-        79.47,
+        79.14,
         16.0
       ],
       "opacity": 1.0,
@@ -6031,7 +6031,7 @@
       "inert": true,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.2.0",
+      "text": "Framekit 0.3.0",
       "color": "#f4f1eaff",
       "textStyle": {
         "size": 12.0,
@@ -6042,14 +6042,14 @@
         "family": "Outfit"
       },
       "textSize": [
-        79.47,
+        79.14,
         16.0
       ],
       "baseline": 1606.0,
       "inkBounds": [
-        1235.53,
+        1235.86,
         1594.0,
-        79.46,
+        79.14,
         16.0
       ]
     },
@@ -7393,7 +7393,7 @@
       "inert": false,
       "loopPhase": null,
       "fill": "#00000000",
-      "text": "Framekit 0.2.0",
+      "text": "Framekit 0.3.0",
       "color": "#9aa3aeff",
       "textStyle": {
         "size": 12.0,
@@ -8305,7 +8305,7 @@
                               704.0,
                               19.0
                             ],
-                            "name": "Framekit 0.2.0",
+                            "name": "Framekit 0.3.0",
                             "role": "label"
                           },
                           {
