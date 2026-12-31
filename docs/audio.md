@@ -66,9 +66,9 @@ edits made before an edit are preserved because edits are applied over freshly r
 Validation rejects: volume outside 0–1 or non-finite, duration < 0.1 s, negative start or trim
 offset, clips past 600 s or past the known media duration (when probed/known), missing/nested
 clips, duplicate ids and invalid `src`. Writes validate structurally before atomic commit; the
-workspace then refreshes lint/Project issues, stale preview and auto-preview as with any project
-change (project lint is not a blocking pre-write round-trip to avoid racing concurrent agent
-edits; shared golden outputs are linted 0/0).
+workspace then refreshes stale preview and auto-preview as with any project change (project lint is
+not a blocking pre-write round-trip to avoid racing concurrent agent edits; shared golden outputs
+are linted 0/0).
 
 ## Desktop UI
 

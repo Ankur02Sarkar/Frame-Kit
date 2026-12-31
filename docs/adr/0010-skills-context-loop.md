@@ -63,9 +63,11 @@ run plugin paths and use cloud sharing.
    (`hyperframes check --json`); the workspace requests `project.lint` after opens/changes,
    shows an `Issues` topbar pill and dialog with findings (file relative to project, line,
    hint, snippet) and a manual **Run full check** action. Lint auto-runs only when the engine is
-   installed; otherwise the dialog explains how to set it up.
+   installed; otherwise the dialog explains how to set it up. _(Superseded in fix pass 8a: the
+   desktop Issues pill, dialog and lint/check requests were removed; `project.lint` and
+   `project.check` remain media-host/CLI methods used by the agent workflow.)_
 9. **Watcher updates the workspace live.** Debounced watcher events pass changed relative paths
-   to the dock (“Project updated”) and refresh the timeline from disk before requesting lint and
+   to the dock (“Project updated”) and refresh the timeline from disk and schedule
    auto-preview rendering. The chat prompt clears the notice.
 
 ## Consequences

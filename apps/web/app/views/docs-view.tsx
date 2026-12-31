@@ -264,14 +264,8 @@ export function DocsView() {
               request.
             </li>
             <li>
-              When the agent edits the project, Framekit checks it for problems
-              and renders a new draft preview. A stale preview stays playable
-              while the new one renders.
-            </li>
-            <li>
-              Open <strong>Issues</strong> in the top bar to see problems found
-              by the project check. Use <strong>Recheck</strong> or{" "}
-              <strong>Run full check</strong> at any time.
+              When the agent edits the project, Framekit renders a new draft
+              preview. A stale preview stays playable while the new one renders.
             </li>
           </ol>
           <p>
@@ -490,9 +484,9 @@ export function DocsView() {
               never reads credentials from disk.
             </li>
             <li>
-              <strong>A preview fails or looks old</strong>: open{" "}
-              <strong>Issues</strong>, choose Recheck or Run full check. A
-              failed render keeps the previous preview visible.
+              <strong>A preview fails or looks old</strong>: ask the agent to
+              fix the problem or re-render. A failed render keeps the previous
+              preview visible.
             </li>
             <li>
               <strong>Report a bug</strong>: open Settings → Diagnostics to copy

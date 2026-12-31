@@ -61,7 +61,7 @@ On a machine where the pinned Rune checkout is available locally, `rune check` v
 - **Projects** lists your videos. Each project is a folder containing `index.html`, `design.md`, `AGENTS.md`, media folders and a `.framekit` metadata folder. Deleting a project moves it to Framekit's trash folder.
 - Open a project to see the preview stage, player, timeline and agent dock.
 - In the agent dock, pick a model, describe what you want, attach references and approve permissions. For OpenCode, use the composer's **Plan** / **Build** switch; new OpenCode sessions start in Plan mode.
-- When the agent edits files, Framekit checks the project for problems (`Issues` in the top bar) and renders a new draft preview.
+- When the agent edits files, Framekit renders a new draft preview.
 
 ### Templates
 
@@ -256,7 +256,7 @@ FRAMEKIT_API_ORIGIN="https://framekit-api.ankur.codes" bun run --filter web depl
 - **Video engine needs repair**: open Settings and choose Repair. Projects and exports are untouched.
 - **Agent shows Not installed**: open the diagnostics details on the agent card to see searched paths, install the agent, or use **Locate...**.
 - **Sign-in does not finish**: complete login in the Terminal window, then choose Sign in again. Framekit never reads credentials from disk.
-- **Preview looks stale or fails**: open **Issues**, choose Recheck or Run full check. A failed render keeps the previous preview visible.
+- **Preview looks stale or fails**: ask the agent to fix the problem or re-render. A failed render keeps the previous preview visible.
 - **Need a diagnostics report**: Settings > Diagnostics can open, copy or save a report with versions, paths and redacted logs.
 - **Unsigned macOS build will not open**: approve it in System Settings > Privacy & Security, or build/sign the app yourself.
 

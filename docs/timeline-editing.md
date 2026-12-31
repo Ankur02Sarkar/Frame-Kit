@@ -85,8 +85,7 @@ clips are converted to explicit `data-start`/`data-duration` when rewritten.
   `Project changed` toast plus the inline/banner message. External agent edits made before the
   edit are preserved.
 - After a successful commit the workspace reloads the timeline/meta/audio library, updates
-  preview cache staleness, requests lint/issues and schedules auto-preview exactly like other
-  project changes. If immediate lint/check fails, the existing Project issues flow reports it.
+  preview cache staleness and schedules auto-preview exactly like other project changes.
 - Media lengths for audio/video clips come from `.framekit/audio.json`/voiceover WAV headers or a
   lazy `audio.probe` request (`media-probe:<src>`) when the managed engine is installed; when
   unknown, the media-length bound is skipped (not an error).

@@ -1,23 +1,19 @@
 //! Phase 4 desktop tests: bundled skills catalogue (core), Skills coming-soon placeholder,
-//! project issues pill/dialog, watcher timeline refresh and context payload for the agent prompt.
+//! watcher timeline refresh and context payload for the agent prompt.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::media::BackgroundEvent;
-use framekit_core::bridge::RpcError;
 use framekit_core::project::{Aspect, NewProject};
 use framekit_core::settings::Screen;
 use framekit_core::skills::{
     install_skill_folder, load_catalogue, remove_user_skill, set_skill_enabled,
 };
 use rune::{Env, Runtime};
-use serde_json::json;
 
 use crate::state::{self, AppState};
 use crate::views;
-use crate::workspace::IssueStatus;
 
 struct TempRoot(PathBuf);
 
@@ -260,20 +256,19 @@ fn p4_skills_context_payload_tracks_skills_references_and_selection() {
 }
 
 #[test]
-fn p4_issues_dialog_parses_lint_and_check_events_and_watcher_paths_update() {
-    let root = TempRoot::new("issues");
+fn p4_watcher_paths_update_changed_files_and_refresh_timeline() {
+    let root = TempRoot::new("watcher");
     let mut state = state::test_state(root.path());
     let summary = state
         .store
         .create(NewProject {
-            name: "Issues Film".into(),
+            name: "Watched Film".into(),
             aspect: Aspect::Landscape,
             fps: 30,
             duration: 4.0,
         })
         .unwrap();
     state.reload_projects();
-    state.selected = state.find_project(summary.id()).cloned();
     state.screen = Screen::Project;
     state.selected = state.find_project(summary.id()).cloned();
     state.settings.last_screen = Screen::Project;
@@ -281,103 +276,6 @@ fn p4_issues_dialog_parses_lint_and_check_events_and_watcher_paths_update() {
     crate::workspace::enter_workspace_public(&mut state);
     assert!(state.workspace.is_some());
     let project_dir = summary.dir.clone();
-
-    // Lint result arrives from media-host: findings are normalized with relative file paths.
-    let lint = json!({
-        "ok": false,
-        "errorCount": 1,
-        "warningCount": 1,
-        "findings": [
-            {
-                "code": "missing_timeline_registry",
-                "severity": "error",
-                "message": "Missing `window.__timelines` registration.",
-                "fixHint": "Register each composition timeline.",
-                "file": project_dir.join("index.html").display().to_string()
-            },
-            {
-                "code": "studio_missing_editable_id",
-                "severity": "warning",
-                "message": "Timed element has no id.",
-                "file": project_dir.join("compositions/intro.html").display().to_string(),
-                "line": 11,
-                "column": 7,
-                "snippet": "<section class=\"clip\">"
-            }
-        ]
-    });
-    assert!(
-        state.handle_background_event(BackgroundEvent::MediaResponse {
-            tag: "lint".into(),
-            result: Ok(lint),
-        })
-    );
-    {
-        let ws = state.workspace.as_ref().unwrap();
-        assert_eq!(ws.issues.status, IssueStatus::Ready);
-        assert_eq!(ws.issues.findings.len(), 2);
-        assert_eq!(ws.issues.findings[0].file.as_deref(), Some("index.html"));
-        assert_eq!(
-            ws.issues.findings[1].file.as_deref(),
-            Some("compositions/intro.html")
-        );
-        assert_eq!(ws.issues.findings[1].line, Some(11));
-        assert_eq!(ws.issues.error_count(), 1);
-        assert_eq!(ws.issues.warning_count(), 1);
-    }
-
-    // Full check result sets the check summary.
-    let check = json!({
-        "ok": false,
-        "errorCount": 1,
-        "warningCount": 0,
-        "findings": [
-            {
-                "code": "runtime_error",
-                "severity": "error",
-                "message": "Timeline is not registered.",
-                "file": project_dir.join("index.html").display().to_string()
-            }
-        ]
-    });
-    state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: "check".into(),
-        result: Ok(check),
-    });
-    {
-        let ws = state.workspace.as_ref().unwrap();
-        assert!(!ws.issues.check.running);
-        assert_eq!(ws.issues.check.ok, Some(false));
-        assert!(
-            ws.issues.check.summary.as_deref().is_some_and(
-                |summary| summary.contains("1 errors") && summary.contains("0 warnings")
-            )
-        );
-    }
-
-    // Lint error surfaces an actionable message with Framekit branding.
-    state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: "lint".into(),
-        result: Err(RpcError {
-            code: -32011,
-            message: "HyperFrames CLI is missing".into(),
-            data: None,
-        }),
-    });
-    assert_eq!(
-        state.workspace.as_ref().unwrap().issues.status,
-        IssueStatus::Error
-    );
-    let error = state
-        .workspace
-        .as_ref()
-        .unwrap()
-        .issues
-        .error
-        .clone()
-        .unwrap();
-    assert!(error.contains("Framekit CLI is missing"), "{error}");
-    assert!(!error.to_lowercase().contains("hyperframes"), "{error}");
 
     // Watcher paths feed the changed-files notice and refresh the timeline from disk.
     let html = fs::read_to_string(project_dir.join("index.html")).unwrap();
@@ -390,7 +288,7 @@ fn p4_issues_dialog_parses_lint_and_check_events_and_watcher_paths_update() {
     let ws = state.workspace.as_ref().unwrap();
     assert_eq!(ws.changed_files, vec!["index.html".to_string()]);
     assert!(ws.timeline.is_some());
-    assert_eq!(ws.issues.status, IssueStatus::Unavailable);
+    assert!(ws.timeline_error.is_none());
 }
 
 #[test]
@@ -406,14 +304,9 @@ fn p4_dock_project_updated_notice_renders() {
 }
 
 #[test]
-fn p4_skills_and_issues_scenes_fit_supported_windows() {
+fn p4_skills_and_dock_scenes_fit_supported_windows() {
     for size in [(1440.0, 900.0), (1120.0, 720.0)] {
-        for scene in [
-            "skills",
-            "dock-project-updated",
-            "issues-dialog",
-            "issues-unavailable",
-        ] {
+        for scene in ["skills", "dock-project-updated"] {
             let root = TempRoot::new(&format!("fit-{scene}-{}", size.0 as u32));
             let state = scene_state(root.path(), scene);
             let rt = runtime(state, size, true);
@@ -423,7 +316,6 @@ fn p4_skills_and_issues_scenes_fit_supported_windows() {
                 "page-heading",
                 "skills-coming-soon",
                 "workspace-topbar",
-                "workspace-issues",
                 "agent-dock",
             ] {
                 if has_key(&rt, key) {
@@ -434,29 +326,16 @@ fn p4_skills_and_issues_scenes_fit_supported_windows() {
                     );
                 }
             }
-            for key in ["issues-dialog-dialog", "model-picker-dialog-dialog"] {
-                if has_key(&rt, key) {
-                    let [x, y, w, h] = rect(&rt, key);
-                    assert!(
-                        x >= -0.5 && y >= -0.5 && x + w <= size.0 + 0.5 && y + h <= size.1 + 0.5,
-                        "{scene}: {key} overflows window: {x},{y} {w}x{h}"
-                    );
-                }
+            let key = "model-picker-dialog-dialog";
+            if has_key(&rt, key) {
+                let [x, y, w, h] = rect(&rt, key);
+                assert!(
+                    x >= -0.5 && y >= -0.5 && x + w <= size.0 + 0.5 && y + h <= size.1 + 0.5,
+                    "{scene}: {key} overflows window: {x},{y} {w}x{h}"
+                );
             }
             if scene == "skills" {
                 assert!(has_key(&rt, "skills-coming-soon"));
-            }
-            if scene == "issues-dialog" {
-                assert!(has_key(&rt, "issues-dialog-dialog"));
-                assert!(has_key(&rt, "issue-row-0"));
-                assert!(has_text(&rt, "missing_timeline_registry"));
-            }
-            if scene == "issues-unavailable" {
-                assert!(has_key(&rt, "issues-dialog-dialog"));
-                assert!(has_text(
-                    &rt,
-                    "Install the video engine to check the project."
-                ));
             }
         }
     }

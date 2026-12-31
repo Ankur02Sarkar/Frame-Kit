@@ -111,61 +111,6 @@ pub struct ExportUi {
     pub last_output: Option<PathBuf>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum IssueStatus {
-    #[default]
-    Idle,
-    Checking,
-    Ready,
-    Unavailable,
-    Error,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct IssueFinding {
-    pub code: String,
-    pub severity: String,
-    pub message: String,
-    pub fix_hint: Option<String>,
-    pub file: Option<String>,
-    pub line: Option<u32>,
-    pub column: Option<u32>,
-    pub snippet: Option<String>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct ProjectCheck {
-    pub running: bool,
-    pub ok: Option<bool>,
-    pub summary: Option<String>,
-    pub findings: Vec<IssueFinding>,
-    pub error: Option<String>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct ProjectIssues {
-    pub status: IssueStatus,
-    pub findings: Vec<IssueFinding>,
-    pub error: Option<String>,
-    pub check: ProjectCheck,
-}
-
-impl ProjectIssues {
-    pub fn error_count(&self) -> usize {
-        self.findings
-            .iter()
-            .filter(|finding| finding.severity == "error")
-            .count()
-    }
-
-    pub fn warning_count(&self) -> usize {
-        self.findings
-            .iter()
-            .filter(|finding| finding.severity == "warning")
-            .count()
-    }
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct WaveformData {
     pub bins: Vec<f32>,
@@ -369,8 +314,6 @@ pub struct WorkspaceState {
     pub active_preview: Option<ActivePreviewJob>,
     pub active_export: Option<ActiveExportJob>,
     pub pending_exports: HashMap<u64, ExportRequest>,
-    pub issues: ProjectIssues,
-    pub issues_dialog_open: bool,
     pub changed_files: Vec<String>,
     pub live: LivePreviewUi,
 }
@@ -1020,8 +963,6 @@ impl AppState {
             active_preview: None,
             active_export: None,
             pending_exports: HashMap::new(),
-            issues: ProjectIssues::default(),
-            issues_dialog_open: false,
             changed_files: Vec::new(),
         };
         ws.sync_player();
@@ -1036,7 +977,6 @@ impl AppState {
         self.ensure_waveforms();
         self.ensure_media_durations();
         self.agent_enter_project();
-        self.request_lint();
         self.live_start_open(true);
         if let Some(warning) = self
             .workspace
@@ -1192,7 +1132,6 @@ impl AppState {
         if !changed.is_empty() {
             ws.changed_files = changed;
         }
-        ws.issues.check = ProjectCheck::default();
         match parse_project_timeline(&ws.project_dir, ws.project_fps as f64, ws.project_duration) {
             Ok(doc) => {
                 ws.timeline = Some(doc);
@@ -1235,84 +1174,7 @@ impl AppState {
         if auto && engine_ready {
             self.request_preview_render();
         }
-        self.request_lint();
         self.live_reload_after_change();
-    }
-
-    pub fn request_lint(&mut self) {
-        if self.workspace.is_none() {
-            return;
-        }
-        if !self.engine_ready() {
-            if let Some(ws) = &mut self.workspace {
-                ws.issues.status = IssueStatus::Unavailable;
-                ws.issues.findings.clear();
-                ws.issues.error = Some("Install the video engine to check the project.".into());
-            }
-            return;
-        }
-        let Some(ws) = &mut self.workspace else {
-            return;
-        };
-        let params = json!({ "projectDir": ws.project_dir });
-        let tag = scoped_media_tag(&ws.project_id, "lint");
-        ws.issues.status = IssueStatus::Checking;
-        ws.issues.error = None;
-        let sent = match self.ensure_media() {
-            Ok(client) => client.send(tag, "project.lint", params),
-            Err(error) => {
-                if let Some(ws) = &mut self.workspace {
-                    ws.issues.status = IssueStatus::Error;
-                    ws.issues.error = Some(error);
-                }
-                return;
-            }
-        };
-        if !sent && let Some(ws) = &mut self.workspace {
-            ws.issues.status = IssueStatus::Error;
-            ws.issues.error = Some("Could not start the media engine.".into());
-        }
-    }
-
-    pub fn request_project_check(&mut self) {
-        if !self.engine_ready() {
-            self.push_toast(
-                ToastKind::Info,
-                "Video engine needed",
-                Some("Install Chrome and FFmpeg to run the full project check.".into()),
-            );
-            return;
-        }
-        let Some(ws) = &mut self.workspace else {
-            return;
-        };
-        if ws.issues.check.running {
-            return;
-        }
-        let params = json!({ "projectDir": ws.project_dir });
-        let tag = scoped_media_tag(&ws.project_id, "check");
-        ws.issues.check.running = true;
-        ws.issues.check.error = None;
-        let sent = match self.ensure_media() {
-            Ok(client) => client.send(tag, "project.check", params),
-            Err(error) => {
-                if let Some(ws) = &mut self.workspace {
-                    ws.issues.check.running = false;
-                    ws.issues.check.error = Some(error);
-                }
-                return;
-            }
-        };
-        if !sent && let Some(ws) = &mut self.workspace {
-            ws.issues.check.running = false;
-            ws.issues.check.error = Some("Could not start the media engine.".into());
-        }
-    }
-
-    pub fn toggle_issues_dialog(&mut self) {
-        if let Some(ws) = &mut self.workspace {
-            ws.issues_dialog_open = !ws.issues_dialog_open;
-        }
     }
 
     pub fn request_preview_render(&mut self) {
@@ -2115,9 +1977,6 @@ impl AppState {
                         if let Some(ws) = &mut self.workspace {
                             ws.engine_ready = ready;
                         }
-                        if ready {
-                            self.request_lint();
-                        }
                         if start_live {
                             self.live_start_open(true);
                         }
@@ -2133,9 +1992,6 @@ impl AppState {
                         let ready = self.engine_ready();
                         if let Some(ws) = &mut self.workspace {
                             ws.engine_ready = ready;
-                        }
-                        if ready {
-                            self.request_lint();
                         }
                         self.push_toast(
                             ToastKind::Error,
@@ -2301,48 +2157,7 @@ impl AppState {
         tag: String,
         result: Result<Value, framekit_core::bridge::RpcError>,
     ) {
-        if tag == "lint" {
-            if let Some(ws) = &mut self.workspace {
-                match result {
-                    Ok(value) => {
-                        ws.issues.findings = parse_issue_findings(&value, &ws.project_dir);
-                        ws.issues.status = IssueStatus::Ready;
-                        ws.issues.error = None;
-                    }
-                    Err(error) => {
-                        ws.issues.status = IssueStatus::Error;
-                        ws.issues.error = Some(issue_error_message(&error));
-                    }
-                }
-            }
-        } else if tag == "check" {
-            if let Some(ws) = &mut self.workspace {
-                ws.issues.check.running = false;
-                match result {
-                    Ok(value) => {
-                        let findings = parse_issue_findings(&value, &ws.project_dir);
-                        let errors = findings
-                            .iter()
-                            .filter(|finding| finding.severity == "error")
-                            .count();
-                        let warnings = findings
-                            .iter()
-                            .filter(|finding| finding.severity == "warning")
-                            .count();
-                        ws.issues.check.ok = Some(
-                            errors == 0 && value.get("ok").and_then(Value::as_bool).unwrap_or(true),
-                        );
-                        ws.issues.check.findings = findings;
-                        ws.issues.check.summary =
-                            Some(format!("{errors} errors · {warnings} warnings"));
-                        ws.issues.check.error = None;
-                    }
-                    Err(error) => {
-                        ws.issues.check.error = Some(issue_error_message(&error));
-                    }
-                }
-            }
-        } else if tag.starts_with("preview:") {
+        if tag.starts_with("preview:") {
             let job_id = tag
                 .trim_start_matches("preview:")
                 .parse::<u64>()
@@ -3275,8 +3090,6 @@ fn fixture_workspace(state: &mut AppState, engine: bool, with_preview: bool) -> 
         active_preview: None,
         active_export: None,
         pending_exports: HashMap::new(),
-        issues: ProjectIssues::default(),
-        issues_dialog_open: false,
         changed_files: Vec::new(),
     };
     if with_preview {
@@ -3548,58 +3361,4 @@ pub fn fixture_preview() -> Option<RenderedPreview> {
         fps: 24,
         rendered_at: "2026-12-23T10:42:00Z".into(),
     })
-}
-
-fn issue_error_message(error: &framekit_core::bridge::RpcError) -> String {
-    let raw = error
-        .data
-        .as_ref()
-        .and_then(|data| data.get("message"))
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .unwrap_or_else(|| error.message.clone());
-    crate::desktop_integration::user_facing_error(&raw)
-}
-
-fn parse_issue_findings(value: &Value, project_dir: &std::path::Path) -> Vec<IssueFinding> {
-    let mut out = Vec::new();
-    let raw = value
-        .get("findings")
-        .and_then(Value::as_array)
-        .cloned()
-        .or_else(|| {
-            value
-                .get("raw")
-                .and_then(|raw| raw.get("findings"))
-                .and_then(Value::as_array)
-                .cloned()
-        })
-        .unwrap_or_default();
-    for item in raw {
-        let Some(record) = item.as_object() else {
-            continue;
-        };
-        let text = |key: &str| record.get(key).and_then(Value::as_str).map(str::to_string);
-        let file = text("file").map(|path| {
-            std::path::Path::new(&path)
-                .strip_prefix(project_dir)
-                .map(|relative| relative.to_string_lossy().replace('\\', "/"))
-                .unwrap_or(path)
-        });
-        let severity = text("severity").unwrap_or_else(|| "warning".into());
-        out.push(IssueFinding {
-            code: text("code").unwrap_or_else(|| "lint".into()),
-            severity,
-            message: text("message").unwrap_or_else(|| "Project issue".into()),
-            fix_hint: text("fixHint").or_else(|| text("hint")),
-            file,
-            line: record.get("line").and_then(Value::as_u64).map(|v| v as u32),
-            column: record
-                .get("column")
-                .and_then(Value::as_u64)
-                .map(|v| v as u32),
-            snippet: text("snippet"),
-        });
-    }
-    out
 }

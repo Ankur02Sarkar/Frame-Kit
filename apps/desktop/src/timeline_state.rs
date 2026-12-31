@@ -416,7 +416,6 @@ impl AppState {
             self.timeline.selection_timecode = false;
         }
         ws.engine_ready = self.engine_ready();
-        ws.issues.check = crate::workspace::ProjectCheck::default();
         ws.changed_files = vec!["index.html".into()];
         let new_key = self.preview_cache_key_for(&project_dir, ws.project_fps);
         let old_key = ws.cache_key.clone();
@@ -453,7 +452,6 @@ impl AppState {
         if auto && engine_ready {
             self.request_preview_render();
         }
-        self.request_lint();
     }
 
     // -----------------------------------------------------------------------

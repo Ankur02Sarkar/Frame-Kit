@@ -26,7 +26,7 @@ top of the rendered-draft preview; export and audio playback always use the rend
    live seeks. At most one seek is in flight; newer scrub positions replace the queued target so
    dragging never backs up.
 4. Editing project files reloads the live page; the rendered draft preview still updates in the
-   background and is used for export and the Project issues flow.
+   background and is used for export.
 5. Turning `Live` off, leaving the workspace or closing the app stops Chrome and cleans frames.
 
 ### Fallback

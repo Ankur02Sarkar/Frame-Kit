@@ -1173,51 +1173,6 @@ pub fn scenes() -> &'static [Scene] {
                 ws.changed_files = vec!["index.html".into(), "compositions/intro.html".into()];
             }
         }),
-        ("issues-dialog", |s| {
-            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
-            crate::agent_state::attach_demo_dock(s, "chat");
-            if let Some(ws) = &mut s.workspace {
-                ws.issues.status = crate::workspace::IssueStatus::Ready;
-                ws.issues.findings = vec![
-                    crate::workspace::IssueFinding {
-                        code: "missing_timeline_registry".into(),
-                        severity: "error".into(),
-                        message: "Missing `window.__timelines` registration.".into(),
-                        fix_hint: Some(
-                            "Register each composition timeline on `window.__timelines[compositionId]`."
-                                .into(),
-                        ),
-                        file: Some("index.html".into()),
-                        line: Some(24),
-                        column: None,
-                        snippet: None,
-                    },
-                    crate::workspace::IssueFinding {
-                        code: "studio_missing_editable_id".into(),
-                        severity: "warning".into(),
-                        message: "A timed element has no id, so Studio cannot use a stable edit target.".into(),
-                        fix_hint: Some("Add a stable, human-readable id such as id=\"hero-title\".".into()),
-                        file: Some("compositions/intro.html".into()),
-                        line: Some(11),
-                        column: Some(7),
-                        snippet: Some("<section class=\"clip\" data-track-index=\"1\">".into()),
-                    },
-                ];
-                ws.issues.check.running = false;
-                ws.issues.check.ok = Some(false);
-                ws.issues.check.summary = Some("1 errors · 1 warnings".into());
-                ws.issues_dialog_open = true;
-            }
-        }),
-        ("issues-unavailable", |s| {
-            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
-            crate::agent_state::attach_demo_dock(s, "chat");
-            if let Some(ws) = &mut s.workspace {
-                ws.issues.status = crate::workspace::IssueStatus::Unavailable;
-                ws.issues.error = Some("Install the video engine to check the project.".into());
-                ws.issues_dialog_open = true;
-            }
-        }),
         ("dock-outdated", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
             crate::agent_state::attach_demo_dock(s, "outdated");

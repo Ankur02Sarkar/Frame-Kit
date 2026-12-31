@@ -758,7 +758,7 @@ fn tabs_background_export_and_preview_results_route_to_the_owning_tab() {
 }
 
 #[test]
-fn tabs_background_watcher_updates_inactive_project_and_routes_lint() {
+fn tabs_background_watcher_updates_inactive_project() {
     let root = TempRoot::new("bg-watch");
     let mut state = state::test_state(root.path());
     let (media, rx) = MediaClient::test_channel();
@@ -793,26 +793,12 @@ fn tabs_background_watcher_updates_inactive_project_and_routes_lint() {
     assert!(packed.timeline.is_some());
     assert!(state.workspace.as_ref().unwrap().changed_files.is_empty());
     assert_eq!(state.workspace.as_ref().unwrap().project_id, second_id);
-
-    // The background change requests lint for A; the response routes back to A.
-    let (lint_tag, _) = expect_media(&rx, "project.lint");
-    assert_eq!(lint_tag, format!("tab:{first_id}:lint"));
-    state.handle_background_event(BackgroundEvent::MediaResponse {
-        tag: lint_tag,
-        result: Ok(json!({
-            "ok": false,
-            "errorCount": 1,
-            "warningCount": 0,
-            "findings": [{
-                "code": "studio_missing_editable_id",
-                "severity": "error",
-                "message": "Missing id",
-                "file": first.dir.join("index.html").display().to_string()
-            }]
-        })),
-    });
-    assert_eq!(packed_workspace(&state, &first_id).issues.findings.len(), 1);
-    assert!(state.workspace.as_ref().unwrap().issues.findings.is_empty());
+    while let Ok(MediaCommand::Request { method, .. }) = rx.try_recv() {
+        assert!(
+            method != "project.lint" && method != "project.check",
+            "watcher refresh should not request desktop lint/check"
+        );
+    }
 }
 
 #[test]
