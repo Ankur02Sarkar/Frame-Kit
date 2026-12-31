@@ -239,6 +239,9 @@ pub struct AppState {
     pub agent_ui: AgentUiState,
     pub templates: crate::templates_state::TemplatesUi,
     pub live_cache: Option<rune::ImageCache>,
+    pub mascot: crate::agent_mascot::MascotImages,
+    pub working_sample: Option<crate::agent_mascot::WorkingSample>,
+    pub working_clock_override: Option<f64>,
     pub update: crate::release_state::UpdateUi,
     pub licenses: Option<framekit_core::licenses::LicenseNotices>,
     pub licenses_error: Option<String>,
@@ -377,6 +380,9 @@ impl AppState {
             agent_ui: AgentUiState::default(),
             templates,
             live_cache: None,
+            mascot: crate::agent_mascot::MascotImages::load(),
+            working_sample: None,
+            working_clock_override: None,
             update: crate::release_state::UpdateUi::default(),
             licenses: None,
             licenses_error: None,
@@ -484,6 +490,34 @@ impl AppState {
             crate::workspace::enter_workspace_public(&mut state);
         }
         state
+    }
+
+    /// UI clock for mascot/verb animation; headless scenes pin it for deterministic frames.
+    pub fn working_clock(&self) -> f64 {
+        self.working_clock_override.unwrap_or(self.clock)
+    }
+
+    /// Samples the working row animation for the visible dock. Returns true only when the
+    /// sampled frame (cell/offset/verb) changed; background tabs and hidden docks never animate.
+    pub fn poll_working_animation(&mut self) -> bool {
+        let Some(dock) = &self.agent_ui.dock else {
+            return self.working_sample.take().is_some();
+        };
+        let visible = self.screen == Screen::Project && !self.settings.agent_dock_collapsed;
+        if !visible || !(dock.running || dock.stopping) {
+            return self.working_sample.take().is_some();
+        }
+        let sample = crate::agent_mascot::sample_working(
+            self.working_clock(),
+            dock.stopping,
+            crate::agent_mascot::system_reduced_motion(),
+        );
+        if self.working_sample == Some(sample) {
+            false
+        } else {
+            self.working_sample = Some(sample);
+            true
+        }
     }
 
     /// Drains project watcher events for the active tab and every background tab.
@@ -773,6 +807,9 @@ pub fn poll(state: &mut AppState, t: f64, tx: &mut Tx) -> bool {
     }
     let clock = state.clock;
     if state.poll_live(clock) {
+        changed = true;
+    }
+    if state.poll_working_animation() {
         changed = true;
     }
     if state.poll_templates() {
@@ -1172,6 +1209,17 @@ pub fn scenes() -> &'static [Scene] {
             if let Some(ws) = &mut s.workspace {
                 ws.changed_files = vec!["index.html".into(), "compositions/intro.html".into()];
             }
+        }),
+        ("dock-working", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "streaming");
+            s.working_clock_override = Some(crate::agent_mascot::WORKING_SCENE_CLOCK);
+        }),
+        ("dock-working-narrow", |s| {
+            crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);
+            crate::agent_state::attach_demo_dock(s, "streaming");
+            s.settings.agent_dock_width = framekit_core::tokens::layout::AGENT_DOCK_WIDTH_MIN;
+            s.working_clock_override = Some(crate::agent_mascot::WORKING_SCENE_CLOCK);
         }),
         ("dock-outdated", |s| {
             crate::workspace::scene_workspace(s, crate::workspace::WorkspaceScene::Preview);

@@ -87,6 +87,12 @@
           "version": "1",
           "license": "MIT",
           "source": "Original Framekit HyperFrames compositions"
+        },
+        {
+          "name": "Scout mascot (page-mascot)",
+          "version": "0.1.0",
+          "license": "MIT",
+          "source": "https://github.com/nilbuild/page-mascot (MIT © Kamran Ahmed; sheets in design/mascot sliced by scripts/slice-mascot.mjs)"
         }
       ]
     },

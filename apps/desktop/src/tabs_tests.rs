@@ -888,3 +888,59 @@ fn packed_workspace<'a>(state: &'a AppState, id: &str) -> &'a crate::workspace::
         .and_then(|packed| packed.workspace.as_ref())
         .expect("packed tab workspace")
 }
+
+#[test]
+fn tabs_background_running_dock_does_not_animate_visible_working_row() {
+    let root = TempRoot::new("bg-mascot");
+    let mut state = state::test_state(root.path());
+    crate::agent_mascot::note_system_reduced_motion(false);
+    let first = create_project(&mut state, "Working Film");
+    let second = create_project(&mut state, "Idle Film");
+    let first_id = first.id().to_string();
+    let second_id = second.id().to_string();
+    state.open_project(&first_id);
+    crate::agent_state::attach_demo_dock(&mut state, "streaming");
+    assert!(state.agent_ui.dock.as_ref().unwrap().running);
+    state.working_clock_override = None;
+    state.clock = 0.252;
+    assert!(state.poll_working_animation());
+    assert!(state.working_sample.is_some());
+
+    // Switch to the idle project: the working dock is packed into the background tab.
+    state.open_project(&second_id);
+    state.clock = 0.75;
+    assert!(
+        state.poll_working_animation(),
+        "clearing the previous tab's sample is a change"
+    );
+    assert!(state.working_sample.is_none());
+    state.clock = 0.9;
+    assert!(
+        !state.poll_working_animation(),
+        "background dock must not animate the visible tab"
+    );
+    assert!(state.working_sample.is_none());
+    assert!(
+        state
+            .agent_ui
+            .dock
+            .as_ref()
+            .is_some_and(|dock| !dock.running)
+    );
+    assert!(
+        state.tabs.iter().any(|tab| {
+            tab.id == first_id
+                && tab
+                    .state
+                    .as_ref()
+                    .and_then(|state| state.dock.as_ref())
+                    .is_some_and(|dock| dock.running)
+        }),
+        "background tab keeps its running dock"
+    );
+    // Switching back resumes animation on the visible working dock.
+    assert!(state.activate_tab(&first_id));
+    state.clock = 0.75;
+    assert!(state.poll_working_animation());
+    assert!(state.working_sample.is_some());
+}

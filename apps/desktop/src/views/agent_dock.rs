@@ -3,7 +3,8 @@
 
 use framekit_core::tokens::{font_size, layout, radius, weight};
 use rune::{
-    Color, Cursor, El, Key, KeyEvent, Phase, ScrollSpec, TextStyle, Tx, col, el, row, text,
+    Color, Cursor, El, Key, KeyEvent, Phase, ScrollSpec, SurfaceFit, TextStyle, Tx, col, el, row,
+    text,
 };
 use rune_kit::{Dialog, Kit, Menu, MenuItem, TextArea, TextInput};
 
@@ -442,22 +443,7 @@ fn chat_body(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
     }
 
     if dock.running {
-        chat = chat.child(
-            row()
-                .key("dock-working")
-                .items_center()
-                .gap(7.0)
-                .child(el().size(6.0, 6.0).radius(3.0).fill(p.accent))
-                .child(
-                    text(if dock.stopping {
-                        "Stopping…"
-                    } else {
-                        "Agent is working…"
-                    })
-                    .font(caption_style())
-                    .color(p.text_muted),
-                ),
-        );
+        chat = chat.child(working_row(state, dock, p));
     }
 
     match card {
@@ -841,6 +827,43 @@ fn build_blocked_state(
         )
         .key("dock-open-agents"),
     )
+}
+
+/// Rotating spinner verb in front of the animated Scout mascot while the agent works.
+fn working_row(state: &AppState, dock: &AgentDock, p: &Palette) -> El {
+    use crate::agent_mascot::{MASCOT_SIZE, WORKING_ROW_HEIGHT, sample_working, working_label};
+    let clock = state.working_clock();
+    let reduce_motion = crate::agent_mascot::system_reduced_motion();
+    let sample = sample_working(clock, dock.stopping, reduce_motion);
+    let label = working_label(clock, dock.stopping, reduce_motion);
+    let mut mascot = el()
+        .key("dock-working-mascot")
+        .size(MASCOT_SIZE, MASCOT_SIZE)
+        .origin(0.5, 0.5);
+    if let Some(image) = state.mascot.image(sample.cell) {
+        mascot = mascot
+            .transform_matrix(sample.transform())
+            .pixels_fit(image.pixels(), SurfaceFit::Fit);
+    }
+    row()
+        .key("dock-working")
+        .w_full()
+        .h(WORKING_ROW_HEIGHT)
+        .items_center()
+        .gap(8.0)
+        .child(
+            el().size(MASCOT_SIZE + 6.0, WORKING_ROW_HEIGHT)
+                .shrink()
+                .center()
+                .clip_soft(0.0)
+                .child(mascot),
+        )
+        .child(
+            text(label)
+                .key("dock-working-verb")
+                .font(caption_style())
+                .color(p.text_muted),
+        )
 }
 
 fn chat_item(index: usize, item: &ChatItem, streaming: bool, p: &Palette, k: &Kit) -> El {

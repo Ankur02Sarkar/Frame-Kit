@@ -26,6 +26,7 @@ pub mod workspace;
 use widgets::{body_style, brand_mark, style};
 
 pub fn view(state: &AppState, cx: &mut Cx<AppState>) -> El {
+    crate::agent_mascot::note_system_reduced_motion(cx.system_reduced_motion());
     let dark = state.display_theme(cx.system_dark());
     let p = palette(dark);
     let k = kit(dark);

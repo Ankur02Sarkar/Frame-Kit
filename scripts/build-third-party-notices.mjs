@@ -114,6 +114,7 @@ const requiredArtifacts = [
   "ibm-plex-mono",
   "music",
   "templates",
+  "mascot",
 ];
 const artifactIds = new Set(
   (manifest.artifacts ?? []).map((entry) => entry.id),

@@ -1133,13 +1133,16 @@ fn p3_chat_items_thought_tool_plan_permission_and_recovery_views() {
     ));
     assert!(has_key(&rt, "dock-stop"));
 
-    // Streaming state shows working indicator and Stop.
+    // Streaming state shows the working mascot row with a rotating verb and Stop.
     let root = TempRoot::new("streaming-view");
     let state = scene_state(root.path(), "dock-streaming");
     let rt = runtime(state, (1440.0, 900.0), true);
     assert!(has_key(&rt, "dock-working"));
+    assert!(has_key(&rt, "dock-working-mascot"));
+    assert!(has_key(&rt, "dock-working-verb"));
     assert!(has_key(&rt, "dock-stop"));
-    assert!(has_text(&rt, "Agent is working…"));
+    assert!(!has_text(&rt, "Agent is working…"));
+    assert_eq!(text_of(&rt, "dock-working-verb"), "Accomplishing…");
 
     // Crash card redacts tokens/emails and offers Restart session.
     let root = TempRoot::new("crash-view");
@@ -1873,4 +1876,111 @@ fn p3_desktop_agent_host_roundtrip_streams_permissions_catalog_switch_and_restar
         Some("plan"),
         "resumed transcript must default back to plan"
     );
+}
+
+#[test]
+fn p3_dock_working_scenes_show_pinned_mascot_and_verb_at_both_sizes_and_narrow_dock() {
+    for size in [(1440.0, 900.0), (1120.0, 720.0)] {
+        for scene in ["dock-working", "dock-working-narrow"] {
+            let root = TempRoot::new(&format!("{scene}-{}", size.0 as u32));
+            let state = scene_state(root.path(), scene);
+            let rt = runtime(state, size, true);
+            assert!(has_key(&rt, "dock-working"), "{scene}: working row");
+            assert!(has_key(&rt, "dock-working-mascot"), "{scene}: mascot");
+            assert!(has_key(&rt, "dock-working-verb"), "{scene}: verb");
+            assert_eq!(
+                text_of(&rt, "dock-working-verb"),
+                "Beaming…",
+                "{scene}: pinned clock verb"
+            );
+            assert!(!has_text(&rt, "Agent is working…"));
+            let [x, y, w, h] = rect(&rt, "dock-working");
+            assert!(
+                x >= 0.0 && y >= 0.0 && x + w <= size.0 + 0.5 && y + h <= size.1 + 0.5,
+                "{scene}: working row overflows: {x},{y} {w}x{h}"
+            );
+            let [mx, my, mw, mh] = rect(&rt, "dock-working-mascot");
+            assert!(
+                mx >= x - 0.5 && my >= y - 0.5 && mx + mw <= x + w + 0.5 && my + mh <= y + h + 0.5,
+                "{scene}: mascot escapes working row: {mx},{my} {mw}x{mh}"
+            );
+            let [dx, _, dw, _] = rect(&rt, "agent-dock");
+            if scene == "dock-working-narrow" {
+                assert_eq!(dw, 300.0, "narrow scene uses the 300 px dock");
+            } else {
+                assert_eq!(dw, 360.0, "default scene uses the 360 px dock");
+            }
+            assert!(dx >= 0.0 && dx + dw <= size.0 + 0.5);
+        }
+    }
+}
+
+#[test]
+fn p3_working_row_stopping_state_and_animation_poll() {
+    let root = TempRoot::new("working-poll");
+    let mut state = scene_state(root.path(), "dock-working");
+    crate::agent_mascot::note_system_reduced_motion(false);
+    assert_eq!(
+        state.working_clock(),
+        crate::agent_mascot::WORKING_SCENE_CLOCK
+    );
+    assert!(state.poll_working_animation());
+    // Pinned clock keeps the same frame; poll does not churn the scene.
+    assert!(!state.poll_working_animation());
+
+    state.working_clock_override = None;
+    state.clock = 0.252;
+    assert!(state.poll_working_animation());
+    let first = state.working_sample.expect("sample");
+    assert_eq!(first.cell, 11, "hop apex uses the sparkle reaction");
+    assert!(first.dy_tenths < -40, "hop is airborne: {first:?}");
+    assert!(!state.poll_working_animation(), "same clock = same frame");
+    state.clock = 0.75;
+    assert!(state.poll_working_animation());
+    let landed = state.working_sample.expect("sample");
+    assert_ne!(landed, first);
+    assert_eq!(landed.cell, 3, "grounded look-left after the first hop");
+    assert!(landed.sy_percent < 100, "landing squash");
+
+    // Collapsing the dock hides the row and stops animation updates.
+    state.settings.agent_dock_collapsed = true;
+    assert!(
+        state.poll_working_animation(),
+        "clearing the sample is a change"
+    );
+    assert!(state.working_sample.is_none());
+    state.clock = 2.0;
+    assert!(!state.poll_working_animation());
+    state.settings.agent_dock_collapsed = false;
+
+    // Only the visible Project screen animates.
+    state.screen = Screen::Home;
+    assert!(!state.poll_working_animation());
+    state.screen = Screen::Project;
+    assert!(
+        state.poll_working_animation(),
+        "sample re-created after return"
+    );
+
+    // Stopping freezes on the calm center frame and swaps the label.
+    state.agent_ui.dock.as_mut().unwrap().stopping = true;
+    assert!(state.poll_working_animation());
+    let stopping = state.working_sample.expect("stopping sample");
+    assert_eq!(stopping.cell, crate::agent_mascot::LOOK_CENTER);
+    assert_eq!(stopping.transform(), [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+
+    // A stopped / idle dock does not keep animating.
+    state.agent_ui.dock.as_mut().unwrap().running = false;
+    state.agent_ui.dock.as_mut().unwrap().stopping = false;
+    assert!(state.poll_working_animation(), "clears sample when idle");
+    state.clock = 3.0;
+    assert!(!state.poll_working_animation());
+
+    // View test for Stopping… label on the calm frame.
+    let root = TempRoot::new("working-stopping");
+    let mut state = scene_state(root.path(), "dock-working");
+    state.agent_ui.dock.as_mut().unwrap().stopping = true;
+    let rt = runtime(state, (1440.0, 900.0), true);
+    assert!(has_key(&rt, "dock-working-mascot"));
+    assert_eq!(text_of(&rt, "dock-working-verb"), "Stopping…");
 }

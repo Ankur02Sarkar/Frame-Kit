@@ -7,6 +7,7 @@
 
 mod actions;
 mod agent;
+mod agent_mascot;
 mod agent_redact;
 mod agent_state;
 mod audio_state;
