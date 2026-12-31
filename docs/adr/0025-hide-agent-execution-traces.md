@@ -23,7 +23,10 @@ calls used to produce edits.
    command details.
 3. **Chat text only.** `ChatItem::Tool` and `toggle_tool` are removed; `apply_event` ignores
    legacy `tool_call` / `tool_call_update` events from old transcripts before they are stored, so
-   restored chats also stay clean. Assistant text, Thinking, Plan, notices and token usage remain.
+   restored chats also stay clean. Assistant text, a plain Thinking marker, Plan, notices and
+   token usage remain. _(Updated in fix pass 8b: raw thinking text is no longer emitted, persisted
+   or shown; legacy transcripts render only the plain non-expandable Thinking marker, and
+   assistant text is scrubbed for display per ADR 0024.)_
 4. **Sanitized errors.** `ChatItem::Error` drops `stderr_tail` from the card and Copy error
    payload; only the user-facing agent error message is shown. `stderrTail` remains in
    `session_error` events/diagnostics for redacted troubleshooting.

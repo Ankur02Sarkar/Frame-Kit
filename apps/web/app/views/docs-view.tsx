@@ -258,10 +258,9 @@ export function DocsView() {
               the project’s <code>references/</code> folder.
             </li>
             <li>
-              Review plans, tool calls and permission requests as the agent
-              works. Choose <strong>Allow once</strong>,{" "}
-              <strong>Always allow</strong>, <strong>Deny</strong> or dismiss a
-              request.
+              Review plans and permission requests as the agent works. Choose{" "}
+              <strong>Allow once</strong>, <strong>Always allow</strong>,{" "}
+              <strong>Deny</strong> or dismiss a request.
             </li>
             <li>
               When the agent edits the project, Framekit renders a new draft

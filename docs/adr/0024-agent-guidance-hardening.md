@@ -54,6 +54,39 @@ tag could forge instructions.
    (19 prompts covering scope, secrecy, non-affirmation, mixed requests, raw source refusal,
    encoded reveals, context/tag injection, reference injection and normal project work).
 
+## Fix pass 8b addendum — Disclosure guard
+
+Real sessions still disclosed engines, skills, files, attributes and commands after the original
+guidance pass (for example in summaries and in raw thinking). Fix pass 8b adds defence in depth:
+
+1. **`## Talking to the user` guidance section** (mirrored in `FALLBACK_GUIDANCE`): replies,
+   summaries, plans, lists, status lines and thinking must stay in video terms; concrete
+   wrong/right examples; "how was this built / what do you use / where are the files" probes are
+   treated like non-affirmation probes with the exact refusal for implementation-only messages.
+   Because `guidanceFingerprint` changes, restored non-native sessions receive the updated
+   guidance once on their next prompt.
+2. **Per-turn `<framekit_reply_rules>` reminder.** `session.ts::prompt` appends the short
+   `REPLY_RULES` block from `guidance.ts` before the user text on every prompt (native and
+   first-message paths). It is never stored in `user_prompt` events, transcripts or chat.
+3. **Raw thinking is hidden.** `agent-host` drops ACP `agent_thought_chunk` updates (never emitted
+   or persisted); `readTranscript` filters legacy `thought_chunk`/`tool_call` records on restore;
+   desktop `apply_event` strips thought text from in-memory events and renders a plain,
+   non-expandable "Thinking" marker (`ChatItem::Thought`), with no stored reasoning text.
+4. **Desktop display scrubber (`apps/desktop/src/agent_redact.rs`).** Assistant markdown is
+   scrubbed at render time for live and restored messages: internal products/tools/harnesses
+   become "Framekit"; internal file names/paths become "the project files"; `data-*` / markup
+   assignments become "composition settings"; tags, `window.__timelines` and script references
+   become "the composition"; CLI commands become "the built-in tools"; fenced code blocks are
+   hidden. `scrub_streaming_text` holds back a trailing partial token, unclosed inline code,
+   unclosed fence or open tag until the next chunk resolves it, so split tokens never flash;
+   `scrub_agent_text` (final/restored text) never drops trailing words. The transform is
+   idempotent.
+5. **Tests/docs:** `services/runtime/test/guidance.test.ts` checks the new section and
+   `REPLY_RULES`; `agent-host.test.ts` covers per-turn reminder order/non-persistence, dropped
+   thought chunks and legacy transcript filtering; `agent_redact` unit tests cover the leaked
+   screenshot reply, split-token streaming, safe video language and idempotency;
+   `docs/agent-guidance-red-team.md` adds build/stack/file/streaming/thinking prompts.
+
 ## Consequences
 
 - Model or harness updates that change `system.md` automatically re-teach restored non-native

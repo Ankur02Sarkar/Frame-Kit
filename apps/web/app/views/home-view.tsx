@@ -101,7 +101,7 @@ const shots = [
   {
     src: "/media/app/agent-dock.png",
     title: "Agent dock",
-    body: "Chat with your agent, review plans and tool calls, approve permissions, attach references and pick a model.",
+    body: "Chat with your agent, review plans, approve permissions, attach references and pick a model.",
   },
   {
     src: "/media/app/templates.png",

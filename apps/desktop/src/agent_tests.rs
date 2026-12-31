@@ -1081,7 +1081,7 @@ fn p3_opencode_mode_selector_disabled_while_running() {
 fn p3_chat_items_thought_tool_plan_permission_and_recovery_views() {
     let root = TempRoot::new("chat-items");
     let state = scene_state(root.path(), "dock-chat");
-    let mut rt = runtime(state, (1440.0, 900.0), true);
+    let rt = runtime(state, (1440.0, 900.0), true);
     assert!(!has_key(&rt, "dock-empty"));
     assert_eq!(
         text_of(&rt, "chat-user-text-0"),
@@ -1094,13 +1094,15 @@ fn p3_chat_items_thought_tool_plan_permission_and_recovery_views() {
     assert!(!has_text(&rt, "Set headline"));
     assert!(!has_text(&rt, "Edit index.html"));
 
-    // Thinking stays expandable; execution sections never render.
-    rt.click("chat-thought-toggle-1");
-    frames(&mut rt, 2);
-    assert!(text_of(&rt, "chat-thought-text-1").contains("window.__timelines[\"main\"]"));
-    rt.click("chat-thought-toggle-1");
-    frames(&mut rt, 2);
-    assert!(text_of(&rt, "chat-thought-text-1").contains('…'));
+    // Thinking is a plain non-expandable marker; raw reasoning text is never shown.
+    assert!(!has_key(&rt, "chat-thought-toggle-1"));
+    assert!(!has_key(&rt, "chat-thought-text-1"));
+    assert!(!has_text(&rt, "paused GSAP timeline"));
+    assert!(!has_text(&rt, "window.__timelines"));
+    assert!(has_text(&rt, "Thinking"));
+    // Internal filenames in assistant replies are scrubbed for display.
+    assert!(!has_text(&rt, "index.html"));
+    assert!(has_text(&rt, "the project files"));
 
     assert!(has_key(&rt, "chat-plan"));
     assert!(has_text(&rt, "Validate timings and render a draft preview"));
@@ -1247,8 +1249,8 @@ fn p3_transcript_restores_into_dock_without_a_live_host() {
     fs::create_dir_all(summary.dir.join(".framekit/sessions")).expect("sessions dir");
     let lines = [
         r#"{"type":"user_prompt","text":"Restore this chat","attachments":[]}"#.to_string(),
-        r#"{"type":"thought_chunk","text":"Looking at the restored files."}"#.to_string(),
-        r#"{"type":"message_chunk","text":"Restored **assistant** reply."}"#.to_string(),
+        r#"{"type":"thought_chunk","text":"Looking at the restored files with GSAP."}"#.to_string(),
+        r#"{"type":"message_chunk","text":"Restored **assistant** reply rendered with HyperFrames in `index.html`."}"#.to_string(),
         r#"{"type":"tool_call","toolCallId":"call_1","title":"Edit index.html","kind":"edit","status":"pending","rawInput":{"file":"index.html"}}"#.to_string(),
         r#"{"type":"tool_call_update","toolCallId":"call_1","status":"completed","rawOutput":{"ok":true}}"#.to_string(),
         r#"{"type":"permission_request","permissionId":"perm-1","toolCall":{"toolCallId":"call_1","title":"Edit index.html"},"options":[{"optionId":"allow-once","name":"Allow once","kind":"allow_once"}]}"#.to_string(),
@@ -1279,7 +1281,22 @@ fn p3_transcript_restores_into_dock_without_a_live_host() {
     assert!(has_key(&rt, "chat-user-text-0"));
     assert_eq!(text_of(&rt, "chat-user-text-0"), "Restore this chat");
     assert!(has_text(&rt, "Restored **assistant** reply.") || has_text(&rt, "Restored"));
+    assert!(has_text(&rt, "rendered with Framekit"));
+    assert!(has_text(&rt, "the project files"));
+    assert!(!has_text(&rt, "HyperFrames"));
+    assert!(!has_text(&rt, "index.html"));
+    assert!(!has_text(&rt, "GSAP"));
     assert!(has_key(&rt, "chat-thought-1"));
+    // Restored thinking keeps only a plain marker, never its legacy text.
+    assert!(!has_key(&rt, "chat-thought-toggle-1"));
+    assert!(!has_key(&rt, "chat-thought-text-1"));
+    assert!(!has_text(&rt, "Looking at the restored files"));
+    assert!(
+        dock.events
+            .iter()
+            .all(|event| !event.text_str().contains("Looking at the restored files")),
+        "legacy thought text is stripped from in-memory events"
+    );
     assert_eq!(key_count_prefix(&rt, "chat-tool-"), 0);
     assert!(!has_text(&rt, "Edit index.html"));
     assert!(has_key(&rt, "chat-plan"));

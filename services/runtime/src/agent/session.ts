@@ -33,7 +33,12 @@ import {
   parseAgentContext,
   wrapContextNote,
 } from "./context.ts";
-import { guidanceFingerprint, loadGuidance, wrapGuidance } from "./guidance.ts";
+import {
+  guidanceFingerprint,
+  loadGuidance,
+  wrapGuidance,
+  wrapReplyRules,
+} from "./guidance.ts";
 import type { SpawnPlan } from "./harness.ts";
 import type {
   AttachmentRequest,
@@ -162,6 +167,17 @@ function readTranscript(
     try {
       const parsed = JSON.parse(trimmed) as unknown;
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const record = parsed as Record<string, unknown>;
+        // Legacy transcripts may hold raw reasoning or execution details; never
+        // restore them to the desktop or into a fresh session.
+        if (
+          record.type === "thought_chunk" ||
+          record.type === "tool_call" ||
+          record.type === "tool_call_update" ||
+          record.type === "agent_thought_chunk"
+        ) {
+          continue;
+        }
         events.push(parsed as NormalizedEvent);
       }
     } catch {
@@ -300,25 +316,27 @@ export class AgentSession {
     const kind =
       typeof update.sessionUpdate === "string" ? update.sessionUpdate : "";
     switch (kind) {
-      case "agent_message_chunk":
-      case "agent_thought_chunk": {
+      case "agent_message_chunk": {
         const text = contentText(update.content);
         if (!text) return null;
         return {
-          type:
-            kind === "agent_message_chunk" ? "message_chunk" : "thought_chunk",
+          type: "message_chunk",
           role: "assistant",
           text,
           messageId:
             typeof update.messageId === "string" ? update.messageId : null,
         };
       }
+      case "agent_thought_chunk":
+        // Raw reasoning names tools, files, skills and commands; it is never
+        // emitted to the desktop or persisted in the project transcript.
+        return null;
       case "user_message_chunk":
         return null;
       case "tool_call":
       case "tool_call_update":
         // Execution details (commands, scripts, raw inputs/outputs) stay out of the
-        // desktop stream and transcript; only text, thinking and status are shown.
+        // desktop stream and transcript; only assistant text and status are shown.
         return null;
       case "plan": {
         const entries = Array.isArray(update.entries)
@@ -512,6 +530,7 @@ export class AgentSession {
         this.persistMeta();
       }
     }
+    blocks.push({ type: "text", text: wrapReplyRules() });
     if (trimmed) blocks.push({ type: "text", text: trimmed });
     const built = buildPromptBlocks(
       "",

@@ -237,7 +237,8 @@ async function handlePrompt(id, params) {
       (block) =>
         !(
           typeof block.text === "string" &&
-          block.text.includes("<framekit_instructions>")
+          (block.text.includes("<framekit_instructions>") ||
+            block.text.includes("<framekit_reply_rules>"))
         ),
     )
     .map((block) => block.text)

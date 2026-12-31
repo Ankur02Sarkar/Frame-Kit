@@ -1195,15 +1195,18 @@ test("session streams events in order, handles permission outcomes, cancel and t
 
     const events = client.sessionEvents(sessionId);
     const types = events.map((event) => event.type);
-    assert.deepEqual(types.slice(0, 5), [
+    assert.deepEqual(types.slice(0, 4), [
       "user_prompt",
       "plan",
       "message_chunk",
-      "thought_chunk",
       "permission_request",
     ]);
     assert.ok(types.includes("permission_resolved"));
     assert.ok(types.includes("usage"));
+    assert.ok(
+      !types.includes("thought_chunk"),
+      "raw reasoning chunks are not emitted to the desktop",
+    );
     assert.ok(
       !types.includes("tool_call") && !types.includes("tool_call_update"),
       "execution events are not emitted to the desktop",
@@ -1290,6 +1293,22 @@ test("session streams events in order, handles permission outcomes, cancel and t
       "sess_1.jsonl",
     );
     assert.ok(existsSync(transcriptFile));
+    const transcriptText = readFileSync(transcriptFile, "utf8");
+    assert.ok(!transcriptText.includes('"tool_call"'));
+    assert.ok(!transcriptText.includes('"thought_chunk"'));
+    assert.ok(!transcriptText.includes("Checking the composition contract."));
+    assert.ok(!transcriptText.includes("Edit index.html"));
+    assert.ok(!transcriptText.includes("ghp_fakeSecretToken1234567890"));
+    assert.ok(!transcriptText.includes("framekit skill get"));
+    assert.ok(!transcriptText.includes("<framekit_reply_rules>"));
+    // Legacy transcripts may still contain raw reasoning or execution records.
+    writeFileSync(
+      transcriptFile,
+      `${transcriptText}${JSON.stringify({
+        type: "thought_chunk",
+        text: "Legacy secret reasoning about index.html",
+      })}\n`,
+    );
     const restored = (await client.request("session.restore", {
       projectDir: project,
     })) as Record<string, unknown>;
@@ -1305,15 +1324,16 @@ test("session streams events in order, handles permission outcomes, cancel and t
     );
     assert.ok(
       !restoredEvents.some((event) =>
-        ["tool_call", "tool_call_update"].includes(String(event.type)),
+        ["tool_call", "tool_call_update", "thought_chunk"].includes(
+          String(event.type),
+        ),
       ),
-      "restored transcripts contain no execution events",
+      "restored transcripts contain no execution or reasoning events",
     );
-    const transcriptText = readFileSync(transcriptFile, "utf8");
-    assert.ok(!transcriptText.includes('"tool_call"'));
-    assert.ok(!transcriptText.includes("Edit index.html"));
-    assert.ok(!transcriptText.includes("ghp_fakeSecretToken1234567890"));
-    assert.ok(!transcriptText.includes("framekit skill get"));
+    assert.ok(
+      !JSON.stringify(restoredEvents).includes("Legacy secret reasoning"),
+      "legacy reasoning text is stripped from restored transcripts",
+    );
     const meta = JSON.parse(
       readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
     ) as Record<string, unknown>;
@@ -1761,6 +1781,21 @@ function promptTexts(entry: Record<string, unknown>): string[] {
     .map((block) => block.text);
 }
 
+function isReplyRules(text: string): boolean {
+  return text.startsWith("<framekit_reply_rules>");
+}
+
+/** Asserts each prompt carried exactly one reply-rules reminder and strips it. */
+function withoutReplyRules(texts: string[], label: string): string[] {
+  const rules = texts.filter(isReplyRules);
+  assert.equal(
+    rules.length,
+    1,
+    `${label} must carry exactly one reply-rules reminder`,
+  );
+  return texts.filter((text) => !isReplyRules(text));
+}
+
 test("context block is sent once, change notes only on changes, compaction resends and told state persists", async () => {
   const root = mkdtempSync(join(tmpdir(), "fk-agent-context-"));
   const receivedPath = join(root, "received.jsonl");
@@ -1797,7 +1832,7 @@ test("context block is sent once, change notes only on changes, compaction resen
       (entry) => entry.method === "prompt",
     );
     assert.equal(prompts.length, 1);
-    let texts = promptTexts(prompts[0]);
+    let texts = withoutReplyRules(promptTexts(prompts[0]), "prompt");
     assert.ok(
       texts[0].startsWith(
         "<framekit_instructions>\nGuide: load framekit/hyperframes first.",
@@ -1815,7 +1850,7 @@ test("context block is sent once, change notes only on changes, compaction resen
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[1]);
+    texts = withoutReplyRules(promptTexts(prompts[1]), "prompt");
     assert.equal(texts.length, 1);
     assert.equal(texts[0], "[skill-loop] two");
 
@@ -1850,7 +1885,7 @@ test("context block is sent once, change notes only on changes, compaction resen
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[2]);
+    texts = withoutReplyRules(promptTexts(prompts[2]), "prompt");
     assert.ok(texts[0].startsWith("<framekit_context_note>"));
     assert.match(texts[0], /Skills enabled: acme\/style/);
     assert.match(texts[0], /References added: references\/ref\.png/);
@@ -1876,7 +1911,7 @@ test("context block is sent once, change notes only on changes, compaction resen
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[4]);
+    texts = withoutReplyRules(promptTexts(prompts[4]), "prompt");
     assert.ok(texts[0].startsWith("<framekit_context>"));
     assert.ok(!texts.some((text) => text.includes("<framekit_instructions>")));
 
@@ -1909,7 +1944,7 @@ test("context block is sent once, change notes only on changes, compaction resen
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[5]);
+    texts = withoutReplyRules(promptTexts(prompts[5]), "prompt");
     assert.equal(texts.length, 1);
     assert.equal(texts[0], "[skill-loop] resumed");
 
@@ -1924,7 +1959,7 @@ test("context block is sent once, change notes only on changes, compaction resen
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[6]);
+    texts = withoutReplyRules(promptTexts(prompts[6]), "prompt");
     assert.ok(texts[0].startsWith("<framekit_instructions>"));
     assert.ok(texts[1].startsWith("<framekit_context>"));
   } finally {
@@ -1982,7 +2017,7 @@ test("harnesses advertising sessionCapabilities.systemPrompt receive native inst
       (entry) => entry.method === "prompt",
     );
     assert.ok(promptEntry);
-    const texts = promptTexts(promptEntry);
+    const texts = withoutReplyRules(promptTexts(promptEntry), "prompt");
     assert.ok(!texts.some((text) => text.includes("<framekit_instructions>")));
     assert.ok(texts.some((text) => text.startsWith("<framekit_context>")));
   } finally {
@@ -2027,7 +2062,7 @@ test("restored session resends updated base guidance once when guidance changes"
     let prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    let texts = promptTexts(prompts[0]);
+    let texts = withoutReplyRules(promptTexts(prompts[0]), "prompt");
     assert.ok(texts[0].startsWith(`<framekit_instructions>\n${guidanceV1}`));
     assert.equal(texts[1], "[compact]");
     let meta = JSON.parse(
@@ -2060,7 +2095,7 @@ test("restored session resends updated base guidance once when guidance changes"
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[1]);
+    texts = withoutReplyRules(promptTexts(prompts[1]), "prompt");
     assert.ok(
       texts[0].startsWith(`<framekit_instructions>\n${guidanceV2}`),
       "updated guidance should be resent once on the next prompt",
@@ -2078,7 +2113,7 @@ test("restored session resends updated base guidance once when guidance changes"
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[2]);
+    texts = withoutReplyRules(promptTexts(prompts[2]), "prompt");
     assert.deepEqual(
       texts,
       ["[compact]"],
@@ -2137,7 +2172,7 @@ test("legacy guidanceSent metadata without fingerprint resends current guidance 
     let prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    let texts = promptTexts(prompts[0]);
+    let texts = withoutReplyRules(promptTexts(prompts[0]), "prompt");
     assert.ok(texts[0].startsWith(`<framekit_instructions>\n${current}`));
     assert.equal(texts[1], "[compact]");
     const meta = JSON.parse(
@@ -2152,7 +2187,7 @@ test("legacy guidanceSent metadata without fingerprint resends current guidance 
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[1]);
+    texts = withoutReplyRules(promptTexts(prompts[1]), "prompt");
     assert.deepEqual(texts, ["[compact]"]);
   } finally {
     client.close();
@@ -2203,7 +2238,7 @@ test("native system prompt receives updated guidance on resumed session load wit
     let prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    let texts = promptTexts(prompts[0]);
+    let texts = withoutReplyRules(promptTexts(prompts[0]), "prompt");
     assert.ok(!texts.some((text) => text.includes("<framekit_instructions>")));
     let meta = JSON.parse(
       readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
@@ -2242,7 +2277,7 @@ test("native system prompt receives updated guidance on resumed session load wit
     prompts = receivedEntries(receivedPath).filter(
       (entry) => entry.method === "prompt",
     );
-    texts = promptTexts(prompts[1]);
+    texts = withoutReplyRules(promptTexts(prompts[1]), "prompt");
     assert.deepEqual(texts, ["[compact]"]);
     meta = JSON.parse(
       readFileSync(join(project, ".framekit", "agent.json"), "utf8"),
@@ -2336,6 +2371,88 @@ test("session.open applies model and mode configOptions and mode switches live",
         (option) => option.category === "mode",
       )?.currentValue,
       "build",
+    );
+  } finally {
+    client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("reply rules reminder precedes every user prompt without being persisted", async () => {
+  const root = mkdtempSync(join(tmpdir(), "fk-agent-reply-rules-"));
+  const receivedPath = join(root, "received.jsonl");
+  const harness = makeFakeHarness(root, {
+    name: "opencode",
+    env: { FAKE_RECEIVED_FILE: receivedPath },
+  });
+  const project = makeProject(root);
+  const guidancePath = join(root, "guidance.md");
+  writeFileSync(guidancePath, "Custom guidance: stay inside the project.");
+  const client = new Client();
+  try {
+    await client.request(
+      "initialize",
+      initParams(join(root, "data"), {
+        searchDirs: [harness.binDir],
+        guidancePath,
+      }),
+    );
+    const opened = await openOpencode(client, project);
+    await client.request("session.prompt", {
+      sessionId: opened.sessionId,
+      text: "[compact]",
+    });
+    await client.request("session.prompt", {
+      sessionId: opened.sessionId,
+      text: "[compact]",
+    });
+    const prompts = receivedEntries(receivedPath).filter(
+      (entry) => entry.method === "prompt",
+    );
+    assert.equal(prompts.length, 2);
+    for (const entry of prompts) {
+      const raw = promptTexts(entry);
+      const rulesIndex = raw.findIndex(isReplyRules);
+      assert.ok(
+        rulesIndex >= 0,
+        "every prompt carries the reply-rules reminder",
+      );
+      assert.equal(
+        raw.filter(isReplyRules).length,
+        1,
+        "only one reminder per prompt",
+      );
+      assert.equal(
+        raw[rulesIndex + 1],
+        "[compact]",
+        "reminder precedes the user text",
+      );
+      assert.equal(raw[raw.length - 1], "[compact]", "user text is final");
+    }
+    assert.ok(
+      promptTexts(prompts[0])[0].startsWith("<framekit_instructions>"),
+      "first prompt still carries guidance before the reminder",
+    );
+    assert.equal(
+      promptTexts(prompts[1]).length,
+      2,
+      "later prompts carry only the reminder and user text",
+    );
+    const userPrompts = client
+      .sessionEvents(opened.sessionId)
+      .filter((event) => event.type === "user_prompt");
+    assert.deepEqual(
+      userPrompts.map((event) => event.text),
+      ["[compact]", "[compact]"],
+      "user_prompt events carry only the user's text",
+    );
+    const transcriptText = readFileSync(
+      join(project, ".framekit", "sessions", `${opened.sessionId}.jsonl`),
+      "utf8",
+    );
+    assert.ok(
+      !transcriptText.includes("framekit_reply_rules"),
+      "the reply reminder is never persisted to the transcript",
     );
   } finally {
     client.close();

@@ -430,8 +430,15 @@ fn chat_body(state: &AppState, dock: &AgentDock, p: &Palette, k: &Kit) -> El {
         });
     }
 
+    let streaming_index = if dock.running {
+        dock.items
+            .iter()
+            .rposition(|item| matches!(item, ChatItem::Assistant { .. }))
+    } else {
+        None
+    };
     for (index, item) in dock.items.iter().enumerate() {
-        chat = chat.child(chat_item(index, item, p, k));
+        chat = chat.child(chat_item(index, item, streaming_index == Some(index), p, k));
     }
 
     if dock.running {
@@ -836,7 +843,7 @@ fn build_blocked_state(
     )
 }
 
-fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
+fn chat_item(index: usize, item: &ChatItem, streaming: bool, p: &Palette, k: &Kit) -> El {
     match item {
         ChatItem::User {
             text: body,
@@ -874,78 +881,38 @@ fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
                 .justify_end()
                 .child(bubble)
         }
-        ChatItem::Assistant { text: body } => col()
-            .key(format!("chat-assistant-{index}"))
-            .w_full()
-            .gap(3.0)
-            .child(
-                text("AGENT")
-                    .font(style(font_size::CAPTION, weight::SEMIBOLD, 14.0).tracking(1.1))
-                    .color(p.text_faint),
-            )
-            .child(
-                col()
-                    .key(format!("chat-assistant-body-{index}"))
-                    .w_full()
-                    .child(
-                        rune_kit::Markdown::new(body.as_str())
-                            .key(format!("chat-assistant-md-{index}"))
-                            .build(k),
-                    ),
-            ),
-        ChatItem::Thought {
-            text: body,
-            expanded,
-        } => {
-            let preview = if *expanded {
-                body.clone()
+        ChatItem::Assistant { text: body } => {
+            let display = if streaming {
+                crate::agent_redact::scrub_streaming_text(body)
             } else {
-                let first = body.lines().next().unwrap_or(body);
-                truncate_text(first, 76)
+                crate::agent_redact::scrub_agent_text(body)
             };
             col()
-                .key(format!("chat-thought-{index}"))
+                .key(format!("chat-assistant-{index}"))
                 .w_full()
-                .gap(4.0)
+                .gap(3.0)
                 .child(
-                    row()
-                        .key(format!("chat-thought-toggle-{index}"))
-                        .w_full()
-                        .items_center()
-                        .gap(6.0)
-                        .cursor(Cursor::Pointer)
-                        .focusable(true)
-                        .role("button")
-                        .label(if *expanded {
-                            "Hide thinking"
-                        } else {
-                            "Show thinking"
-                        })
-                        .on_press(move |s: &mut AppState, _tx: &mut Tx| {
-                            if let Some(dock) = &mut s.agent_ui.dock {
-                                dock.toggle_thought(index);
-                            }
-                        })
-                        .child(icons::render(
-                            if *expanded {
-                                &icons::CHEVRON_DOWN
-                            } else {
-                                &icons::ARROW_RIGHT
-                            },
-                            12.0,
-                            p.text_faint,
-                        ))
-                        .child(text("Thinking").font(label_style()).color(p.text_muted)),
-                )
-                .child(
-                    text(&preview)
-                        .key(format!("chat-thought-text-{index}"))
-                        .w_full()
-                        .wrap()
-                        .font(caption_style())
+                    text("AGENT")
+                        .font(style(font_size::CAPTION, weight::SEMIBOLD, 14.0).tracking(1.1))
                         .color(p.text_faint),
                 )
+                .child(
+                    col()
+                        .key(format!("chat-assistant-body-{index}"))
+                        .w_full()
+                        .child(
+                            rune_kit::Markdown::new(display.as_str())
+                                .key(format!("chat-assistant-md-{index}"))
+                                .build(k),
+                        ),
+                )
         }
+        ChatItem::Thought => row()
+            .key(format!("chat-thought-{index}"))
+            .items_center()
+            .gap(6.0)
+            .child(icons::render(&icons::ARROW_RIGHT, 12.0, p.text_faint))
+            .child(text("Thinking").font(label_style()).color(p.text_muted)),
         ChatItem::Plan { entries } => {
             let mut block = col()
                 .key("chat-plan")
@@ -971,6 +938,7 @@ fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
                     "in_progress" => p.accent,
                     _ => p.text_faint,
                 };
+                let content = crate::agent_redact::scrub_agent_text(&entry.content);
                 block = block.child(
                     row()
                         .key(format!("chat-plan-entry-{entry_index}"))
@@ -979,7 +947,7 @@ fn chat_item(index: usize, item: &ChatItem, p: &Palette, k: &Kit) -> El {
                         .gap(7.0)
                         .child(text(glyph).font(label_style()).color(color))
                         .child(
-                            text(&entry.content)
+                            text(content)
                                 .grow(1.0)
                                 .min_w(0.0)
                                 .wrap()

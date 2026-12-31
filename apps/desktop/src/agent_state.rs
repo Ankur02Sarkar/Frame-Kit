@@ -30,10 +30,8 @@ pub enum ChatItem {
     Assistant {
         text: String,
     },
-    Thought {
-        text: String,
-        expanded: bool,
-    },
+    /// Plain marker only: raw reasoning text is never stored or shown.
+    Thought,
     Plan {
         entries: Vec<PlanEntryDto>,
     },
@@ -274,9 +272,13 @@ impl AgentDock {
     }
 
     /// Folds one normalized agent event into the chat timeline.
-    pub fn apply_event(&mut self, event: AgentEvent, replay: bool) {
+    pub fn apply_event(&mut self, mut event: AgentEvent, replay: bool) {
         if matches!(event.event_type.as_str(), "tool_call" | "tool_call_update") {
             return;
+        }
+        if event.event_type == "thought_chunk" {
+            // Raw reasoning can name tools, files and skills; never keep its text in memory.
+            event.text = None;
         }
         self.events.push(event.clone());
         match event.event_type.as_str() {
@@ -320,24 +322,9 @@ impl AgentDock {
                 }
             }
             "thought_chunk" => {
-                let text = event.text_str();
-                if text.is_empty() {
-                    return;
-                }
-                match self.items.last_mut() {
-                    Some(ChatItem::Thought {
-                        text: existing,
-                        expanded,
-                    }) => {
-                        existing.push_str(text);
-                        if !replay {
-                            *expanded = false;
-                        }
-                    }
-                    _ => self.items.push(ChatItem::Thought {
-                        text: text.to_string(),
-                        expanded: false,
-                    }),
+                // Thinking text is hidden; legacy transcripts keep only a plain marker.
+                if !matches!(self.items.last(), Some(ChatItem::Thought)) {
+                    self.items.push(ChatItem::Thought);
                 }
             }
             "tool_call" | "tool_call_update" => {
@@ -455,12 +442,6 @@ impl AgentDock {
                 }
             }
             _ => {}
-        }
-    }
-
-    pub fn toggle_thought(&mut self, index: usize) {
-        if let Some(ChatItem::Thought { expanded, .. }) = self.items.get_mut(index) {
-            *expanded = !*expanded;
         }
     }
 }
