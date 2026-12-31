@@ -2,7 +2,7 @@
 
 Framekit is a desktop app for making videos with the coding agent you already use. Connect OpenCode, Claude Code, Google Antigravity or Codex, describe the video you want, and review the result with a player, timeline, templates, music and voiceover tools, and MP4 export. Projects are folders on your computer, and your agent credentials stay with your agent.
 
-![Framekit workspace](docs/snapshots/ui-fixes/dock-empty-dark-1440x900.png)
+![Framekit workspace](docs/snapshots/prod/workspace-dark.png)
 
 ## Features
 
