@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "framekit-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fs2",
  "notify",
@@ -281,7 +281,7 @@ dependencies = [
 
 [[package]]
 name = "framekit-desktop"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "framekit-core",
  "rune",

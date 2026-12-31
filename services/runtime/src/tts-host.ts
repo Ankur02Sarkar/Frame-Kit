@@ -550,7 +550,7 @@ export class TtsHost {
         return {
           protocolVersion: BRIDGE_PROTOCOL_VERSION,
           runtimeName: "@framekit/runtime",
-          ttsHostVersion: "0.3.0",
+          ttsHostVersion: "0.4.0",
           installed: ready.installed,
           reason: ready.reason ?? null,
           voicesCount: this.catalog?.voices.length ?? 0,

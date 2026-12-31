@@ -634,7 +634,7 @@ export class MediaHost {
         return {
           protocolVersion: BRIDGE_PROTOCOL_VERSION,
           runtimeName: "@framekit/runtime",
-          mediaHostVersion: "0.3.0",
+          mediaHostVersion: "0.4.0",
           hyperframesVersion: "0.10.63",
           ffmpegPath: this.config.ffmpegPath ?? null,
           ffprobePath: this.config.ffprobePath ?? null,

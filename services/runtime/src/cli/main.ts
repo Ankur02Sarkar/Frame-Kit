@@ -31,7 +31,7 @@ import {
 } from "./skills.ts";
 import { commandTts } from "./tts.ts";
 
-export const CLI_VERSION = "0.3.0";
+export const CLI_VERSION = "0.4.0";
 
 interface ParsedArgs {
   positional: string[];

@@ -8,7 +8,7 @@ manifest, and `cargo metadata --locked`. Do not hand-edit this file.
 
 | Name | Version | License | Source |
 | --- | --- | --- | --- |
-| Framekit | 0.3.0 | MIT | Framekit desktop studio |
+| Framekit | 0.4.0 | MIT | Framekit desktop studio |
 | Rune | rev 080b6271 | MIT | https://github.com/anomalyco/rune |
 | Node.js | 24.24.0 LTS | MIT-style (Node.js license) | https://nodejs.org/en/about/previous-releases |
 | HyperFrames | 0.10.63 | Apache-2.0 | https://github.com/heygen-com/hyperframes |
